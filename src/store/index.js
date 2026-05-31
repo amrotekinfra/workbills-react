@@ -55,6 +55,11 @@ export const useStore = create((set, get) => ({
   patchEntry:  (id, patch) => set(s => ({ entries: s.entries.map(e => e.id === id ? { ...e, ...patch } : e) })),
   dropEntry:   id => set(s => ({ entries: s.entries.filter(e => e.id !== id) })),
   setCustomCats: c => set({ customCats: c }),
+
+  vendorLedger:     [],
+  setVendorLedger:  rows => set({ vendorLedger: rows }),
+  addVendorLedger:  row  => set(s => ({ vendorLedger: [row, ...s.vendorLedger] })),
+  dropVendorLedger: id   => set(s => ({ vendorLedger: s.vendorLedger.filter(r => r.id !== id) })),
   
   incomes:     [],
   setIncomes:  inc  => set({ incomes: inc }),

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore, usePersistedStore, ROLE } from '../store'
 import { useEntries } from '../hooks/useEntries'
+import { useVendors } from '../hooks/useVendors'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../components/Toast'
 import { supabase } from '../lib/supabase'
@@ -20,13 +21,9 @@ import Templates  from '../panels/Templates'
 import AI         from '../panels/AI'
 import WA         from '../panels/WA'
 import SharePanel from '../panels/Share'
+import Vendors    from '../panels/Vendors'
 import StubPanel  from '../panels/StubPanel'
 import s from './AppShell.module.css'
-import Invoice    from '../panels/Invoice'
-import Inventory from '../panels/Inventory' 
-import AddIncome  from '../panels/AddIncome'
-import IncomeLedger from '../panels/IncomeLedger'
-import PnL        from '../panels/PnL'
 
 const NAV_ITEMS = [
   { id:'add',       icon:'＋', label:'Add Entry',    primary: true },
@@ -38,16 +35,12 @@ const NAV_ITEMS = [
   { id:'templates', icon:'🔁', label:'Templates',      group:'manage' },
   { id:'projects',  icon:'📁', label:'Projects',       group:'manage' },
   { id:'subs',      icon:'👷', label:'Workers',        group:'manage' },
+  { id:'vendors',   icon:'🏪', label:'Vendors',         group:'manage' },
   { id:'team',      icon:'👥', label:'Team',           group:'manage' },
   { id:'cats',      icon:'🏷️', label:'Categories',    group:'manage' },
   { id:'ai',        icon:'🤖', label:'AI Assistant',   group:'tools' },
   { id:'wa',        icon:'💬', label:'WhatsApp',       group:'tools' },
   { id:'share',     icon:'🔗', label:'Share Report',   group:'tools' },
-  { id:'invoice', icon:'📄', label:'Invoice',    group:'tools' },
-  { id:'inventory', icon:'📦', label:'Inventory',  group:'manage' },
-  { id:'addincome',  icon:'💰', label:'Add Income',     group:'income' },
-  { id:'income',     icon:'📒', label:'Income Ledger',  group:'income' },
-  { id:'pnl',        icon:'📊', label:'P&L',            group:'income' },
 ]
 
 const BOTTOM_NAV = [
@@ -64,10 +57,12 @@ export default function AppShell() {
   const { user, role, isDemo, panel, setPanel, entries } = useStore()
   const { activeCompany } = usePersistedStore()
   const { refetch, startRealtime } = useEntries()
+  const { refetch: refetchVendors, startRealtime: startVendorRT } = useVendors()
   const [showWelcome, setShowWelcome] = useState(false)
   const [showCod,     setShowCod]     = useState(false)
   const [moreOpen,    setMoreOpen]    = useState(false)
-  const chRef = useRef(null)
+  const chRef    = useRef(null)
+  const chVLRef  = useRef(null)
   const mainRef = useRef(null)
 
   useEffect(() => { if (!user && !isDemo) nav('/', { replace: true }) }, [user, isDemo])
@@ -87,9 +82,15 @@ export default function AppShell() {
   useEffect(() => {
     if (!activeCompany?.id || isDemo) return
     refetch()
-    if (chRef.current) supabase.removeChannel(chRef.current)
-    chRef.current = startRealtime()
-    return () => { if (chRef.current) supabase.removeChannel(chRef.current) }
+    if (chRef.current)   supabase.removeChannel(chRef.current)
+    if (chVLRef.current) supabase.removeChannel(chVLRef.current)
+    chRef.current   = startRealtime()
+    chVLRef.current = startVendorRT()
+    refetchVendors()
+    return () => {
+      if (chRef.current)   supabase.removeChannel(chRef.current)
+      if (chVLRef.current) supabase.removeChannel(chVLRef.current)
+    }
   }, [activeCompany?.id])
 
   const go = id => {
@@ -110,15 +111,11 @@ export default function AppShell() {
       case 'projects':  return <Projects />
       case 'team':      return <Team />
       case 'subs':      return <Workers />
+      case 'vendors':   return <Vendors />
       case 'templates': return <Templates />
       case 'ai':        return <AI />
       case 'wa':        return <WA />
       case 'share':     return <SharePanel />
-      case 'invoice': return <Invoice />   
-      case 'inventory': return <Inventory /> 
-      case 'addincome': return <AddIncome />
-      case 'income':    return <IncomeLedger />
-      case 'pnl':       return <PnL />
       default:          return <StubPanel id={panel} />
     }
   }
@@ -140,9 +137,8 @@ export default function AppShell() {
   const groups = [
     { label:'', ids: ['add'] },
     { label:'Track', ids: ['entries','summary','dash'] },
-    { label:'Manage', ids: ['approvals','budget','templates','projects','subs','vendors','inventory','team','cats'] },    { label:'Tools', ids: ['ai','wa','share'] },
-    { label:'Tools', ids: ['ai','wa','share','invoice'] },
-    { label:'Income', ids: ['addincome','income','pnl']        },
+    { label:'Manage', ids: ['approvals','budget','templates','projects','subs','vendors','team','cats'] },
+    { label:'Tools', ids: ['ai','wa','share'] },
   ]
 
   return (
