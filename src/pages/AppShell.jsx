@@ -152,8 +152,9 @@ export default function AppShell() {
   const groups = [
     { label:'', ids: ['add'] },
     { label:'Track', ids: ['entries','summary','dash'] },
-    { label:'Manage', ids: ['approvals','budget','templates','projects','subs','vendors','team','cats'] },
-    { label:'Tools', ids: ['ai','wa','share'] },
+    { label:'Manage', ids: ['approvals','budget','templates','projects','subs','vendors','inventory','team','cats'] }, 
+    { label:'Tools', ids: ['ai','wa','share','invoice'] },
+    { label:'Income', ids: ['addincome','income','pnl']        },
   ]
 
   return (
