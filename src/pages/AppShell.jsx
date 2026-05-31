@@ -22,6 +22,11 @@ import AI         from '../panels/AI'
 import WA         from '../panels/WA'
 import SharePanel from '../panels/Share'
 import Vendors    from '../panels/Vendors'
+import Invoice    from '../panels/Invoice'
+import Inventory from '../panels/Inventory' 
+import AddIncome  from '../panels/AddIncome'
+import IncomeLedger from '../panels/IncomeLedger'
+import PnL        from '../panels/PnL'
 import StubPanel  from '../panels/StubPanel'
 import s from './AppShell.module.css'
 
@@ -41,6 +46,11 @@ const NAV_ITEMS = [
   { id:'ai',        icon:'🤖', label:'AI Assistant',   group:'tools' },
   { id:'wa',        icon:'💬', label:'WhatsApp',       group:'tools' },
   { id:'share',     icon:'🔗', label:'Share Report',   group:'tools' },
+  { id:'invoice', icon:'📄', label:'Invoice',    group:'tools' },
+  { id:'inventory', icon:'📦', label:'Inventory',  group:'manage' },
+  { id:'addincome',  icon:'💰', label:'Add Income',     group:'income' },
+  { id:'income',     icon:'📒', label:'Income Ledger',  group:'income' },
+  { id:'pnl',        icon:'📊', label:'P&L',            group:'income' },
 ]
 
 const BOTTOM_NAV = [
@@ -116,6 +126,11 @@ export default function AppShell() {
       case 'ai':        return <AI />
       case 'wa':        return <WA />
       case 'share':     return <SharePanel />
+      case 'invoice':   return <Invoice />
+      case 'inventory': return <Inventory />
+      case 'addincome': return <AddIncome />
+      case 'income':    return <IncomeLedger />
+      case 'pnl':       return <PnL />
       default:          return <StubPanel id={panel} />
     }
   }
