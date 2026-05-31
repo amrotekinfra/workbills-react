@@ -222,7 +222,9 @@ export default function AppShell() {
               {role==='employee' ? 'View-only — entries need approval.' : 'Partner access — full dashboard.'}
             </div>
           )}
-          {renderPanel()}
+          <div className={s.panelWrap}>
+            {renderPanel()}
+          </div>
         </main>
       </div>
 

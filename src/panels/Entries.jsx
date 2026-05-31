@@ -139,16 +139,18 @@ export default function Entries() {
                   <span className={s.dLabel}>{fmtDayLabel(dk)}</span>
                   <span className={s.dTot}>{fmt(dayTot, sym)}</span>
                 </div>
-                {items.map(e => (
-                  <EntryRow key={e.id} entry={e} cfg={cfg} co={activeCompany} sym={sym} customCats={customCats}
-                    canEdit={ROLE.canEdit(role)} canDelete={ROLE.canDelete(role)}
-                    bulkMode={bulkMode} selected={selected.has(e.id)}
-                    onTap={() => bulkMode && toggleBulk(e.id)}
-                    onLongPress={() => { setBulkMode(true); setSelected(new Set([e.id])) }}
-                    onEdit={() => { setEditingId(e.id); setPanel('add') }}
-                    onDelete={async() => { if(confirm('Delete?')) await remove(e.id) }}
-                  />
-                ))}
+                <div className={s.entriesGrid}>
+                  {items.map(e => (
+                    <EntryRow key={e.id} entry={e} cfg={cfg} co={activeCompany} sym={sym} customCats={customCats}
+                      canEdit={ROLE.canEdit(role)} canDelete={ROLE.canDelete(role)}
+                      bulkMode={bulkMode} selected={selected.has(e.id)}
+                      onTap={() => bulkMode && toggleBulk(e.id)}
+                      onLongPress={() => { setBulkMode(true); setSelected(new Set([e.id])) }}
+                      onEdit={() => { setEditingId(e.id); setPanel('add') }}
+                      onDelete={async() => { if(confirm('Delete?')) await remove(e.id) }}
+                    />
+                  ))}
+                </div>
               </div>
             )
           })}
