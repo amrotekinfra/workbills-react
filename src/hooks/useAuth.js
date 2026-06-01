@@ -111,7 +111,7 @@ export function useAuth() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin,
+          redirectTo: `${window.location.origin}/app`,
           queryParams: { prompt: 'select_account' }
         }
       })
@@ -187,20 +187,18 @@ export function useAuth() {
 
   // ── Auth state listener ────────────────────────────────────
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (event === 'SIGNED_IN' && session?.user) {
-        // Clean hash AFTER Supabase has processed the token
-        if (window.location.hash?.includes('access_token')) {
-          history.replaceState(null, '', window.location.pathname)
-        }
+  const {
+    data: { subscription }
+  } = supabase.auth.onAuthStateChange(
+    async (event, session) => {
+      if (session?.user) {
         await showApp(session.user)
-      } else if (event === 'SIGNED_OUT') {
-        setUser(null); clearActiveCompany()
-        navigate('/', { replace: true })
       }
-    })
-    return () => subscription.unsubscribe()
-  }, [showApp, setUser, clearActiveCompany, navigate])
+    }
+  )
+
+  return () => subscription.unsubscribe()
+}, [showApp])
 
   return { initAuth, loginGoogle, logout, loadDemo }
 }
