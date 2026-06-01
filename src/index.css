@@ -1,3 +1,16 @@
+
+:root{
+--space-xs:8px;
+--space-sm:12px;
+--space-md:16px;
+--space-lg:24px;
+--space-xl:32px;
+}
+*,*::before,*::after{box-sizing:border-box;}
+html,body,#root{width:100%;max-width:100%;overflow-x:hidden;}
+img,svg,canvas,video{max-width:100%;height:auto;display:block;}
+button,[role="button"]{min-height:44px;}
+
 /* ─────────────────────────────────────────────────────────────────────────────
    WorkBills · Global Design System v2
    Fonts: Syne (display) + Plus Jakarta Sans (body)
@@ -380,4 +393,23 @@ input, select, textarea {
 /* ── Warm background for content area body ────────────────────────────────── */
 @media (min-width: 720px) {
   body { background: #d8d2c8; }   /* slightly deeper outer bg on desktop */
+}
+
+
+
+/* ===== Design System v3 ===== */
+:root{
+ --radius-sm:12px;--radius-md:16px;--radius-lg:24px;
+ --shadow-sm:0 2px 8px rgba(0,0,0,.06);
+ --shadow-md:0 8px 24px rgba(0,0,0,.08);
+ --content-max:1400px;
+}
+body{font-size:clamp(14px,.4vw + 13px,16px);line-height:1.5;}
+h1,h2,h3{text-wrap:balance;}
+button{border-radius:12px}
+@media (max-width:767px){
+ .container,.content,.page{padding-inline:16px!important;}
+}
+@media (min-width:768px) and (max-width:1023px){
+ .container,.content,.page{padding-inline:24px!important;}
 }

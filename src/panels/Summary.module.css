@@ -366,3 +366,68 @@
   .catList { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; }
   .catList > div:nth-child(even) { border-left: 1px solid var(--border-3); }
 }
+
+
+/* Responsive dashboard fixes */
+.heroValue,.pieTotal{
+  word-break:break-word;
+  overflow-wrap:anywhere;
+}
+.insightGrid{
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+}
+.partnerGrid{
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+}
+.monthCells{
+  grid-template-columns:repeat(auto-fit,minmax(110px,1fr));
+}
+@media (max-width:768px){
+  .insightGrid{grid-template-columns:1fr 1fr;}
+}
+@media (max-width:520px){
+  .insightGrid,
+  .partnerGrid{
+    grid-template-columns:1fr;
+  }
+}
+
+
+/* Responsive patch */
+*{min-width:0;}
+@media (max-width:767px){
+  .grid,.cards,.partnerGrid,.entriesGrid{grid-template-columns:1fr !important;}
+}
+@media (min-width:768px) and (max-width:1023px){
+  .grid,.cards,.partnerGrid,.entriesGrid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+}
+@media (min-width:1024px){
+  .partnerGrid,.entriesGrid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr)) !important;}
+}
+
+
+/* ===== Responsive dashboard redesign ===== */
+.panel{max-width:1400px;margin:0 auto;}
+.totalCard,.card,.statCard,.entryCard{
+ border-radius:24px!important;
+ box-shadow:var(--shadow-md,0 8px 24px rgba(0,0,0,.08));
+}
+@media (max-width:767px){
+ .tabs,.search{padding:12px;}
+ .tab{font-size:12px;}
+ .totalCard{margin:12px;padding:24px 18px!important;}
+ .tVal{font-size:clamp(32px,8vw,52px)!important;}
+}
+@media (min-width:768px){
+ .partnerGrid,.entriesGrid,.grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:16px;
+ }
+}
+@media (min-width:1280px){
+ .partnerGrid,.entriesGrid,.grid{
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:24px;
+ }
+}

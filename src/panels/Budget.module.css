@@ -138,3 +138,16 @@
   .title { font-size:24px; }
   .catSpent { font-size:17px; }
 }
+
+
+/* UI FIXES */
+.modal{
+  top:50%;
+  bottom:auto;
+  transform:translate(-50%,-50%);
+  width:min(520px,92vw);
+  border-radius:20px;
+}
+@media (max-width:640px){
+  .modal{width:94vw;padding:18px;}
+}

@@ -218,3 +218,16 @@
 .nLbl  { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; }
 .addCircle { width:34px; height:34px; border-radius:11px; background:linear-gradient(135deg,#e8920a,#c97a06); color:white; font-size:22px; font-weight:800; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(232,146,10,.35); }
 .avatarBtn { background:none; border:none; cursor:pointer; padding:0; }
+
+
+/* Responsive patch */
+*{min-width:0;}
+@media (max-width:767px){
+  .grid,.cards,.partnerGrid,.entriesGrid{grid-template-columns:1fr !important;}
+}
+@media (min-width:768px) and (max-width:1023px){
+  .grid,.cards,.partnerGrid,.entriesGrid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+}
+@media (min-width:1024px){
+  .partnerGrid,.entriesGrid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr)) !important;}
+}
