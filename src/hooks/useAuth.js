@@ -71,6 +71,8 @@ export function useAuth() {
 
   // ── Show app after login ───────────────────────────────────
   const showApp = useCallback(async (user) => {
+    console.log('showApp called', user.email),
+
     setUser(user)
     setIsDemo(false)
 
@@ -190,15 +192,19 @@ export function useAuth() {
   const {
     data: { subscription }
   } = supabase.auth.onAuthStateChange(
-    async (event, session) => {
-      if (session?.user) {
-        await showApp(session.user)
-      }
-    }
-  )
+  async (event, session) => {
+    console.log('AUTH EVENT', event)
+    console.log('SESSION USER', session?.user?.email)
 
+    if (session?.user) {
+      await showApp(session.user)
+    }
+  }
+)
+   
   return () => subscription.unsubscribe()
-}, [showApp])
+}, 
+[showApp])
 
   return { initAuth, loginGoogle, logout, loadDemo }
 }

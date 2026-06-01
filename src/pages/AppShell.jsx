@@ -75,7 +75,19 @@ export default function AppShell() {
   const chVLRef  = useRef(null)
   const mainRef = useRef(null)
 
-  useEffect(() => { if (!user && !isDemo) nav('/', { replace: true }) }, [user, isDemo])
+useEffect(() => {
+  const checkSession = async () => {
+    const {
+      data: { session }
+    } = await supabase.auth.getSession()
+
+    if (!session?.user && !isDemo) {
+      nav('/', { replace: true })
+    }
+  }
+
+  checkSession()
+}, [isDemo, nav])
 
   useEffect(() => {
     if (isDemo) {
