@@ -30,9 +30,9 @@
 .kpi {
   background: var(--surface); border: 1px solid var(--border-2);
   border-radius: var(--r); padding: 14px 12px; text-align: center;
-  box-shadow: var(--shadow); transition: box-shadow var(--trans-base), transform var(--trans-fast);
+  box-shadow: var(--shadow); transition: all var(--trans-base);
 }
-.kpi:hover { box-shadow: var(--shadow-sm); transform: translateY(-2px); }
+.kpi:hover { box-shadow: var(--shadow-sm); transform: translateY(-2px); border-color: var(--border); }
 .kpiVal   { font-family: var(--ff-display); font-size: 18px; font-weight: 700; letter-spacing: -.04em; color: var(--txt); }
 .kpiLbl   { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--txt4); margin-top: 4px; }
 .kpiHigh  { color: var(--accent); }
@@ -103,7 +103,7 @@
 /* Desktop polish */
 @media (min-width: 720px) {
   .monthChip  { padding: 12px 20px; }
-  .kpiRow     { padding: 14px 20px 12px; gap: 12px; }
+  .kpiRow     { padding: 14px 20px 12px; gap: 12px; grid-template-columns: repeat(4, 1fr); }
   .kpiVal     { font-size: 22px; }
   .chartSection { padding: 0 20px 12px; }
   .dayHdr     { padding: 16px 20px 12px; }
@@ -121,7 +121,22 @@
 }
 
 @media (min-width: 1200px) {
-  .kpiRow { gap: 14px; }
+  .kpiRow { gap: 14px; grid-template-columns: repeat(5, 1fr); }
   .kpiVal { font-size: 24px; }
   .eAmt   { font-size: 18px; }
+  .monthChip { padding: 14px 24px; }
+  .chartSection { padding: 0 24px 14px; }
+  .dayHdr { padding: 16px 24px 12px; }
+  .eRow { padding: 14px 24px; }
+}
+
+@media (min-width: 1440px) {
+  .kpiRow { gap: 16px; grid-template-columns: repeat(6, 1fr); padding: 16px 32px 14px; }
+  .kpiVal { font-size: 26px; }
+  .monthChip { padding: 14px 32px; }
+  .chartSection { padding: 0 32px 14px; }
+  .chartWrap { padding: 16px 16px 8px; }
+  .dayHdr { padding: 18px 32px 14px; }
+  .eRow { padding: 14px 32px; }
+  .eAmt { font-size: 19px; }
 }

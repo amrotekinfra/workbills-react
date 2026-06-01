@@ -107,9 +107,9 @@
   padding: 13px 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--border-2);
-  cursor: pointer; transition: background var(--trans-fast);
+  cursor: pointer; transition: all var(--trans-fast);
 }
-.row:hover  { background: var(--surface-2); }
+.row:hover  { background: var(--surface-2); border-bottom-color: var(--border); }
 .rowSel     { background: var(--brand-lt) !important; }
 .rowBulk    { user-select: none; }
 
@@ -200,12 +200,12 @@
     border: 1px solid var(--border-2);
     box-shadow: var(--shadow);
     padding: 14px 16px;
-    transition: box-shadow var(--trans-base), transform var(--trans-fast), border-color var(--trans-fast);
+    transition: all var(--trans-base);
   }
   .row:hover {
-    box-shadow: var(--shadow-sm);
-    border-color: var(--border);
-    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--brand-md);
+    transform: translateY(-3px);
   }
   .row:active { transform: translateY(0); }
   .amount { font-size: 18px; }
@@ -217,20 +217,28 @@
 
 /* ── DESKTOP (1200px+): 3-col grid ── */
 @media (min-width: 1200px) {
-  .entriesGrid { grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 24px 14px; }
-  .dhdr        { padding: 14px 24px 10px; }
+  .entriesGrid { grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 24px 16px; }
+  .dhdr        { padding: 16px 24px 12px; }
   .search      { padding: 14px 24px; }
-  .chips       { padding: 10px 24px 8px; }
-  .strip       { padding: 10px 24px; }
-  .pTabs       { margin: 0 24px 8px; }
+  .chips       { padding: 12px 24px 10px; }
+  .strip       { padding: 12px 24px; }
+  .pTabs       { margin: 0 24px 10px; }
   .amount      { font-size: 20px; }
   .person      { font-size: 15px; }
+  .row { padding: 16px 16px; }
 }
 
-/* ── Wide (1440px+): still 3 cols, bigger cards ── */
+/* ── Wide (1440px+): 4 cols, premium spacing ── */
 @media (min-width: 1440px) {
-  .row    { padding: 16px 18px; }
+  .entriesGrid { grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 0 32px 18px; }
+  .dhdr { padding: 18px 32px 14px; }
+  .search { padding: 14px 32px; }
+  .chips { padding: 12px 32px 10px; }
+  .strip { padding: 12px 32px; }
+  .pTabs { margin: 0 32px 10px; }
+  .row { padding: 16px 18px; }
   .catEm  { width: 46px; height: 46px; font-size: 23px; }
+  .amount { font-size: 21px; }
 }
 
 /* ── Phone landscape: compact ── */

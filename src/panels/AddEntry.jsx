@@ -82,7 +82,9 @@ export default function AddEntry() {
       })
       resetForm()
       setPanel('entries')
-    } catch { /* toast shown in hook */ }
+    } catch (err) {
+      toast('Error: ' + (err?.message || 'Save failed'))
+    }
   }
 
   const suggestions = person.length >= 1

@@ -136,7 +136,7 @@
 
 @media (min-width: 720px) {
   .shell {
-    max-width: 1280px;
+    max-width: 1440px;
     margin: 0 auto;
     height: 100dvh;
     overflow: hidden;
@@ -157,12 +157,19 @@
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: rgba(255,255,255,0.08) transparent;
-    /* Subtle right edge */
     box-shadow: inset -1px 0 0 rgba(255,255,255,0.04);
   }
   .sidebar::-webkit-scrollbar { width: 4px; }
   .sidebar::-webkit-scrollbar-track { background: transparent; }
   .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+}
+
+@media (min-width: 1200px) {
+  .sidebar { width: 256px; }
+}
+
+@media (min-width: 1440px) {
+  .sidebar { width: 280px; }
 }
 
 /* ── Sidebar nav ─────────────────────────────────────────────────────────────── */
