@@ -111,13 +111,13 @@ export default function Budget() {
       {withLimit.length > 0 && (
         <div className={s.section}>
           <div className={s.sectionLbl}>With Limits ({withLimit.length})</div>
-          {withLimit.map(c => <BudgetRow key={c.n} cat={c} />)}
+          <div className={s.sectionGrid}>{withLimit.map(c => <BudgetRow key={c.n} cat={c} />)}</div>
         </div>
       )}
 
       <div className={s.section}>
         <div className={s.sectionLbl}>No Limit ({withoutLimit.length})</div>
-        {withoutLimit.map(c => <BudgetRow key={c.n} cat={c} />)}
+        <div className={s.sectionGrid}>{withoutLimit.map(c => <BudgetRow key={c.n} cat={c} />)}</div>
       </div>
 
       {/* Edit modal */}

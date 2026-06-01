@@ -1,143 +1,290 @@
-import { useState, useMemo } from 'react'
-import { useStore, usePersistedStore } from '../store'
-import { fmt, parseDate } from '../lib/supabase'
-import { useToast } from '../components/Toast'
+import { useState, useMemo, useCallback } from 'react'
+import { useStore, usePersistedStore }     from '../store'
+import { fmt, parseDate, getCatInfo, todayISO } from '../lib/supabase'
+import { useToast }                        from '../components/Toast'
+import { useEntries }                      from '../hooks/useEntries'
 import s from './Workers.module.css'
+
+const COLORS = ['#3a6652','#e8920a','#2563eb','#7c3aed','#0891b2','#dc2626','#16a34a','#9a3412']
+const avatarColor = n => COLORS[(n?.charCodeAt(0)||0) % COLORS.length]
 
 export default function Workers() {
   const toast = useToast()
-  const { entries } = useStore()
-  const { activeCompany } = usePersistedStore()
-  const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
+  const { entries, customCats } = useStore()
+  const { activeCompany }       = usePersistedStore()
+  const { save, isSaving }      = useEntries()
+  const sym = activeCompany?.currency === 'USD' ? '$'
+            : activeCompany?.currency === 'EUR' ? '€' : '₹'
 
-  const [search, setSearch] = useState('')
-  const [selected, setSelected] = useState(null)   // selected worker name
-  const [showAddAdv, setShowAddAdv] = useState(false)
+  const [search,   setSearch]   = useState('')
+  const [selected, setSelected] = useState(null)
+  const [showForm, setShowForm] = useState(false)
 
-  // Build worker ledger from entries
-  // Workers are people who appear in Labour/Advance categories
-  const WORKER_CATS = ['Labour & Wages', 'Advance / Hand Loan']
+  // Record-payment form state
+  const [fName, setFName]   = useState('')
+  const [fCat,  setFCat]    = useState('Labour & Wages')
+  const [fAmt,  setFAmt]    = useState('')
+  const [fDate, setFDate]   = useState(todayISO())
+  const [fDesc, setFDesc]   = useState('')
+  const [fMode, setFMode]   = useState('Cash')
+  const [fSug,  setFSug]    = useState(false)
 
-  const workerMap = useMemo(() => {
-    const map = {}
-    entries.forEach(e => {
-      const isWorker = WORKER_CATS.includes(e.category) || e.category?.toLowerCase().includes('labour') || e.category?.toLowerCase().includes('advance')
-      if (!isWorker && !e.person) return
-      const name = e.person?.trim()
-      if (!name) return
-      if (!map[name]) map[name] = { name, advances: 0, wages: 0, other: 0, entries: [] }
-      if (e.category === 'Advance / Hand Loan') map[name].advances += e.amount || 0
-      else if (e.category === 'Labour & Wages')  map[name].wages    += e.amount || 0
-      else                                        map[name].other    += e.amount || 0
-      map[name].entries.push(e)
-    })
-    return map
-  }, [entries])
-
-  // Include ALL persons (not just workers) — more useful
-  const allPersonMap = useMemo(() => {
+  // Build person map from ALL entries
+  const personMap = useMemo(() => {
     const map = {}
     entries.forEach(e => {
       const name = e.person?.trim()
       if (!name) return
-      if (!map[name]) map[name] = { name, total: 0, advances: 0, wages: 0, other: 0, entries: [] }
-      if (e.category === 'Advance / Hand Loan') map[name].advances += e.amount || 0
-      else if (e.category === 'Labour & Wages')  map[name].wages    += e.amount || 0
-      else                                        map[name].other    += e.amount || 0
-      map[name].total += e.amount || 0
-      map[name].entries.push(e)
+      if (!map[name]) map[name] = { name, total:0, advances:0, wages:0, other:0, entries:[], cats:{}, lastDate:null }
+      const v = map[name]
+      v.total += e.amount||0
+      if (e.category === 'Advance / Hand Loan') v.advances += e.amount||0
+      else if (e.category === 'Labour & Wages')  v.wages    += e.amount||0
+      else                                        v.other    += e.amount||0
+      v.cats[e.category] = (v.cats[e.category]||0) + (e.amount||0)
+      v.entries.push(e)
+      if (!v.lastDate || parseDate(e.date) > parseDate(v.lastDate)) v.lastDate = e.date
     })
     return map
   }, [entries])
 
-  const workers = Object.values(allPersonMap)
+  const workers = Object.values(personMap)
     .filter(w => !search || w.name.toLowerCase().includes(search.toLowerCase()))
     .sort((a,b) => b.total - a.total)
 
-  const sel = selected ? allPersonMap[selected] : null
+  const sel    = selected ? personMap[selected] : null
+  const ledger = sel ? [...sel.entries].sort((a,b)=>parseDate(b.date)-parseDate(a.date)) : []
 
-  // Ledger sorted by date
-  const ledger = sel ? [...sel.entries].sort((a,b) => parseDate(b.date) - parseDate(a.date)) : []
+  // Autocomplete suggestions from existing names
+  const suggestions = useMemo(() => {
+    if (!fName.trim() || !fSug) return []
+    return Object.keys(personMap).filter(n => n.toLowerCase().includes(fName.toLowerCase())).slice(0,5)
+  }, [fName, fSug, personMap])
 
-  return (
+  const openForm = (namePreset='') => {
+    setFName(namePreset); setFCat('Labour & Wages'); setFAmt('');
+    setFDate(todayISO()); setFDesc(''); setFMode('Cash')
+    setShowForm(true)
+  }
+
+  const handleSave = async () => {
+    if (!fName.trim())                          { toast('Enter worker name'); return }
+    if (!fAmt || isNaN(+fAmt) || +fAmt <= 0)   { toast('Enter a valid amount'); return }
+
+    const isoToDMY = iso => { const [y,m,d]=iso.split('-'); return `${d}/${m}/${y}` }
+    await save({
+      date:        isoToDMY(fDate),
+      person:      fName.trim(),
+      category:    fCat,
+      description: fDesc.trim() || fCat,
+      amount:      +fAmt,
+      pay_mode:    fMode,
+      status:      'approved',
+    })
+    toast('✅ Payment recorded')
+    setShowForm(false)
+  }
+
+  // ── FORM VIEW ─────────────────────────────────────────────────────────────
+  if (showForm) return (
     <div className={s.panel}>
-      {!selected ? (
-        <>
-          <div className={s.toolbar}>
-            <h2 className={s.title}>Workers & Payees</h2>
-            <span className={s.count}>{workers.length} people</span>
-          </div>
-
-          <div className={s.searchBar}>
-            <span>🔍</span>
-            <input className={s.searchInput} placeholder="Search name…" value={search} onChange={e => setSearch(e.target.value)} />
-          </div>
-
-          {workers.length === 0 ? (
-            <div className="empty-state"><div className="icon">👷</div><p>Add entries with a person name to see the ledger</p></div>
-          ) : (
-            <div className={s.list}>
-              {workers.map(w => {
-                const balance = w.wages - w.advances
-                return (
-                  <div key={w.name} className={s.workerRow} onClick={() => setSelected(w.name)}>
-                    <div className={s.avatar}>{w.name.charAt(0).toUpperCase()}</div>
-                    <div className={s.workerInfo}>
-                      <div className={s.workerName}>{w.name}</div>
-                      <div className={s.workerMeta}>
-                        {w.advances > 0 && <span className={s.tag + ' '+s.tagAdv}>Adv {fmt(w.advances,sym)}</span>}
-                        {w.wages    > 0 && <span className={s.tag + ' '+s.tagWage}>Wages {fmt(w.wages,sym)}</span>}
-                        <span className={s.tag}>{w.entries.length} entries</span>
-                      </div>
-                    </div>
-                    <div className={s.workerRight}>
-                      <div className={s.workerTotal}>{fmt(w.total, sym)}</div>
-                      <div className={s.chevron}>›</div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </>
-      ) : (
-        /* ── Worker detail ledger ── */
-        <div className={s.detail}>
-          <div className={s.detailHdr}>
-            <button className={s.backBtn} onClick={() => setSelected(null)}>← Back</button>
-            <h2 className={s.detailName}>{sel.name}</h2>
-          </div>
-
-          {/* Summary cards */}
-          <div className={s.detailKpis}>
-            <div className={s.dKpi}>
-              <div className={s.dKpiVal}>{fmt(sel.wages, sym)}</div>
-              <div className={s.dKpiLbl}>Wages Paid</div>
-            </div>
-            <div className={s.dKpi}>
-              <div className={s.dKpiVal + ' ' + s.red}>{fmt(sel.advances, sym)}</div>
-              <div className={s.dKpiLbl}>Advances</div>
-            </div>
-            <div className={s.dKpi}>
-              <div className={s.dKpiVal + ' ' + s.accent}>{fmt(sel.total, sym)}</div>
-              <div className={s.dKpiLbl}>Total Paid</div>
-            </div>
-          </div>
-
-          {/* Ledger */}
-          <div className="card" style={{ margin:'0 14px' }}>
-            <div className="card-hdr">Full Ledger</div>
-            {ledger.map(e => (
-              <div key={e.id} className={s.ledgerRow}>
-                <div className={s.ledgerDate}>{e.date}</div>
-                <div className={s.ledgerDesc}>
-                  <div style={{ fontWeight:600 }}>{e.description || e.category}</div>
-                  <div style={{ fontSize:11, color:'var(--txt3)' }}>{e.category}</div>
-                </div>
-                <div className={s.ledgerAmt + (e.category==='Advance / Hand Loan' ? ' '+s.red : '')}>{fmt(e.amount, sym)}</div>
+      <div className={s.detailHdr}>
+        <button className={s.backBtn} onClick={() => setShowForm(false)}>← Back</button>
+        <div className={s.detailName}>Record Payment</div>
+      </div>
+      <div className={s.form}>
+        <div>
+          <label className="lbl">Worker / Payee Name</label>
+          <div style={{ position:'relative' }}>
+            <input className="inp" value={fName}
+              onChange={e => { setFName(e.target.value); setFSug(true) }}
+              onBlur={() => setTimeout(()=>setFSug(false),150)}
+              placeholder="e.g. Raju Mestri, Suresh Labour"
+              autoFocus
+            />
+            {suggestions.length > 0 && (
+              <div className={s.sug}>
+                {suggestions.map(n => (
+                  <button key={n} className={s.sugItem}
+                    onMouseDown={() => { setFName(n); setFSug(false) }}>
+                    {n}
+                  </button>
+                ))}
               </div>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <label className="lbl">Payment Type</label>
+          <div className={s.typeRow}>
+            {[
+              { v:'Labour & Wages',   l:'💪 Wages',   },
+              { v:'Advance / Hand Loan', l:'🤝 Advance', },
+            ].map(t => (
+              <button key={t.v}
+                className={s.typeBtn + (fCat===t.v ? ' '+s.typeBtnOn : '')}
+                onClick={() => setFCat(t.v)}>
+                {t.l}
+              </button>
             ))}
           </div>
+        </div>
+
+        <div className={s.row2}>
+          <div>
+            <label className="lbl">Amount ({sym})</label>
+            <input className={'inp ' + s.bigAmt} type="number" inputMode="decimal"
+              value={fAmt} onChange={e=>setFAmt(e.target.value)} placeholder="0" />
+          </div>
+          <div>
+            <label className="lbl">Date</label>
+            <input className="inp" type="date" value={fDate} onChange={e=>setFDate(e.target.value)} />
+          </div>
+        </div>
+
+        <div>
+          <label className="lbl">Description <span className={s.opt}>(optional)</span></label>
+          <input className="inp" value={fDesc} onChange={e=>setFDesc(e.target.value)}
+            placeholder="e.g. Foundation footing work, Day 3" />
+        </div>
+
+        <div>
+          <label className="lbl">Pay Mode</label>
+          <div className={s.modeRow}>
+            {['Cash','UPI','Bank','Cheque'].map(m => (
+              <button key={m} className={s.modeBtn+(fMode===m?' '+s.modeBtnOn:'')}
+                onClick={() => setFMode(m)}>{m}</button>
+            ))}
+          </div>
+        </div>
+
+        <button className="btn-amber" onClick={handleSave} disabled={isSaving}>
+          {isSaving ? 'Saving…' : '✅ Record Payment'}
+        </button>
+        <button className="btn-ghost" style={{marginTop:8}} onClick={() => setShowForm(false)}>Cancel</button>
+      </div>
+    </div>
+  )
+
+  // ── DETAIL VIEW ───────────────────────────────────────────────────────────
+  if (selected && sel) return (
+    <div className={s.panel}>
+      <div className={s.detailHdr}>
+        <button className={s.backBtn} onClick={() => setSelected(null)}>← Back</button>
+        <h2 className={s.detailName}>{sel.name}</h2>
+        <button className={s.recordBtn} onClick={() => openForm(sel.name)}>+ Record</button>
+      </div>
+
+      <div className={s.detailKpis}>
+        <div className={s.dKpi}>
+          <div className={s.dKpiVal}>{fmt(sel.wages, sym)}</div>
+          <div className={s.dKpiLbl}>Wages Paid</div>
+        </div>
+        <div className={s.dKpi}>
+          <div className={s.dKpiVal + ' ' + s.red}>{fmt(sel.advances, sym)}</div>
+          <div className={s.dKpiLbl}>Advances</div>
+        </div>
+        <div className={s.dKpi}>
+          <div className={s.dKpiVal + ' ' + s.accent}>{fmt(sel.total, sym)}</div>
+          <div className={s.dKpiLbl}>Total Paid</div>
+        </div>
+      </div>
+
+      {/* Category chips */}
+      <div className={s.catChips}>
+        {Object.entries(sel.cats).sort((a,b)=>b[1]-a[1]).map(([cat,amt]) => {
+          const ci = getCatInfo(cat, customCats)
+          return (
+            <div key={cat} className={s.catChip}>
+              <span>{ci.e}</span>
+              <span className={s.catChipName}>{cat.split(' & ')[0].split('/')[0].trim()}</span>
+              <span className={s.catChipAmt}>{fmt(amt,sym)}</span>
+            </div>
+          )
+        })}
+      </div>
+
+      <div className={s.ledgerWrap}>
+        <div className={s.ledgerHdr}>
+          <span className={s.ledgerHdrLbl}>Full Ledger</span>
+          <span className={s.ledgerHdrCount}>{ledger.length} entries</span>
+        </div>
+        {ledger.map(e => (
+          <div key={e.id} className={s.ledgerRow}>
+            <div className={s.ledgerLeft}>
+              <div className={s.ledgerDate}>{e.date}</div>
+              <span className={s.badge + ' ' + (
+                e.category==='Advance / Hand Loan' ? s.badgeAdv :
+                e.category==='Labour & Wages'      ? s.badgeWage : s.badgeOther
+              )}>
+                {e.category==='Advance / Hand Loan' ? 'Adv' :
+                 e.category==='Labour & Wages'      ? 'Wage' :
+                 (e.pay_mode||'Cash')}
+              </span>
+            </div>
+            <div className={s.ledgerMid}>
+              <div className={s.ledgerDesc}>{e.description||e.category}</div>
+              <div className={s.ledgerCat}>{e.category}</div>
+            </div>
+            <div className={s.ledgerAmt + (e.category==='Advance / Hand Loan'?' '+s.red:'')}>
+              {fmt(e.amount, sym)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+
+  // ── LIST VIEW ─────────────────────────────────────────────────────────────
+  return (
+    <div className={s.panel}>
+      <div className={s.toolbar}>
+        <div>
+          <h2 className={s.title}>Workers & Payees</h2>
+          <div className={s.subtitle}>{workers.length} people</div>
+        </div>
+        <button className={s.addBtn} onClick={() => openForm('')}>
+          ＋ Record Payment
+        </button>
+      </div>
+
+      <div className={s.searchBar}>
+        <span className={s.searchIcon}>🔍</span>
+        <input className={s.searchInput} placeholder="Search name…"
+          value={search} onChange={e => setSearch(e.target.value)} />
+        {search && <button className={s.searchClear} onClick={()=>setSearch('')}>✕</button>}
+      </div>
+
+      {workers.length === 0 ? (
+        <div className={s.empty}>
+          <div className={s.emptyIcon}>👷</div>
+          <p>Add entries with a person name,<br/>or tap "Record Payment" above</p>
+          <button className="btn-amber" style={{maxWidth:260,margin:'16px auto 0'}}
+            onClick={() => openForm('')}>＋ Record First Payment</button>
+        </div>
+      ) : (
+        <div className={s.list}>
+          {workers.map(w => (
+            <div key={w.name} className={s.workerRow} onClick={() => setSelected(w.name)}>
+              <div className={s.avatar} style={{ background: avatarColor(w.name) }}>
+                {w.name.charAt(0).toUpperCase()}
+              </div>
+              <div className={s.workerInfo}>
+                <div className={s.workerName}>{w.name}</div>
+                <div className={s.workerMeta}>
+                  {w.advances > 0 && <span className={s.tag+' '+s.tagAdv}>Adv {fmt(w.advances,sym)}</span>}
+                  {w.wages    > 0 && <span className={s.tag+' '+s.tagWage}>Wages {fmt(w.wages,sym)}</span>}
+                  <span className={s.tag}>{w.entries.length} entries</span>
+                </div>
+              </div>
+              <div className={s.workerRight}>
+                <div className={s.workerTotal}>{fmt(w.total, sym)}</div>
+                <div className={s.lastDate}>{w.lastDate}</div>
+                <div className={s.chevron}>›</div>
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>
