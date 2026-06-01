@@ -354,7 +354,7 @@ export default function SummaryPanel() {
                 <div key={cat}>
                   <button className={s.catRow+(isOpen?' '+s.catRowOpen:'')} onClick={()=>setExpandCat(isOpen?null:cat)}>
                     <div className={s.catBar} style={{background:color+'22'}}>
-                      <span style={{fontSize:16,lineHeight:1}}>{color=PIE_CLR[i%PIE_CLR.length],'💰'}</span>
+                      <span style={{fontSize:16,lineHeight:1}}>💰</span>
                     </div>
                     <span className={s.catName}>{cat}</span>
                     <span className={s.catPct}>{pct}%</span>
