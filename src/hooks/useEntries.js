@@ -1,3 +1,5 @@
+
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase, decodeEntry, encodeDesc, fmtDate } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
@@ -79,6 +81,7 @@ export function useEntries() {
       } else {
         const { data, error } = await supabase.from('expenses').insert([dbRow]).select()
         if (error) throw error
+        addEntry({ ...data[0], description, notes, payMode, photoUrl: finalPhotoUrl, status: dbRow.status })
         if (!data || !data[0]) throw new Error('No data returned from insert')
         addEntry(decodeEntry(data[0]))
         toast(isEmp ? '📤 Submitted for approval' : '✓ Saved')
