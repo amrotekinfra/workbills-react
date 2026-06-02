@@ -3,6 +3,7 @@ import { useStore, usePersistedStore } from '../store'
 import { fmt, SYS_CATS, getCatInfo } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import s from './Budget.module.css'
+import Money from '../components/Money'
 
 const storageKey = id => `wb_budgets_${id}`
 
@@ -83,7 +84,7 @@ export default function Budget() {
                 <span className={s['status_'+status]}>
                   {status==='over' ? '🔴 Over budget' : status==='warn' ? '🟡 Getting close' : '🟢 On track'}
                 </span>
-                <span style={{ fontSize:11, color:'var(--txt3)' }}>Limit: {fmt(limit, sym)}</span>
+                <span style={{ fontSize:11, color:'var(--txt3)' }}>Limit: <Money amount={limit} sym={sym} size='sm' /></span>
               </div>
             </>
           ) : (
@@ -130,7 +131,7 @@ export default function Budget() {
               <button className={s.closeBtn} onClick={() => setEditing(null)}>✕</button>
             </div>
             <div style={{ fontSize:13, color:'var(--txt3)', marginBottom:12 }}>
-              Current spend this month: <strong>{fmt(monthTotals[editing]||0, sym)}</strong>
+              Current spend this month: <strong><Money amount={monthTotals[editing]||0} sym={sym} size='sm' /></strong>
             </div>
             <input
               className="inp"

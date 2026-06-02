@@ -140,3 +140,26 @@
   .eRow { padding: 14px 32px; }
   .eAmt { font-size: 19px; }
 }
+
+/* ── Money size overrides specific to Daily ── */
+/* KPI values: make the number big and prominent */
+.kpiVal {
+  /* Let Money component handle font — just set the container size */
+  font-size: unset;
+}
+.kpiVal .sz_lg .num { font-size: 26px !important; }
+@media (min-width: 720px) {
+  .kpiVal .sz_lg .num { font-size: 30px !important; }
+}
+
+/* Table amounts */
+.totalCell .sz_sm .num,
+.runCell   .sz_sm .num,
+.footTotal .sz_sm .num {
+  font-size: 13px;
+  letter-spacing: -0.02em;
+}
+.footTotal .sz_sm .num { font-weight: 800 !important; }
+
+/* Payee amounts */
+.payeeAmt .sz_sm .num { font-size: 14px; font-weight: 700; }

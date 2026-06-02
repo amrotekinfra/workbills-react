@@ -4,6 +4,7 @@ import { useEntries } from '../hooks/useEntries'
 import { useToast } from '../components/Toast'
 import { fmt, parseDate, getCatInfo, pCode, pName, pColor, pBg } from '../lib/supabase'
 import s from './Entries.module.css'
+import Money from '../components/Money'
 
 export default function Entries() {
   const toast = useToast()
@@ -111,7 +112,7 @@ export default function Entries() {
       {filtered.length > 0 && (
         <div className={s.strip}>
           <span className={s.stripCt}>{filtered.length} entries</span>
-          <span className={s.stripTot}>{fmt(total, sym)}</span>
+          <span className={s.stripTot}><Money amount={total} sym={sym} size='md' /></span>
         </div>
       )}
 
@@ -137,7 +138,7 @@ export default function Entries() {
               <div key={dk}>
                 <div className={s.dhdr}>
                   <span className={s.dLabel}>{fmtDayLabel(dk)}</span>
-                  <span className={s.dTot}>{fmt(dayTot, sym)}</span>
+                  <span className={s.dTot}><Money amount={dayTot} sym={sym} size='md' /></span>
                 </div>
                 <div className={s.entriesGrid}>
                   {items.map(e => (
@@ -213,7 +214,7 @@ function EntryRow({ entry, cfg, co, sym, customCats, canEdit, canDelete, bulkMod
           </div>
         </div>
         <div className={s.right}>
-          <div className={s.amount}>{fmt(entry.amount, sym)}</div>
+          <div className={s.amount}><Money amount={entry.amount} sym={sym} size='md' /></div>
           {partnerLabel && <div className={s.pdot} style={{background:pb,color:pc}}>{partnerLabel[0]}</div>}
         </div>
       </div>

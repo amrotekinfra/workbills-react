@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { fmt, parseDate, pCode, pName, pColor } from '../lib/supabase'
 import s from './Daily.module.css'
+import Money from '../components/Money'
 
 export default function DailyPanel() {
   const { entries } = useStore()
@@ -66,7 +67,7 @@ export default function DailyPanel() {
       {/* Month KPI */}
       <div className={s.kpiRow}>
         <div className={s.kpi}>
-          <div className={s.kpiVal}>{fmt(grandTotal, sym)}</div>
+          <div className={s.kpiVal}><Money amount={grandTotal} sym={sym} size='lg' /></div>
           <div className={s.kpiLbl}>Total spend</div>
         </div>
         <div className={s.kpi}>
@@ -74,7 +75,7 @@ export default function DailyPanel() {
           <div className={s.kpiLbl}>Active days</div>
         </div>
         <div className={s.kpi}>
-          <div className={s.kpiVal}>{byDate.length > 0 ? fmt(grandTotal / byDate.length, sym) : '—'}</div>
+          <div className={s.kpiVal}>{byDate.length > 0 ? <Money amount={grandTotal / byDate.length} sym={sym} size='lg' /> : '—'}</div>
           <div className={s.kpiLbl}>Avg / day</div>
         </div>
       </div>
@@ -139,11 +140,11 @@ export default function DailyPanel() {
                       <td className={s.dayCell}>{d.dayLabel}</td>
                       {cfg.isMulti && partnerTots.map((t, pi) => (
                         <td key={pi} style={{ color: t ? pColor(pCode(pi)) : 'var(--txt4)', fontWeight: t ? 700 : 400 }}>
-                          {t ? fmt(t, sym) : '—'}
+                          {t ? <Money amount={t} sym={sym} size='sm' /> : '—'}
                         </td>
                       ))}
-                      <td className={s.totalCell}>{fmt(d.total, sym)}</td>
-                      <td className={s.runCell}>{fmt(running[i], sym)}</td>
+                      <td className={s.totalCell}><Money amount={d.total} sym={sym} size='sm' /></td>
+                      <td className={s.runCell}><Money amount={running[i]} sym={sym} size='sm' /></td>
                     </tr>
                   )
                 })}
@@ -156,7 +157,7 @@ export default function DailyPanel() {
                     const tot  = src.filter(e => e.partner === code).reduce((s, e) => s + (e.amount || 0), 0)
                     return <td key={pi} style={{ fontWeight:800, color: pColor(code) }}>{fmt(tot, sym)}</td>
                   })}
-                  <td className={s.footTotal}>{fmt(grandTotal, sym)}</td>
+                  <td className={s.footTotal}><Money amount={grandTotal} sym={sym} size='sm' /></td>
                   <td />
                 </tr>
               </tfoot>
@@ -178,7 +179,7 @@ export default function DailyPanel() {
                     <div className={s.payeeBar}>
                       <div className={s.payeeBarFill} style={{ width: (amt / grandTotal * 100) + '%' }} />
                     </div>
-                    <div className={s.payeeAmt}>{fmt(amt, sym)}</div>
+                    <div className={s.payeeAmt}><Money amount={amt} sym={sym} size='sm' /></div>
                   </div>
                 ))
               }

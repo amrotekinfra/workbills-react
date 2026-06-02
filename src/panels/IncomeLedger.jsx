@@ -4,6 +4,7 @@ import { useIncome } from '../hooks/useIncome'
 import { useToast } from '../components/Toast'
 import { fmt, parseDate } from '../lib/supabase'
 import s from './IncomeLedger.module.css'
+import Money from '../components/Money'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -157,17 +158,17 @@ export default function IncomeLedger() {
       {/* ── Top KPI strip ─────────────────────────────────────────────────── */}
       <div className={s.kpiStrip}>
         <div className={s.kpiCard}>
-          <div className={s.kpiVal}>{fmt(totalReceived, sym)}</div>
+          <div className={s.kpiVal}><Money amount={totalReceived} sym={sym} size='sm' /></div>
           <div className={s.kpiLbl}>Received</div>
         </div>
         {totalPending > 0 && (
           <div className={s.kpiCard}>
-            <div className={s.kpiVal + ' ' + s.kpiAmb}>{fmt(totalPending, sym)}</div>
+            <div className={s.kpiVal + ' ' + s.kpiAmb}><Money amount={totalPending} sym={sym} size='sm' /></div>
             <div className={s.kpiLbl}>Pending</div>
           </div>
         )}
         <div className={s.kpiCard}>
-          <div className={s.kpiVal + ' ' + s.kpiGrn}>{fmt(grandTotal, sym)}</div>
+          <div className={s.kpiVal + ' ' + s.kpiGrn}><Money amount={grandTotal} sym={sym} size='sm' /></div>
           <div className={s.kpiLbl}>Grand Total</div>
         </div>
         <div className={s.kpiCard}>
@@ -186,7 +187,7 @@ export default function IncomeLedger() {
                 onClick={() => setTypeFilter(typeFilter === v ? 'all' : v)}>
                 <span>{ti.e}</span>
                 <span className={s.tbLabel}>{ti.l}</span>
-                <span className={s.tbAmt}>{fmt(amt, sym)}</span>
+                <span className={s.tbAmt}><Money amount={amt} sym={sym} size='sm' /></span>
               </div>
             )
           })}
@@ -294,7 +295,7 @@ export default function IncomeLedger() {
               <div className={s.dayHdr}>
                 <span className={s.dayLabel}>{fmtDayLabel(date)}</span>
                 <span className={s.dayDate}>{date}</span>
-                <span className={s.dayTotal}>{fmt(dayTotal, sym)}</span>
+                <span className={s.dayTotal}><Money amount={dayTotal} sym={sym} size='sm' /></span>
               </div>
 
               {rows.map(inc => {
@@ -319,7 +320,7 @@ export default function IncomeLedger() {
                     </div>
 
                     <div className={s.incRight}>
-                      <div className={s.incAmt}>{fmt(inc.amount, sym)}</div>
+                      <div className={s.incAmt}><Money amount={inc.amount} sym={sym} size='sm' /></div>
                       <div className={s.incBadgeRow}>
                         <span className={s['badge_' + sb.cls]}>{sb.label}</span>
                         {inc.pay_mode && inc.status !== 'pending' && (

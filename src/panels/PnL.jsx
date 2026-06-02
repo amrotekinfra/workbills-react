@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { fmt, parseDate } from '../lib/supabase'
 import s from './PnL.module.css'
+import Money from '../components/Money'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -213,11 +214,11 @@ export default function PnL() {
         {/* Project KPIs */}
         <div className={s.detailKpis}>
           <div className={s.dKpi}>
-            <div className={s.dKpiVal + ' ' + s.kpiGrn}>{fmt(selProj.income, sym)}</div>
+            <div className={s.dKpiVal + ' ' + s.kpiGrn}><Money amount={selProj.income} sym={sym} size='sm' /></div>
             <div className={s.dKpiLbl}>Income</div>
           </div>
           <div className={s.dKpi}>
-            <div className={s.dKpiVal + ' ' + s.kpiRed}>{fmt(selProj.expense, sym)}</div>
+            <div className={s.dKpiVal + ' ' + s.kpiRed}><Money amount={selProj.expense} sym={sym} size='sm' /></div>
             <div className={s.dKpiLbl}>Expense</div>
           </div>
           <div className={s.dKpi}>
@@ -252,7 +253,7 @@ export default function PnL() {
                   <div className={s.drClient}>{i.client}</div>
                   {i.description && <div className={s.drDesc}>{i.description}</div>}
                 </div>
-                <div className={s.drAmt + ' ' + s.drAmtInc}>{fmt(i.amount, sym)}</div>
+                <div className={s.drAmt + ' ' + s.drAmtInc}><Money amount={i.amount} sym={sym} size='sm' /></div>
               </div>
             ))}
         </div>
@@ -264,7 +265,7 @@ export default function PnL() {
             <div key={cat} className={s.catDetailRow}>
               <div className={s.catDot} style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
               <div className={s.catName}>{cat}</div>
-              <div className={s.catAmt}>{fmt(amt, sym)}</div>
+              <div className={s.catAmt}><Money amount={amt} sym={sym} size='sm' /></div>
               <div className={s.catPct + ' ' + s.pctRed}>
                 {selProj.expense > 0 ? ((amt / selProj.expense) * 100).toFixed(0) : 0}%
               </div>
@@ -312,8 +313,8 @@ export default function PnL() {
               </div>
 
               <div className={s.projMiniRow}>
-                <span className={s.projInc}>↑ {fmt(p.income, sym)}</span>
-                <span className={s.projExp}>↓ {fmt(p.expense, sym)}</span>
+                <span className={s.projInc}>↑ <Money amount={p.income} sym={sym} size='sm' /></span>
+                <span className={s.projExp}>↓ <Money amount={p.expense} sym={sym} size='sm' /></span>
                 {p.margin !== null && (
                   <span className={positive ? s.projMrgGrn : s.projMrgRed}>
                     {positive ? '+' : ''}{p.margin.toFixed(1)}% margin
@@ -378,19 +379,19 @@ export default function PnL() {
 
         <div className={s.heroRow}>
           <div className={s.heroCol}>
-            <div className={s.heroColVal + ' ' + s.kpiGrn}>{fmt(totalIncome, sym)}</div>
+            <div className={s.heroColVal + ' ' + s.kpiGrn}><Money amount={totalIncome} sym={sym} size='sm' /></div>
             <div className={s.heroColLbl}>Total Income</div>
           </div>
           <div className={s.heroDivider} />
           <div className={s.heroCol}>
-            <div className={s.heroColVal + ' ' + s.kpiRed}>{fmt(totalExpense, sym)}</div>
+            <div className={s.heroColVal + ' ' + s.kpiRed}><Money amount={totalExpense} sym={sym} size='sm' /></div>
             <div className={s.heroColLbl}>Total Expense</div>
           </div>
         </div>
 
         {totalPending > 0 && (
           <div className={s.pendingNote}>
-            ⏳ {fmt(totalPending, sym)} income still pending
+            ⏳ <Money amount={totalPending} sym={sym} size='sm' /> income still pending
           </div>
         )}
       </div>
@@ -413,7 +414,7 @@ export default function PnL() {
         <div className={s.section}>
           <div className={s.secHdr}>
             <span>Income by Type</span>
-            <span className={s.secTotal}>{fmt(totalIncome, sym)}</span>
+            <span className={s.secTotal}><Money amount={totalIncome} sym={sym} size='sm' /></span>
           </div>
           {incByType.map(([type, amt]) => {
             const pct = totalIncome > 0 ? (amt / totalIncome) * 100 : 0
@@ -428,7 +429,7 @@ export default function PnL() {
                   </div>
                 </div>
                 <div className={s.catRowRight}>
-                  <div className={s.catRowAmt + ' ' + s.kpiGrn}>{fmt(amt, sym)}</div>
+                  <div className={s.catRowAmt + ' ' + s.kpiGrn}><Money amount={amt} sym={sym} size='sm' /></div>
                   <div className={s.catRowPct}>{pct.toFixed(0)}%</div>
                 </div>
               </div>
@@ -444,7 +445,7 @@ export default function PnL() {
             <span>Cost Breakdown</span>
             <div className={s.secRight}>
               <MiniDonut slices={donutSlices} />
-              <span className={s.secTotal}>{fmt(totalExpense, sym)}</span>
+              <span className={s.secTotal}><Money amount={totalExpense} sym={sym} size='sm' /></span>
             </div>
           </div>
           {expByCat.map(([cat, amt], i) => {
@@ -462,7 +463,7 @@ export default function PnL() {
                   </div>
                 </div>
                 <div className={s.catRowRight}>
-                  <div className={s.catRowAmt}>{fmt(amt, sym)}</div>
+                  <div className={s.catRowAmt}><Money amount={amt} sym={sym} size='sm' /></div>
                   <div className={s.catRowPct}>{pct.toFixed(0)}%</div>
                 </div>
               </div>

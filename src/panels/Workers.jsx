@@ -4,6 +4,7 @@ import { fmt, parseDate, getCatInfo, todayISO } from '../lib/supabase'
 import { useToast }                        from '../components/Toast'
 import { useEntries }                      from '../hooks/useEntries'
 import s from './Workers.module.css'
+import Money from '../components/Money'
 
 const COLORS = ['#3a6652','#e8920a','#2563eb','#7c3aed','#0891b2','#dc2626','#16a34a','#9a3412']
 const avatarColor = n => COLORS[(n?.charCodeAt(0)||0) % COLORS.length]
@@ -178,15 +179,15 @@ export default function Workers() {
 
       <div className={s.detailKpis}>
         <div className={s.dKpi}>
-          <div className={s.dKpiVal}>{fmt(sel.wages, sym)}</div>
+          <div className={s.dKpiVal}><Money amount={sel.wages} sym={sym} size='sm' /></div>
           <div className={s.dKpiLbl}>Wages Paid</div>
         </div>
         <div className={s.dKpi}>
-          <div className={s.dKpiVal + ' ' + s.red}>{fmt(sel.advances, sym)}</div>
+          <div className={s.dKpiVal + ' ' + s.red}><Money amount={sel.advances} sym={sym} size='sm' /></div>
           <div className={s.dKpiLbl}>Advances</div>
         </div>
         <div className={s.dKpi}>
-          <div className={s.dKpiVal + ' ' + s.accent}>{fmt(sel.total, sym)}</div>
+          <div className={s.dKpiVal + ' ' + s.accent}><Money amount={sel.total} sym={sym} size='sm' /></div>
           <div className={s.dKpiLbl}>Total Paid</div>
         </div>
       </div>
@@ -199,7 +200,7 @@ export default function Workers() {
             <div key={cat} className={s.catChip}>
               <span>{ci.e}</span>
               <span className={s.catChipName}>{cat.split(' & ')[0].split('/')[0].trim()}</span>
-              <span className={s.catChipAmt}>{fmt(amt,sym)}</span>
+              <span className={s.catChipAmt}><Money amount={amt} sym={sym} size='sm' /></span>
             </div>
           )
         })}
@@ -228,7 +229,7 @@ export default function Workers() {
               <div className={s.ledgerCat}>{e.category}</div>
             </div>
             <div className={s.ledgerAmt + (e.category==='Advance / Hand Loan'?' '+s.red:'')}>
-              {fmt(e.amount, sym)}
+              <Money amount={e.amount} sym={sym} size='sm' />
             </div>
           </div>
         ))}
@@ -273,13 +274,13 @@ export default function Workers() {
               <div className={s.workerInfo}>
                 <div className={s.workerName}>{w.name}</div>
                 <div className={s.workerMeta}>
-                  {w.advances > 0 && <span className={s.tag+' '+s.tagAdv}>Adv {fmt(w.advances,sym)}</span>}
-                  {w.wages    > 0 && <span className={s.tag+' '+s.tagWage}>Wages {fmt(w.wages,sym)}</span>}
+                  {w.advances > 0 && <span className={s.tag+' '+s.tagAdv}>Adv <Money amount={w.advances} sym={sym} size='sm' /></span>}
+                  {w.wages    > 0 && <span className={s.tag+' '+s.tagWage}>Wages <Money amount={w.wages} sym={sym} size='sm' /></span>}
                   <span className={s.tag}>{w.entries.length} entries</span>
                 </div>
               </div>
               <div className={s.workerRight}>
-                <div className={s.workerTotal}>{fmt(w.total, sym)}</div>
+                <div className={s.workerTotal}><Money amount={w.total} sym={sym} size='sm' /></div>
                 <div className={s.lastDate}>{w.lastDate}</div>
                 <div className={s.chevron}>›</div>
               </div>

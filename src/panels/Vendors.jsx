@@ -4,6 +4,7 @@ import { useVendors } from '../hooks/useVendors'
 import { useToast } from '../components/Toast'
 import { fmt, parseDate, getCatInfo, todayISO } from '../lib/supabase'
 import s from './Vendors.module.css'
+import Money from '../components/Money'
 
 const LABOUR_CATS = new Set(['Labour & Wages', 'Advance / Hand Loan'])
 const AVATAR_COLORS = ['#3a6652','#e8920a','#2563eb','#7c3aed','#0891b2','#dc2626','#16a34a','#9a3412']
@@ -197,8 +198,8 @@ export default function Vendors() {
         </div>
         <div className={s.recHint+' '+(rcType==='credit'?s.hintAmber:s.hintGreen)}>
           {rcType==='credit'
-            ? `⚠️ Adds to outstanding. Current: ${fmt(selOut,sym)}`
-            : `✅ Reduces outstanding. Current: ${fmt(selOut,sym)}`}
+            ? `⚠️ Adds to outstanding. Current: $<Money amount={selOut} sym={sym} size='sm' />`
+            : `✅ Reduces outstanding. Current: $<Money amount={selOut} sym={sym} size='sm' />`}
         </div>
         <div className={s.row2}>
           <div><label className="lbl">Date</label>
@@ -237,16 +238,16 @@ export default function Vendors() {
       </div>
 
       <div className={s.kpis}>
-        <div className={s.kpi}><div className={s.kpiVal}>{fmt(sel?.total||0,sym)}</div><div className={s.kpiLbl}>Paid via Entries</div></div>
-        <div className={s.kpi}><div className={s.kpiVal+' '+s.amber}>{fmt(selCred,sym)}</div><div className={s.kpiLbl}>On Credit</div></div>
-        <div className={s.kpi}><div className={s.kpiVal+' '+(selOut>0?s.red:s.green)}>{fmt(selOut,sym)}</div><div className={s.kpiLbl}>Outstanding</div></div>
+        <div className={s.kpi}><div className={s.kpiVal}><Money amount={sel?.total||0} sym={sym} size='sm' /></div><div className={s.kpiLbl}>Paid via Entries</div></div>
+        <div className={s.kpi}><div className={s.kpiVal+' '+s.amber}><Money amount={selCred} sym={sym} size='sm' /></div><div className={s.kpiLbl}>On Credit</div></div>
+        <div className={s.kpi}><div className={s.kpiVal+' '+(selOut>0?s.red:s.green)}><Money amount={selOut} sym={sym} size='sm' /></div><div className={s.kpiLbl}>Outstanding</div></div>
       </div>
 
       {selOut>0 && (
         <div className={s.outBanner}>
           <div><div className={s.outTitle}>⚠️ Outstanding Balance</div>
-            <div className={s.outSub}>{fmt(selCred,sym)} credit − {fmt(selPaid,sym)} paid</div></div>
-          <div className={s.outAmt}>{fmt(selOut,sym)}</div>
+            <div className={s.outSub}><Money amount={selCred} sym={sym} size='sm' /> credit − <Money amount={selPaid} sym={sym} size='sm' /> paid</div></div>
+          <div className={s.outAmt}><Money amount={selOut} sym={sym} size='sm' /></div>
         </div>
       )}
       {selOut===0 && selCred>0 && <div className={s.clearedBanner}>✅ All credit settled — no outstanding dues</div>}
@@ -256,7 +257,7 @@ export default function Vendors() {
           {topCats.map(([cat,amt])=>{
             const ci=getCatInfo(cat)
             return <div key={cat} className={s.catChip}>
-              <span>{ci.e}</span><span className={s.catChipName}>{cat.split(' & ')[0]}</span><span className={s.catChipAmt}>{fmt(amt,sym)}</span>
+              <span>{ci.e}</span><span className={s.catChipName}>{cat.split(' & ')[0]}</span><span className={s.catChipAmt}><Money amount={amt} sym={sym} size='sm' /></span>
             </div>
           })}
         </div>
@@ -291,7 +292,7 @@ export default function Vendors() {
                   </div>
                   <div className={s.ledgerRight}>
                     <div className={s.ledgerAmt+' '+(isPay?s.green:isCredit?s.amber:'')}>
-                      {isPay?'−':'+'}{fmt(row.amount,sym)}
+                      {isPay?'−':'+'}<Money amount={row.amount} sym={sym} size='sm' />
                     </div>
                     {!isExpense&&(
                       <button className={s.delBtn} onClick={()=>handleDelete(row._src,row.id)} title="Delete">✕</button>
@@ -341,7 +342,7 @@ export default function Vendors() {
         <div className={s.outSummary}>
           <span>⚠️</span>
           <span>{vendors.filter(v=>outstanding(v.name)>0).length} vendors with dues ·{' '}
-            <strong>{fmt(totalOutstanding,sym)} total outstanding</strong></span>
+            <strong><Money amount={totalOutstanding} sym={sym} size='sm' /> total outstanding</strong></span>
         </div>
       )}
 
@@ -371,11 +372,11 @@ export default function Vendors() {
                     {ci&&<span className={s.tag}>{ci.e} {topCat[0].split(' & ')[0].trim()}</span>}
                     {catCount>1&&<span className={s.tag}>+{catCount-1}</span>}
                     {v.entries.length>0&&<span className={s.tag}>{v.entries.length} bills</span>}
-                    {out>0&&<span className={s.tagOut}>⚠ {fmt(out,sym)}</span>}
+                    {out>0&&<span className={s.tagOut}>⚠ <Money amount={out} sym={sym} size='sm' /></span>}
                   </div>
                 </div>
                 <div className={s.vendorRight}>
-                  <div className={s.vendorTotal}>{fmt(v.total,sym)}</div>
+                  <div className={s.vendorTotal}><Money amount={v.total} sym={sym} size='sm' /></div>
                   <div className={s.vendorDate}>{v.lastDate||'—'}</div>
                   <div className={s.chevron}>›</div>
                 </div>

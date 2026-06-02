@@ -251,42 +251,34 @@
   .amount { font-size: 15px; }
 }
 
+/* ── Money overrides for Entries ── */
+/* Strip total */
+.stripTot .sz_md .num { font-size: 17px; font-weight: 800; color: var(--accent); }
+.stripTot .sz_md .sym { color: var(--accent); opacity: 0.6; }
 
-/* Responsive patch */
-*{min-width:0;}
-@media (max-width:767px){
-  .grid,.cards,.partnerGrid,.entriesGrid{grid-template-columns:1fr !important;}
+/* Day group total */
+.dTot .sz_md .num { font-size: 16px; font-weight: 800; color: var(--accent); }
+.dTot .sz_md .sym { color: var(--accent); opacity: 0.6; }
+
+/* Entry row amount — larger, bolder, better spaced */
+.amount {
+  font-size: unset !important; /* let Money component control */
 }
-@media (min-width:768px) and (max-width:1023px){
-  .grid,.cards,.partnerGrid,.entriesGrid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+.amount .sz_md .num {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.035em !important;
+  color: var(--txt) !important;
 }
-@media (min-width:1024px){
-  .partnerGrid,.entriesGrid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr)) !important;}
+.amount .sz_md .sym {
+  font-size: 11px !important;
+  color: var(--txt3) !important;
 }
 
-
-/* ===== Responsive dashboard redesign ===== */
-.panel{max-width:1400px;margin:0 auto;}
-.totalCard,.card,.statCard,.entryCard{
- border-radius:24px!important;
- box-shadow:var(--shadow-md,0 8px 24px rgba(0,0,0,.08));
+/* Desktop: bigger amounts in card grid */
+@media (min-width: 720px) {
+  .amount .sz_md .num { font-size: 20px !important; }
 }
-@media (max-width:767px){
- .tabs,.search{padding:12px;}
- .tab{font-size:12px;}
- .totalCard{margin:12px;padding:24px 18px!important;}
- .tVal{font-size:clamp(32px,8vw,52px)!important;}
-}
-@media (min-width:768px){
- .partnerGrid,.entriesGrid,.grid{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:16px;
- }
-}
-@media (min-width:1280px){
- .partnerGrid,.entriesGrid,.grid{
- grid-template-columns:repeat(3,minmax(0,1fr));
- gap:24px;
- }
+@media (min-width: 1200px) {
+  .amount .sz_md .num { font-size: 22px !important; }
 }
