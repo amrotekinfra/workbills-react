@@ -45,13 +45,20 @@ export default function Templates() {
   }
 
   const useTemplate = (t) => {
-    sessionStorage.setItem('wb_prefill', JSON.stringify({
-      person: t.person, description: t.description,
-      amount: t.amount, category: t.category,
-      notes: t.notes, payMode: t.payMode,
-    }))
+    // Normalise person name — templates from "SATISH PENUGINDA" entries
+    // arrive in uppercase; store as-is, AddEntry will use it directly
+    const prefill = {
+      person:      t.person      || '',
+      description: t.description || '',
+      amount:      t.amount      || 0,
+      category:    t.category    || '',
+      notes:       t.notes       || '',
+      payMode:     t.payMode     || 'UPI',
+    }
+    sessionStorage.setItem('wb_prefill', JSON.stringify(prefill))
+    setEditingId(null)   // make sure we're NOT in edit mode
     setPanel('add')
-    toast('📋 Template loaded — check & save')
+    toast('📋 Template loaded — review & save')
   }
 
   // Quick-save from recent entries

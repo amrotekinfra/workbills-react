@@ -31,21 +31,45 @@ export default function AddEntry() {
   const [showSug, setShowSug] = useState(false)
   const camRef = useRef(), galRef = useRef()
 
-  // Populate when editing
+  // Populate when editing OR launched from a template
   useEffect(() => {
-    if (!editingId) { resetForm(); return }
-    const e = entries.find(x => x.id === editingId)
-    if (!e) return
-    const p = e.date?.split('/')
-    setDate(p?.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : todayISO())
-    setPerson(e.person || '')
-    setDesc(e.description || '')
-    setAmt(String(e.amount || ''))
-    setCat(e.category || '')
-    setNotes(e.notes || '')
-    setSelPayMode(e.payMode || 'UPI')
-    if (e.partner) setSelPartner(e.partner)
-    if (e.photoUrl) { setExistingPhotoUrl(e.photoUrl); setPreview(e.photoUrl) }
+    if (editingId) {
+      // Edit existing entry
+      const e = entries.find(x => x.id === editingId)
+      if (!e) return
+      const p = e.date?.split('/')
+      setDate(p?.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : todayISO())
+      setPerson(e.person || '')
+      setDesc(e.description || '')
+      setAmt(String(e.amount || ''))
+      setCat(e.category || '')
+      setNotes(e.notes || '')
+      setSelPayMode(e.payMode || 'UPI')
+      if (e.partner) setSelPartner(e.partner)
+      if (e.photoUrl) { setExistingPhotoUrl(e.photoUrl); setPreview(e.photoUrl) }
+      return
+    }
+
+    // Template prefill — written to sessionStorage by Templates.jsx useTemplate()
+    const raw = sessionStorage.getItem('wb_prefill')
+    if (raw) {
+      try {
+        const t = JSON.parse(raw)
+        sessionStorage.removeItem('wb_prefill')  // consume once so next open is fresh
+        setDate(todayISO())                       // always default to today's date
+        if (t.person)      setPerson(t.person)
+        if (t.description) setDesc(t.description)
+        if (t.amount)      setAmt(String(t.amount))
+        if (t.category)    setCat(t.category)
+        if (t.notes)       setNotes(t.notes || '')
+        if (t.payMode)     setSelPayMode(t.payMode)
+        if (t.partnerCode) setSelPartner(t.partnerCode)
+      } catch { /* ignore corrupt data */ }
+      return
+    }
+
+    // Fresh form
+    resetForm()
   }, [editingId])
 
   const resetForm = () => {

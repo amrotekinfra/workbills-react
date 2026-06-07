@@ -27,6 +27,7 @@ import Inventory from '../panels/Inventory'
 import AddIncome  from '../panels/AddIncome'
 import IncomeLedger from '../panels/IncomeLedger'
 import PnL        from '../panels/PnL'
+import Journal    from '../panels/Journal'
 import StubPanel  from '../panels/StubPanel'
 import s from './AppShell.module.css'
 
@@ -34,6 +35,7 @@ const NAV_ITEMS = [
   { id:'add',       icon:'＋', label:'Add Entry',    primary: true },
   { id:'entries',   icon:'📋', label:'Entries',       group:'core' },
   { id:'summary',   icon:'📊', label:'Summary',        group:'core' },
+  { id:'journal',   icon:'📓', label:'Site Journal',   group:'core' },
   { id:'dash',      icon:'📅', label:'Daily',          group:'core' },
   { id:'approvals', icon:'✅', label:'Approvals',      group:'manage' },
   { id:'budget',    icon:'🎯', label:'Budget',         group:'manage' },
@@ -75,19 +77,7 @@ export default function AppShell() {
   const chVLRef  = useRef(null)
   const mainRef = useRef(null)
 
-useEffect(() => {
-  const checkSession = async () => {
-    const {
-      data: { session }
-    } = await supabase.auth.getSession()
-
-    if (!session?.user && !isDemo) {
-      nav('/', { replace: true })
-    }
-  }
-
-  checkSession()
-}, [isDemo, nav])
+  useEffect(() => { if (!user && !isDemo) nav('/', { replace: true }) }, [user, isDemo])
 
   useEffect(() => {
     if (isDemo) {
@@ -127,6 +117,7 @@ useEffect(() => {
       case 'entries':   return <Entries />
       case 'summary':   return <Summary />
       case 'dash':      return <DailyDash />
+      case 'journal':   return <Journal />
       case 'approvals': return <Approvals />
       case 'budget':    return <Budget />
       case 'cats':      return <Categories />
@@ -163,7 +154,7 @@ useEffect(() => {
 
   const groups = [
     { label:'', ids: ['add'] },
-    { label:'Track', ids: ['entries','summary','dash'] },
+    { label:'Track', ids: ['entries','summary','dash','journal'] },
     { label:'Manage', ids: ['approvals','budget','templates','projects','subs','vendors','inventory','team','cats'] }, 
     { label:'Tools', ids: ['ai','wa','share','invoice'] },
     { label:'Income', ids: ['addincome','income','pnl']        },

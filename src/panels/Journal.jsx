@@ -1,0 +1,476 @@
+import { useState, useMemo } from 'react'
+import { useStore, usePersistedStore } from '../store'
+import { useJournal } from '../hooks/useJournal'
+import { useToast } from '../components/Toast'
+import { parseDate } from '../lib/supabase'
+import s from './Journal.module.css'
+
+/* ── Constants ───────────────────────────────────────────────────────────── */
+const WEATHER = [
+  { v: 'sunny',   e: '☀️',  l: 'Sunny'   },
+  { v: 'hot',     e: '🌡️', l: 'Hot'     },
+  { v: 'cloudy',  e: '⛅',  l: 'Cloudy'  },
+  { v: 'windy',   e: '💨',  l: 'Windy'   },
+  { v: 'rainy',   e: '🌧️', l: 'Rainy'   },
+  { v: 'stormy',  e: '⛈️', l: 'Stormy'  },
+]
+
+const PROGRESS = [
+  { v: 'ahead',    e: '🚀', l: 'Ahead of schedule',  cls: 'progAhead'    },
+  { v: 'on_track', e: '✅', l: 'On track',            cls: 'progOnTrack'  },
+  { v: 'delayed',  e: '⚠️', l: 'Slightly delayed',   cls: 'progDelayed'  },
+  { v: 'blocked',  e: '🔴', l: 'Blocked / stopped',  cls: 'progBlocked'  },
+]
+
+const SECTIONS = [
+  { key: 'activities',   icon: '⚙️',  label: 'Work Activities',      ph: "What construction work was done today?\ne.g. Foundation concreting completed for block A, drain walls up to 1m height…" },
+  { key: 'materials',    icon: '🧱',  label: 'Materials',             ph: "Materials received or used today\ne.g. 200 bags cement received from Sai Traders, 50 steel rods used…" },
+  { key: 'equipment',    icon: '🚜',  label: 'Equipment & Machinery', ph: "Equipment on site today\ne.g. JCB hired 4hrs, concrete mixer running, vibrator used…" },
+  { key: 'observations', icon: '👁️', label: 'Observations & Issues', ph: "Safety notes, delays, quality issues, anything unusual\ne.g. Crack found on block B wall, reported to engineer…" },
+  { key: 'visitors',     icon: '🤝',  label: 'Visitors',              ph: "Who visited the site today\ne.g. Site engineer Raju, client inspection, government inspector…" },
+  { key: 'notes',        icon: '📝',  label: 'Other Notes',           ph: "Any other observations, reminders, or notes…" },
+]
+
+const AVATARS = ['#3a6652','#e8920a','#7c3aed','#0891b2','#dc2626','#be185d']
+const avatarColor = s => AVATARS[(s?.charCodeAt(0) || 0) % AVATARS.length]
+
+/* ── Helpers ─────────────────────────────────────────────────────────────── */
+const todayDMY = () => {
+  const d = new Date()
+  return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`
+}
+const todayISO = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
+}
+const isoToDMY = iso => {
+  if (!iso) return todayDMY()
+  const [y,m,d] = iso.split('-')
+  return `${d}/${m}/${y}`
+}
+const dmyToISO = dmy => {
+  if (!dmy) return todayISO()
+  const [d,m,y] = dmy.split('/')
+  return `${y}-${m}-${d}`
+}
+const fmtDateLabel = dmy => {
+  if (!dmy) return ''
+  const [d,m,y] = dmy.split('/')
+  const dt = new Date(+y, +m-1, +d)
+  if (isNaN(dt)) return dmy
+  const now = new Date(); now.setHours(0,0,0,0)
+  const dd  = new Date(dt); dd.setHours(0,0,0,0)
+  const diff = Math.round((now-dd)/86400000)
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Yesterday'
+  return dt.toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric' })
+}
+
+/* ── Blank form ──────────────────────────────────────────────────────────── */
+const blankForm = (date = todayDMY()) => ({
+  date, weather: 'sunny', progress: 'on_track',
+  workers_count: 0, workers_notes: '',
+  activities: '', materials: '', equipment: '',
+  observations: '', visitors: '', notes: '',
+})
+
+/* ── Main component ──────────────────────────────────────────────────────── */
+export default function Journal() {
+  const toast = useToast()
+  const { entries } = useStore()
+  const { activeCompany } = usePersistedStore()
+  const { journals, isLoading, save, isSaving, remove } = useJournal()
+
+  const [view,    setView]    = useState('list')   // 'list' | 'write' | 'detail'
+  const [search,  setSearch]  = useState('')
+  const [form,    setForm]    = useState(blankForm)
+  const [selDate, setSelDate] = useState(null)
+  const [openSec, setOpenSec] = useState({ activities: true })
+
+  /* ── Derived state ── */
+  const filtered = useMemo(() => {
+    if (!search.trim()) return journals
+    const q = search.toLowerCase()
+    return journals.filter(j =>
+      j.date?.includes(q) ||
+      j.activities?.toLowerCase().includes(q) ||
+      j.materials?.toLowerCase().includes(q) ||
+      j.observations?.toLowerCase().includes(q) ||
+      j.workers_notes?.toLowerCase().includes(q) ||
+      j.notes?.toLowerCase().includes(q)
+    )
+  }, [journals, search])
+
+  /* Dates that have journal entries */
+  const entryDates = useMemo(() => new Set(journals.map(j => j.date)), [journals])
+
+  /* Day's expense entries cross-reference */
+  const dayExpenses = useMemo(() => {
+    if (!selDate) return []
+    return entries.filter(e => e.date === selDate)
+  }, [entries, selDate])
+
+  const detailJournal = selDate ? journals.find(j => j.date === selDate) : null
+  const weatherInfo   = w => WEATHER.find(x => x.v === w) || WEATHER[0]
+  const progressInfo  = p => PROGRESS.find(x => x.v === p) || PROGRESS[1]
+
+  /* ── Handlers ── */
+  const openNew = (date = todayDMY()) => {
+    const existing = journals.find(j => j.date === date)
+    if (existing) {
+      setForm({
+        date:           existing.date,
+        weather:        existing.weather        || 'sunny',
+        progress:       existing.progress       || 'on_track',
+        workers_count:  existing.workers_count  || 0,
+        workers_notes:  existing.workers_notes  || '',
+        activities:     existing.activities     || '',
+        materials:      existing.materials      || '',
+        equipment:      existing.equipment      || '',
+        observations:   existing.observations   || '',
+        visitors:       existing.visitors       || '',
+        notes:          existing.notes          || '',
+      })
+    } else {
+      setForm(blankForm(date))
+    }
+    setOpenSec({ activities: true })
+    setView('write')
+  }
+
+  const openDetail = (j) => {
+    setSelDate(j.date)
+    setView('detail')
+  }
+
+  const handleSave = async () => {
+    if (!form.activities?.trim() && !form.notes?.trim() &&
+        !form.materials?.trim() && !form.observations?.trim()) {
+      toast('Write at least one section before saving'); return
+    }
+    try {
+      await save(form)
+      toast('📓 Journal saved')
+      setView('list')
+    } catch (err) {
+      toast('Save failed: ' + err.message)
+    }
+  }
+
+  const handleDelete = async (id) => {
+    if (!confirm('Delete this journal entry?')) return
+    await remove(id)
+    toast('Deleted')
+    setView('list')
+  }
+
+  const upd = (key, val) => setForm(f => ({ ...f, [key]: val }))
+
+  /* ══════════════════════════════════════
+     VIEW: WRITE / EDIT
+  ══════════════════════════════════════ */
+  if (view === 'write') return (
+    <div className={s.panel}>
+      <div className={s.writeHdr}>
+        <button className={s.backBtn} onClick={() => setView('list')}>← Back</button>
+        <div className={s.writeTitle}>
+          <span className={s.writeTitleMain}>📓 Site Journal</span>
+          <span className={s.writeTitleDate}>{fmtDateLabel(form.date)}</span>
+        </div>
+        <button className={s.saveBtn} onClick={handleSave} disabled={isSaving}>
+          {isSaving ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+
+      {/* Date picker */}
+      <div className={s.writeSection}>
+        <div className={s.writeSectionHdr}>📅 Date</div>
+        <div className={s.writeSectionBody}>
+          <input className="inp" type="date"
+            value={dmyToISO(form.date)}
+            onChange={e => upd('date', isoToDMY(e.target.value))} />
+        </div>
+      </div>
+
+      {/* Weather + Progress — side by side */}
+      <div className={s.writeSection}>
+        <div className={s.writeSectionHdr}>☀️ Weather & Progress</div>
+        <div className={s.writeSectionBody}>
+          <label className="lbl">Weather Conditions</label>
+          <div className={s.weatherRow}>
+            {WEATHER.map(w => (
+              <button key={w.v}
+                className={s.weatherBtn + (form.weather === w.v ? ' ' + s.weatherBtnOn : '')}
+                onClick={() => upd('weather', w.v)}>
+                <span className={s.weatherEmoji}>{w.e}</span>
+                <span className={s.weatherLbl}>{w.l}</span>
+              </button>
+            ))}
+          </div>
+
+          <label className="lbl" style={{ marginTop: 14 }}>Today's Progress</label>
+          <div className={s.progressRow}>
+            {PROGRESS.map(p => (
+              <button key={p.v}
+                className={s.progressBtn + (form.progress === p.v ? ' ' + s[p.cls] : '')}
+                onClick={() => upd('progress', p.v)}>
+                <span>{p.e}</span>
+                <span>{p.l}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Workers */}
+      <div className={s.writeSection}>
+        <div className={s.writeSectionHdr}>👷 Workforce</div>
+        <div className={s.writeSectionBody}>
+          <label className="lbl">Workers Present Today</label>
+          <div className={s.workerCountRow}>
+            <button className={s.countBtn}
+              onClick={() => upd('workers_count', Math.max(0, (form.workers_count||0) - 1))}>−</button>
+            <div className={s.countVal}>{form.workers_count || 0}</div>
+            <button className={s.countBtn}
+              onClick={() => upd('workers_count', (form.workers_count||0) + 1)}>+</button>
+            <span className={s.countLbl}>workers on site</span>
+          </div>
+          <label className="lbl" style={{ marginTop: 12 }}>
+            Worker Details <span className={s.optLbl}>(optional)</span>
+          </label>
+          <textarea className={s.ta} rows={2}
+            value={form.workers_notes || ''}
+            onChange={e => upd('workers_notes', e.target.value)}
+            placeholder="e.g. Raju gang (8 men), Suresh mason (2), JCB operator Krishna…" />
+        </div>
+      </div>
+
+      {/* Dynamic sections */}
+      {SECTIONS.map(sec => (
+        <div key={sec.key} className={s.writeSection}>
+          <button
+            className={s.writeSectionHdr + ' ' + s.writeSectionHdrBtn}
+            onClick={() => setOpenSec(o => ({ ...o, [sec.key]: !o[sec.key] }))}>
+            <span>{sec.icon} {sec.label}</span>
+            <span className={s.secChev + (openSec[sec.key] ? ' ' + s.secChevOpen : '')}>›</span>
+          </button>
+          {openSec[sec.key] && (
+            <div className={s.writeSectionBody}>
+              <textarea className={s.ta} rows={4}
+                value={form[sec.key] || ''}
+                onChange={e => upd(sec.key, e.target.value)}
+                placeholder={sec.ph} />
+            </div>
+          )}
+        </div>
+      ))}
+
+      {/* Save button at bottom */}
+      <div className={s.writeFooter}>
+        <button className="btn-amber" onClick={handleSave} disabled={isSaving}>
+          {isSaving ? 'Saving…' : '📓 Save Journal Entry'}
+        </button>
+        <button className="btn-ghost" style={{ marginTop: 8 }} onClick={() => setView('list')}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  )
+
+  /* ══════════════════════════════════════
+     VIEW: DETAIL
+  ══════════════════════════════════════ */
+  if (view === 'detail' && detailJournal) {
+    const j  = detailJournal
+    const wi = weatherInfo(j.weather)
+    const pi = progressInfo(j.progress)
+    return (
+      <div className={s.panel}>
+        <div className={s.detailHdr}>
+          <button className={s.backBtn} onClick={() => setView('list')}>← Back</button>
+          <div className={s.detailTitleWrap}>
+            <div className={s.detailDate}>{fmtDateLabel(j.date)}</div>
+            <div className={s.detailMeta}>
+              <span className={s.weatherBadge}>{wi.e} {wi.l}</span>
+              <span className={s[pi.cls + 'Badge'] || s.progBadge}>{pi.e} {pi.l}</span>
+            </div>
+          </div>
+          <button className={s.editBtn} onClick={() => openNew(j.date)}>✏️</button>
+        </div>
+
+        {/* Workers KPI */}
+        {(j.workers_count > 0 || j.workers_notes) && (
+          <div className={s.workerKpi}>
+            <div className={s.workerKpiCount}>
+              <span className={s.workerKpiNum}>{j.workers_count}</span>
+              <span className={s.workerKpiLbl}>Workers on site</span>
+            </div>
+            {j.workers_notes && (
+              <div className={s.workerKpiNotes}>{j.workers_notes}</div>
+            )}
+          </div>
+        )}
+
+        {/* Journal sections */}
+        {SECTIONS.map(sec => j[sec.key] ? (
+          <div key={sec.key} className={s.detailSection}>
+            <div className={s.detailSectionHdr}>{sec.icon} {sec.label}</div>
+            <div className={s.detailSectionBody}>{j[sec.key]}</div>
+          </div>
+        ) : null)}
+
+        {/* Linked expenses from same day */}
+        {dayExpenses.length > 0 && (
+          <div className={s.detailSection}>
+            <div className={s.detailSectionHdr}>💰 Expenses This Day</div>
+            <div className={s.expenseList}>
+              {dayExpenses.map(e => (
+                <div key={e.id} className={s.expRow}>
+                  <div className={s.expMid}>
+                    <div className={s.expPerson}>{e.person}</div>
+                    <div className={s.expCat}>{e.category}</div>
+                  </div>
+                  <div className={s.expAmt}>
+                    <span className={s.expSym}>₹</span>
+                    <span className={s.expNum}>
+                      {Math.round(e.amount||0).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                </div>
+              ))}
+              <div className={s.expFooter}>
+                <span>Day total</span>
+                <span className={s.expTotal}>
+                  ₹{Math.round(dayExpenses.reduce((t,e)=>t+(e.amount||0),0)).toLocaleString('en-IN')}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className={s.detailActions}>
+          <button className="btn-ghost" onClick={() => openNew(j.date)}>✏️ Edit Entry</button>
+          <button className={s.deleteBtn} onClick={() => handleDelete(j.id)}>🗑 Delete</button>
+        </div>
+      </div>
+    )
+  }
+
+  /* ══════════════════════════════════════
+     VIEW: LIST (default)
+  ══════════════════════════════════════ */
+  return (
+    <div className={s.panel}>
+
+      {/* Header */}
+      <div className={s.listHdr}>
+        <div>
+          <h2 className={s.listTitle}>📓 Site Journal</h2>
+          <div className={s.listSub}>{journals.length} entries</div>
+        </div>
+        <button className={s.newBtn} onClick={() => openNew()}>+ New Entry</button>
+      </div>
+
+      {/* Today's quick-entry banner if no entry yet */}
+      {!entryDates.has(todayDMY()) && (
+        <div className={s.todayBanner}>
+          <div>
+            <div className={s.todayBannerTitle}>No journal for today</div>
+            <div className={s.todayBannerSub}>Record today's site progress, workforce and activities</div>
+          </div>
+          <button className={s.todayBannerBtn} onClick={() => openNew()}>
+            Write Now →
+          </button>
+        </div>
+      )}
+
+      {/* Search */}
+      <div className={s.searchBar}>
+        <span>🔍</span>
+        <input className={s.searchIn} placeholder="Search journal entries…"
+          value={search} onChange={e => setSearch(e.target.value)} />
+        {search && <button className={s.searchClr} onClick={() => setSearch('')}>✕</button>}
+      </div>
+
+      {/* List */}
+      {isLoading ? (
+        <div className={s.loading}>Loading journal…</div>
+      ) : filtered.length === 0 ? (
+        <div className={s.empty}>
+          <div className={s.emptyIcon}>📓</div>
+          <div className={s.emptyTitle}>
+            {search ? 'No entries match your search' : 'No journal entries yet'}
+          </div>
+          <p className={s.emptySub}>
+            {!search && 'Start recording daily site activities, workforce, materials and observations'}
+          </p>
+          {!search && (
+            <button className="btn-amber" style={{ maxWidth: 240, margin: '16px auto 0' }}
+              onClick={() => openNew()}>
+              Write First Entry
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className={s.journalList}>
+          {filtered.map(j => {
+            const wi = weatherInfo(j.weather)
+            const pi = progressInfo(j.progress)
+            const dayExp = entries.filter(e => e.date === j.date)
+            const dayTotal = dayExp.reduce((t,e) => t+(e.amount||0), 0)
+            const preview = j.activities || j.notes || j.observations || ''
+            return (
+              <div key={j.id} className={s.journalCard} onClick={() => openDetail(j)}>
+
+                {/* Progress colour bar */}
+                <div className={s.cardAccent + ' ' + s[pi.cls + 'Bar']} />
+
+                <div className={s.cardMain}>
+                  {/* Top row */}
+                  <div className={s.cardTop}>
+                    <div className={s.cardDateWrap}>
+                      <div className={s.cardDate}>{fmtDateLabel(j.date)}</div>
+                      <div className={s.cardRawDate}>{j.date}</div>
+                    </div>
+                    <div className={s.cardBadges}>
+                      <span className={s.weatherTag}>{wi.e} {wi.l}</span>
+                      <span className={s[pi.cls + 'Badge'] || s.progBadge}>{pi.e}</span>
+                    </div>
+                  </div>
+
+                  {/* Preview text */}
+                  {preview ? (
+                    <div className={s.cardPreview}>
+                      {preview.length > 120 ? preview.slice(0, 120) + '…' : preview}
+                    </div>
+                  ) : (
+                    <div className={s.cardNoContent}>No activities recorded</div>
+                  )}
+
+                  {/* Footer row */}
+                  <div className={s.cardFooter}>
+                    {j.workers_count > 0 && (
+                      <span className={s.cardChip}>👷 {j.workers_count} workers</span>
+                    )}
+                    {j.materials && (
+                      <span className={s.cardChip}>🧱 Materials</span>
+                    )}
+                    {j.observations && (
+                      <span className={s.cardChipWarn}>⚠️ Issues noted</span>
+                    )}
+                    {dayTotal > 0 && (
+                      <span className={s.cardChipAmt}>
+                        💰 ₹{Math.round(dayTotal).toLocaleString('en-IN')}
+                      </span>
+                    )}
+                    <span className={s.cardChev}>›</span>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
