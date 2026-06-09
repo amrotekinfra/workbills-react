@@ -42,10 +42,12 @@ export const useStore = create((set, get) => ({
   // Auth
   user:     null,
   role:     'owner',
-  isDemo:   false,
-  setUser:  u => set({ user: u }),
+  isDemo:    false,
+  authReady: false,   // true once initAuth() has finished — guards never redirect before this
+  setUser:   u => set({ user: u }),
   setRole:  r => set({ role: r }),
-  setIsDemo: v => set({ isDemo: v }),
+  setIsDemo:  v => set({ isDemo: v }),
+  setAuthReady: v => set({ authReady: v }),
 
   // Entries
   entries:     [],

@@ -6,7 +6,7 @@ import { checkRateLimit, recordFailedAttempt, resetRateLimit, getCountdownString
 
 export function useAuth() {
   const navigate = useNavigate()
-  const { setUser, setRole, setIsDemo, setEntries, setCustomCats } = useStore()
+  const { setUser, setRole, setIsDemo, setEntries, setCustomCats, setAuthReady } = useStore()
   const { setActiveCompany, clearActiveCompany } = usePersistedStore()
 
   // ── Find company for this user ─────────────────────────────
@@ -94,11 +94,17 @@ export function useAuth() {
     // Do NOT strip hash here — Supabase needs it to establish session
     try {
       const { data: { session } } = await supabase.auth.getSession()
-      if (session?.user) { await showApp(session.user); return }
+      if (session?.user) {
+        await showApp(session.user)
+        setAuthReady(true)
+        return
+      }
     } catch (e) {
       console.error('[initAuth] Failed to initialize (safe)')
     }
-  }, [showApp])
+    // No session found — auth check is complete, guards can now run
+    setAuthReady(true)
+  }, [showApp, setAuthReady])
 
   // ── Google OAuth ───────────────────────────────────────────
   const loginGoogle = useCallback(async () => {
@@ -187,24 +193,23 @@ export function useAuth() {
     navigate('/app', { replace: true })
   }, [setIsDemo, setUser, setRole, setActiveCompany, setEntries, navigate])
 
-  // ── Auth state listener ────────────────────────────────────
+  // ── Auth state listener ─────────────────────────────────────
+  // Only handle SIGNED_IN (OAuth callback) — NOT TOKEN_REFRESHED or INITIAL_SESSION
+  // which are already covered by initAuth() above.
   useEffect(() => {
-  const {
-    data: { subscription }
-  } = supabase.auth.onAuthStateChange(
-  async (event, session) => {
-    console.log('AUTH EVENT', event)
-    console.log('SESSION USER', session?.user?.email)
-
-    if (session?.user) {
-      await showApp(session.user)
-    }
-  }
-)
-   
-  return () => subscription.unsubscribe()
-}, 
-[showApp])
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (event === 'SIGNED_IN' && session?.user) {
+          await showApp(session.user)
+          setAuthReady(true)
+        }
+        if (event === 'SIGNED_OUT') {
+          setAuthReady(true)
+        }
+      }
+    )
+    return () => subscription.unsubscribe()
+  }, [showApp, setAuthReady])
 
   return { initAuth, loginGoogle, logout, loadDemo }
 }

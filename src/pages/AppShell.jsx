@@ -77,7 +77,7 @@ export default function AppShell() {
   const chVLRef  = useRef(null)
   const mainRef = useRef(null)
 
-  useEffect(() => { if (!user && !isDemo) nav('/', { replace: true }) }, [user, isDemo])
+  useEffect(() => { if (authReady && !user && !isDemo) nav('/', { replace: true }) }, [authReady, user, isDemo])
 
   useEffect(() => {
     if (isDemo) {
