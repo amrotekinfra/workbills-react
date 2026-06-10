@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore, usePersistedStore, ROLE } from '../store'
 import { useEntries } from '../hooks/useEntries'
@@ -67,6 +67,7 @@ export default function AppShell() {
   const toast = useToast()
   const { logout } = useAuth()
   const { user, role, isDemo, panel, setPanel, entries } = useStore()
+  const [authLoading, setAuthLoading] = useState(true)
   const { activeCompany } = usePersistedStore()
   const { refetch, startRealtime } = useEntries()
   const { refetch: refetchVendors, startRealtime: startVendorRT } = useVendors()
@@ -77,7 +78,13 @@ export default function AppShell() {
   const chVLRef  = useRef(null)
   const mainRef = useRef(null)
 
-  useEffect(() => { if (authReady && !user && !isDemo) nav('/', { replace: true }) }, [authReady, user, isDemo])
+  // Check session once on mount — prevents premature redirect while initAuth() is async
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session && !isDemo) nav('/', { replace: true })
+      setAuthLoading(false)
+    })
+  }, [])
 
   useEffect(() => {
     if (isDemo) {
@@ -138,6 +145,7 @@ export default function AppShell() {
     }
   }
 
+  if (authLoading && !isDemo) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100dvh',background:'#f2ede6',fontSize:28}}>⏳</div>
   if (!activeCompany && !isDemo) return null
 
   const partnerLine = (activeCompany?.partners || []).map(p => p.name || p).join(' & ')
