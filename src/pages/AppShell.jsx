@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore, usePersistedStore, ROLE } from '../store'
 import { useEntries } from '../hooks/useEntries'
