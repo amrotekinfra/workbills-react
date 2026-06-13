@@ -8,10 +8,11 @@
 .listTitle { font-family:var(--ff-display); font-size:20px; font-weight:700; color:var(--txt); letter-spacing:-.02em; }
 .listSub   { font-size:12px; color:var(--txt3); margin-top:3px; }
 .newBtn    {
-  padding:9px 16px; background:var(--brand); color:white;
+  padding:9px 16px; min-height:40px; background:var(--brand); color:white;
   border:none; border-radius:var(--rs); font-size:13px;
   font-weight:700; font-family:var(--ff); cursor:pointer;
   box-shadow:var(--shadow-brand); transition:all var(--trans-fast); white-space:nowrap;
+  display:flex; align-items:center;
 }
 .newBtn:hover { opacity:.9; transform:translateY(-1px); }
 
@@ -27,10 +28,11 @@
 .todayBannerTitle { font-size:14px; font-weight:700; color:var(--brand-d); }
 .todayBannerSub   { font-size:12px; color:var(--txt3); margin-top:3px; }
 .todayBannerBtn   {
-  padding:9px 16px; background:var(--brand); color:white;
+  padding:9px 16px; min-height:40px; background:var(--brand); color:white;
   border:none; border-radius:var(--rs); font-size:13px; font-weight:700;
   font-family:var(--ff); cursor:pointer; white-space:nowrap; flex-shrink:0;
   box-shadow:var(--shadow-brand); transition:all var(--trans-fast);
+  display:flex; align-items:center;
 }
 .todayBannerBtn:hover { opacity:.9; }
 
@@ -107,7 +109,7 @@
   box-shadow:0 1px 0 var(--border-3), 0 2px 8px rgba(0,0,0,.04);
   position:sticky; top:0; z-index:10;
 }
-.backBtn   { background:none; border:none; font-size:14px; font-weight:700; color:var(--brand); cursor:pointer; font-family:var(--ff); padding:0; flex-shrink:0; }
+.backBtn   { background:none; border:none; font-size:14px; font-weight:700; color:var(--brand); cursor:pointer; font-family:var(--ff); padding:6px 0; min-height:40px; flex-shrink:0; display:flex; align-items:center; }
 .writeTitle { flex:1; min-width:0; }
 .writeTitleMain { font-size:15px; font-weight:700; color:var(--txt); display:block; }
 .writeTitleDate { font-size:11px; color:var(--txt3); }
@@ -201,7 +203,7 @@
 .detailDate      { font-family:var(--ff-display); font-size:17px; font-weight:700; color:var(--txt); letter-spacing:-.02em; }
 .detailMeta      { display:flex; gap:6px; margin-top:5px; flex-wrap:wrap; }
 .weatherBadge    { font-size:12px; font-weight:600; padding:3px 10px; border-radius:100px; background:var(--surface-3); color:var(--txt2); border:1px solid var(--border-2); }
-.editBtn         { background:none; border:1.5px solid var(--border-2); border-radius:var(--rs); padding:7px 14px; font-size:14px; cursor:pointer; color:var(--txt2); transition:all var(--trans-fast); flex-shrink:0; }
+.editBtn         { background:none; border:1.5px solid var(--border-2); border-radius:var(--rs); padding:7px 14px; min-height:38px; font-size:14px; cursor:pointer; color:var(--txt2); transition:all var(--trans-fast); flex-shrink:0; display:flex; align-items:center; }
 .editBtn:hover   { border-color:var(--brand); color:var(--brand); background:var(--brand-xlt); }
 
 /* Worker KPI card */

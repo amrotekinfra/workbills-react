@@ -9,7 +9,8 @@
 *,*::before,*::after{box-sizing:border-box;}
 html,body,#root{width:100%;max-width:100%;overflow-x:hidden;}
 img,svg,canvas,video{max-width:100%;height:auto;display:block;}
-button,[role="button"]{min-height:44px;}
+/* Touch-target floor is set per component where needed, NOT globally,
+   to avoid inflating chips, icon buttons, and small toolbar buttons. */
 
 /* ─────────────────────────────────────────────────────────────────────────────
    WorkBills · Global Design System v2
@@ -186,6 +187,7 @@ input, select, textarea {
 /* ── Buttons ────────────────────────────────────────────────────────────────── */
 .btn-green {
   width: 100%;
+  min-height: 50px; /* explicit touch target; not a global override */
   padding: 14px 20px;
   background: linear-gradient(160deg, #3f7159, #243f32);
   color: white;
@@ -218,6 +220,7 @@ input, select, textarea {
 
 .btn-amber {
   width: 100%;
+  min-height: 50px;
   padding: 14px 20px;
   background: linear-gradient(160deg, #f0a028, #b56f04);
   color: white;
@@ -250,6 +253,7 @@ input, select, textarea {
 
 .btn-ghost {
   width: 100%;
+  min-height: 48px;
   padding: 13px 20px;
   background: var(--surface);
   color: var(--txt2);

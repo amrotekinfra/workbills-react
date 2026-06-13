@@ -1,4 +1,4 @@
-.panel { padding-bottom: 16px; }
+.panel { padding-bottom: 90px; }
 .topBar { display:flex; justify-content:space-between; align-items:center; padding:14px 16px 10px; }
 .title  { font-size:17px; font-weight:800; }
 

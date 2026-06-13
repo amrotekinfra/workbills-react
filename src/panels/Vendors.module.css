@@ -5,7 +5,7 @@
 .toolbarRight { display:flex; align-items:center; gap:8px; flex-shrink:0; }
 .title       { font-family:var(--ff-display); font-size:18px; font-weight:700; color:var(--txt); letter-spacing:-.02em; }
 .subtitle    { font-size:12px; color:var(--txt3); font-weight:500; margin-top:2px; }
-.addBtn      { padding:8px 14px; background:var(--brand); color:white; border:none; border-radius:var(--rs); font-size:12px; font-weight:700; font-family:var(--ff); cursor:pointer; box-shadow:var(--shadow-brand); transition:all var(--trans-fast); white-space:nowrap; }
+.addBtn      { padding:8px 14px; min-height:40px; background:var(--brand); color:white; border:none; border-radius:var(--rs); font-size:12px; font-weight:700; font-family:var(--ff); cursor:pointer; box-shadow:var(--shadow-brand); transition:all var(--trans-fast); white-space:nowrap; display:flex; align-items:center; }
 .addBtn:hover { opacity:.9; transform:translateY(-1px); }
 .sortSel     { padding:7px 10px; border:1.5px solid var(--border-2); border-radius:var(--rs); font-size:12px; font-family:var(--ff); font-weight:600; color:var(--txt2); background:var(--surface); cursor:pointer; appearance:none; box-shadow:var(--shadow-xs); }
 
@@ -48,7 +48,7 @@
 
 /* Detail header */
 .detailHdr     { display:flex; align-items:center; gap:10px; padding:14px 16px 12px; border-bottom:1px solid var(--border-2); }
-.backBtn       { background:none; border:none; font-size:14px; font-weight:700; color:var(--brand); cursor:pointer; font-family:var(--ff); padding:0; flex-shrink:0; }
+.backBtn       { background:none; border:none; font-size:14px; font-weight:700; color:var(--brand); cursor:pointer; font-family:var(--ff); padding:6px 0; min-height:40px; flex-shrink:0; display:flex; align-items:center; }
 .detailTitleRow{ display:flex; align-items:center; gap:11px; flex:1; min-width:0; }
 .detailAvatar  { width:44px; height:44px; border-radius:12px; color:white; display:flex; align-items:center; justify-content:center; font-family:var(--ff-display); font-size:18px; font-weight:700; flex-shrink:0; box-shadow:var(--shadow); }
 .detailName    { font-family:var(--ff-display); font-size:17px; font-weight:700; color:var(--txt); letter-spacing:-.02em; }

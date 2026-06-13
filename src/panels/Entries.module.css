@@ -28,11 +28,12 @@
 .chips { display: flex; gap: 7px; padding: 10px 16px 8px; overflow-x: auto; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
-  padding: 6px 14px; border: 1.5px solid var(--border-2);
+  padding: 8px 16px; min-height: 36px; border: 1.5px solid var(--border-2);
   border-radius: 100px; font-size: 12px; font-weight: 700;
   color: var(--txt3); background: var(--surface); cursor: pointer;
   white-space: nowrap; font-family: var(--ff);
   transition: all var(--trans-fast); flex-shrink: 0; box-shadow: var(--shadow-xs);
+  display: flex; align-items: center;
 }
 .chip:hover { border-color: var(--brand-md); background: var(--brand-xlt); }
 .chipOn {
@@ -48,10 +49,10 @@
   border: 1.5px solid var(--border-2);
 }
 .pTab {
-  flex: 1; padding: 9px; border: none; background: none;
+  flex: 1; padding: 10px 8px; min-height: 40px; border: none; background: none;
   border-radius: 9px; font-size: 13px; font-weight: 700;
   color: var(--txt3); cursor: pointer; font-family: var(--ff);
-  transition: all var(--trans-fast);
+  transition: all var(--trans-fast); display: flex; align-items: center; justify-content: center;
 }
 .pTab:hover { background: var(--surface-2); color: var(--txt2); }
 .pTabOn {

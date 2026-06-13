@@ -144,6 +144,7 @@
 .addBtn {
   flex: 1;
   padding: 10px;
+  min-height: 44px;
   background: var(--brand);
   color: white;
   border: none;
@@ -153,6 +154,7 @@
   font-family: var(--ff);
   cursor: pointer;
   transition: opacity var(--trans-fast);
+  display: flex; align-items: center; justify-content: center;
 }
 .addBtn:hover { opacity: .9; }
 .plBtn {

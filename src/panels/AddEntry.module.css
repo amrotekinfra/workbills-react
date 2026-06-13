@@ -2,7 +2,7 @@
    AddEntry panel v2
 ═══════════════════════════════════════════════════════════════════ */
 
-.panel { padding-bottom: 20px; }
+.panel { padding-bottom: 90px; } /* clears fixed 66px bottom nav + 24px breathing room */
 
 .editBanner {
   display: flex; align-items: center; justify-content: space-between;
@@ -51,7 +51,7 @@
 
 /* Chips */
 .chips   { display: flex; gap: 7px; flex-wrap: wrap; }
-.chip    { padding: 7px 14px; border: 1.5px solid var(--border-2); border-radius: 100px; font-size: 12px; font-weight: 700; color: var(--txt3); background: var(--surface); cursor: pointer; font-family: var(--ff); transition: all var(--trans-fast); box-shadow: var(--shadow-xs); }
+.chip    { padding: 8px 16px; min-height: 36px; border: 1.5px solid var(--border-2); border-radius: 100px; font-size: 13px; font-weight: 700; color: var(--txt3); background: var(--surface); cursor: pointer; font-family: var(--ff); transition: all var(--trans-fast); box-shadow: var(--shadow-xs); display: flex; align-items: center; }
 .chip:hover { border-color: var(--brand-md); background: var(--brand-xlt); }
 .chipSel    { background: var(--brand-lt); border-color: var(--brand); color: var(--brand); }
 

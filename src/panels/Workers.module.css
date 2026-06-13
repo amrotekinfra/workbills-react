@@ -4,7 +4,7 @@
 .toolbar   { display:flex; justify-content:space-between; align-items:flex-start; padding:16px 16px 10px; }
 .title     { font-family:var(--ff-display); font-size:18px; font-weight:700; color:var(--txt); letter-spacing:-.02em; }
 .subtitle  { font-size:12px; color:var(--txt3); font-weight:500; margin-top:2px; }
-.addBtn    { padding:8px 16px; background:var(--brand); color:white; border:none; border-radius:var(--rs); font-size:13px; font-weight:700; font-family:var(--ff); cursor:pointer; box-shadow:var(--shadow-brand); transition:all var(--trans-fast); white-space:nowrap; }
+.addBtn    { padding:8px 16px; min-height:40px; background:var(--brand); color:white; border:none; border-radius:var(--rs); font-size:13px; font-weight:700; font-family:var(--ff); cursor:pointer; box-shadow:var(--shadow-brand); transition:all var(--trans-fast); white-space:nowrap; display:flex; align-items:center; }
 .addBtn:hover { opacity:.9; transform:translateY(-1px); }
 
 /* Search */
@@ -37,9 +37,9 @@
 
 /* Detail header */
 .detailHdr  { display:flex; align-items:center; gap:10px; padding:14px 16px 12px; border-bottom:1px solid var(--border-2); }
-.backBtn    { background:none; border:none; font-size:14px; font-weight:700; color:var(--brand); cursor:pointer; font-family:var(--ff); padding:0; flex-shrink:0; }
+.backBtn    { background:none; border:none; font-size:14px; font-weight:700; color:var(--brand); cursor:pointer; font-family:var(--ff); padding:6px 0; min-height:40px; flex-shrink:0; display:flex; align-items:center; }
 .detailName { font-family:var(--ff-display); font-size:17px; font-weight:700; color:var(--txt); flex:1; letter-spacing:-.02em; }
-.recordBtn  { padding:6px 14px; background:var(--brand-lt); border:1.5px solid var(--brand-md); border-radius:100px; font-size:12px; font-weight:700; color:var(--brand-d); cursor:pointer; font-family:var(--ff); transition:all var(--trans-fast); white-space:nowrap; }
+.recordBtn  { padding:8px 16px; min-height:40px; background:var(--brand-lt); border:1.5px solid var(--brand-md); border-radius:100px; font-size:12px; font-weight:700; color:var(--brand-d); cursor:pointer; font-family:var(--ff); transition:all var(--trans-fast); white-space:nowrap; display:flex; align-items:center; }
 .recordBtn:hover { background:var(--brand-md); }
 
 /* KPIs */

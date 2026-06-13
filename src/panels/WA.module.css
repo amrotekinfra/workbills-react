@@ -1,4 +1,4 @@
-.panel { padding-bottom:16px; }
+.panel { padding-bottom:90px; }
 
 .tabs { display:flex; background:white; border-radius:var(--r); padding:4px; margin:12px 14px 0; gap:3px; border:1.5px solid var(--border); box-shadow:var(--shadow); }
 .tab { flex:1; padding:9px 8px; border:none; background:none; border-radius:10px; font-size:12px; font-weight:700; color:var(--txt3); cursor:pointer; font-family:var(--ff); transition:all .18s; }

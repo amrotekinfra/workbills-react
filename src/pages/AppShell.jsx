@@ -93,9 +93,12 @@ export default function AppShell() {
     }
   }, [isDemo])
 
-  // Scroll main to top on every panel switch
+  // Scroll to top on every panel switch.
+  // Desktop: .main has overflow-y:auto so we scroll the element.
+  // Mobile: window scrolls (main has no overflow), so we also scroll window.
   useEffect(() => {
-    mainRef.current?.scrollTo({ top: 0 })
+    mainRef.current?.scrollTo({ top: 0, behavior: 'instant' })
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }, [panel])
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-.panel { padding-bottom: 40px; }
+.panel { padding-bottom: 90px; }
 .section { margin-bottom: 4px; }
 .sectionHdr { display:flex; align-items:center; gap:8px; padding:12px 14px 8px; border-bottom:1px solid var(--border2); }
 .sectionTitle { font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; color:var(--txt2); }

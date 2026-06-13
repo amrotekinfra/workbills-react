@@ -77,9 +77,17 @@
 
 .hdrActions { display: flex; align-items: center; gap: 6px; }
 
+/* On mobile, Sign Out lives in the More menu — hide it from header to avoid crowding */
+@media (max-width: 719px) {
+  .signOutBtn { display: none; }
+  .hdrActions { gap: 5px; }
+}
+
 .demoBtn {
   display: flex; align-items: center; gap: 5px;
   padding: 6px 12px;
+  height: 34px;
+  min-height: 34px;
   border: 1.5px solid rgba(16,185,129,0.25);
   border-radius: 100px;
   background: rgba(16,185,129,0.05);
@@ -98,6 +106,8 @@
 
 .switchBtn {
   padding: 6px 12px;
+  height: 34px;
+  min-height: 34px;
   border: 1.5px solid var(--border);
   border-radius: 100px;
   background: var(--surface);
@@ -108,7 +118,9 @@
 .switchBtn:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-xlt); }
 
 .helpBtn {
-  width: 34px; height: 34px; border-radius: 50%;
+  width: 34px; height: 34px;
+  min-height: 34px; /* override any global min-height; circle must stay square */
+  border-radius: 50%;
   background: var(--brand); color: white;
   border: none; font-size: 15px; font-weight: 800;
   cursor: pointer; display: flex; align-items: center; justify-content: center;
@@ -119,6 +131,8 @@
 
 .signOutBtn {
   padding: 6px 12px;
+  height: 34px;
+  min-height: 34px;
   border: 1.5px solid var(--border);
   border-radius: 100px;
   background: var(--surface);
@@ -275,7 +289,8 @@
 .main {
   flex: 1;
   min-width: 0;
-  padding-bottom: 80px;
+  /* Mobile: no extra pb here — each panel owns its bottom clearance (≥80px)
+     to prevent doubling. */
   background: var(--bg);
 }
 @media (min-width: 720px) {
@@ -283,6 +298,7 @@
     height: 100%;
     overflow-y: auto;
     padding-bottom: 32px;
+    scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
   }
 }
@@ -337,14 +353,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   border: none;
   background: none;
   cursor: pointer;
   font-family: var(--ff);
   color: var(--txt4);
   transition: color var(--trans-fast);
-  padding: 6px 0 4px;
+  padding: 0;
+  min-height: 66px; /* full nav height = whole area is tappable */
   position: relative;
 }
 .nBtn:hover { color: var(--brand); }
@@ -359,7 +376,7 @@
   align-items: center;
   justify-content: center;
   width: 40px;
-  height: 26px;
+  height: 28px; /* unified icon area height across all tabs */
   border-radius: 10px;
   transition: background var(--trans-fast);
 }
@@ -375,10 +392,10 @@
   line-height: 1;
 }
 
-/* Add button circle */
+/* Add button circle — matches nIcon height for consistent vertical alignment */
 .addCircle {
   width: 46px;
-  height: 34px;
+  height: 28px; /* matches nIcon for consistent vertical centering */
   border-radius: 12px;
   background: linear-gradient(145deg, var(--accent-l), var(--accent-d));
   color: white;
@@ -440,33 +457,42 @@
   gap: 6px;
 }
 
+/* Phones narrower than 400px: 3 columns gives ~95px per item (comfortable) */
+@media (max-width: 399px) {
+  .moreGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .moreItem {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 13px 6px;
+  padding: 12px 4px;
   border-radius: 14px;
   background: none;
   border: none;
   cursor: pointer;
   font-family: var(--ff);
+  min-height: 72px; /* proper touch target */
   transition: background var(--trans-fast), transform var(--trans-fast);
 }
 .moreItem:hover { background: var(--surface-3); }
 .moreItem:active { transform: scale(0.93); }
 
 .moreIcon {
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1;
-  width: 48px;
-  height: 44px;
+  width: 46px;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--surface-3);
   border-radius: 13px;
   border: 1px solid var(--border-2);
+  flex-shrink: 0;
   transition: background var(--trans-fast), border-color var(--trans-fast);
 }
 .moreItem:hover .moreIcon {
@@ -475,11 +501,13 @@
 }
 
 .moreLbl {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   color: var(--txt3);
   text-align: center;
-  line-height: 1.3;
+  line-height: 1.25;
+  word-break: break-word;
+  hyphens: auto;
 }
 
 .moreDivider { height: 1px; background: var(--border-2); margin: 8px 0; }
