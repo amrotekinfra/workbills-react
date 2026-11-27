@@ -57,28 +57,30 @@ export default function Team() {
     if (!validEmail) { toast('Enter a valid email'); return }
 
     setSaving(true)
+    try {
+      const result = await withApiError(
+        () => supabase.from('users').insert([{
+          company_id: activeCompany.id,
+          email: validEmail,
+          role: invRole,
+        }]),
+        '[Team] invite'
+      )
 
-    const result = await withApiError(
-      () => supabase.from('users').insert([{
-        company_id: activeCompany.id,
-        email: validEmail,
-        role: invRole,
-      }]),
-      '[Team] invite'
-    )
+      if (!result.success) {
+        toast(result.error.message)
+        return
+      }
 
-    if (result.success) {
       toast(`✓ ${validEmail} invited as ${invRole}`)
       setMembers(prev => [...prev, { id: Date.now(), email: validEmail, role: invRole, name: sanitizeName(invName.trim()) }])
-    } else {
-      toast(result.error.message)
+      setEmail('')
+      setInvName('')
+      setInvRole('employee')
+      setShowInvite(false)
+    } finally {
+      setSaving(false)
     }
-
-    setEmail('')
-    setInvName('')
-    setInvRole('employee')
-    setShowInvite(false)
-    setSaving(false)
   }
 
   const changeRole = async (id, newRole) => {
@@ -229,7 +231,7 @@ export default function Team() {
                 ))}
               </div>
             </div>
-            <button className="btn-prim" onClick={invite} disabled={saving}>{saving ? 'Inviting…' : 'Send Invite'}</button>
+            <button className={`btn-prim ${s.inviteSubmit}`} onClick={invite} disabled={saving}>{saving ? 'Inviting…' : 'Send Invite'}</button>
             <p style={{ fontSize:11, color:'var(--txt4)', marginTop:10, textAlign:'center' }}>
               They'll see this company when they sign in with this email via Google.
             </p>

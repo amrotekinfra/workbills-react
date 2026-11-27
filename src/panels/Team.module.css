@@ -32,6 +32,8 @@
 .rolePicker { display:flex; flex-direction:column; gap:6px; }
 .rolePick { padding:10px 12px; border:1.5px solid var(--border); border-radius:var(--rs); background:white; cursor:pointer; text-align:left; font-family:var(--ff); color:var(--txt); transition:all .15s; }
 .rolePickSel { background:var(--brand-lt); }
+.inviteSubmit { width:100%; min-height:44px; margin-top:4px; }
+.inviteSubmit:disabled { opacity:1; cursor:wait; }
 
 
 /* ── Desktop responsive ── */

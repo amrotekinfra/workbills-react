@@ -28,6 +28,8 @@ import AddIncome  from '../panels/AddIncome'
 import IncomeLedger from '../panels/IncomeLedger'
 import PnL        from '../panels/PnL'
 import Journal    from '../panels/Journal'
+import GSTLedger        from '../panels/GSTLedger'
+import EquipmentTracker from '../panels/EquipmentTracker'
 import StubPanel  from '../panels/StubPanel'
 import s from './AppShell.module.css'
 
@@ -43,6 +45,7 @@ const NAV_ITEMS = [
   { id:'projects',  icon:'📁', label:'Projects',       group:'manage' },
   { id:'subs',      icon:'👷', label:'Workers',        group:'manage' },
   { id:'vendors',   icon:'🏪', label:'Vendors',         group:'manage' },
+  { id:'equipment', icon:'🚜', label:'Equipment',       group:'manage' },
   { id:'team',      icon:'👥', label:'Team',           group:'manage' },
   { id:'cats',      icon:'🏷️', label:'Categories',    group:'manage' },
   { id:'ai',        icon:'🤖', label:'AI Assistant',   group:'tools' },
@@ -144,6 +147,8 @@ export default function AppShell() {
       case 'addincome': return <AddIncome />
       case 'income':    return <IncomeLedger />
       case 'pnl':       return <PnL />
+      case 'gst':       return <GSTLedger />
+      case 'equipment': return <EquipmentTracker />
       default:          return <StubPanel id={panel} />
     }
   }
@@ -166,7 +171,7 @@ export default function AppShell() {
   const groups = [
     { label:'', ids: ['add'] },
     { label:'Track', ids: ['entries','summary','dash','journal'] },
-    { label:'Manage', ids: ['approvals','budget','templates','projects','subs','vendors','inventory','team','cats'] }, 
+    { label:'Manage', ids: ['approvals','budget','templates','projects','subs','vendors','equipment','inventory','team','cats'] }, 
     { label:'Tools', ids: ['ai','wa','share','invoice'] },
     { label:'Income', ids: ['addincome','income','pnl']        },
   ]
