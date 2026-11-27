@@ -631,15 +631,8 @@
 .codCat    { font-size: 11px; color: var(--txt3); }
 .codAmt    { font-weight: 800; font-family: var(--ff-display); letter-spacing: -0.02em; }
 .codClose  {
-  width: 100%; padding: 14px;
-  background: var(--surface-3);
-  border: 1.5px solid var(--border);
-  border-radius: 12px;
-  font-size: 14px; font-weight: 700;
-  font-family: var(--ff); cursor: pointer; color: var(--txt2);
-  transition: all var(--trans-fast);
+  width: 100%; min-height: 48px; font-size: 14px;
 }
-.codClose:hover { border-color: var(--brand); color: var(--brand); }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    RESPONSIVE PANEL WRAPPER

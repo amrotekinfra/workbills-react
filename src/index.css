@@ -151,6 +151,14 @@ button {
   transition: all var(--trans-fast);
 }
 button:active { transform: scale(0.97); }
+button:focus-visible {
+  outline: 3px solid rgba(58,102,82,0.35);
+  outline-offset: 2px;
+}
+button:disabled {
+  cursor: not-allowed;
+  transform: none;
+}
 
 input, select, textarea {
   font-family: var(--ff);
@@ -185,6 +193,64 @@ input, select, textarea {
 }
 
 /* ── Buttons ────────────────────────────────────────────────────────────────── */
+.btn-prim,
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 1px solid var(--brand);
+  border-radius: var(--rs);
+  background: var(--brand);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: var(--ff);
+  box-shadow: var(--shadow-brand);
+}
+.btn-prim:hover:not(:disabled),
+.btn-primary:hover:not(:disabled) {
+  background: var(--brand-d);
+  border-color: var(--brand-d);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+.btn-prim:disabled,
+.btn-primary:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+.btn-sec,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--rs);
+  background: var(--surface);
+  color: var(--txt2);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--ff);
+  box-shadow: var(--shadow-xs);
+}
+.btn-sec:hover:not(:disabled),
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--brand);
+  background: var(--brand-xlt);
+  color: var(--brand-d);
+}
+.btn-sec:disabled,
+.btn-secondary:disabled {
+  opacity: 0.55;
+}
+
 .btn-green {
   width: 100%;
   min-height: 50px; /* explicit touch target; not a global override */

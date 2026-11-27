@@ -328,7 +328,7 @@ export default function AppShell() {
                 </div>
               ))}
             </div>
-            <button className={s.codClose} onClick={()=>setShowCod(false)}>Close</button>
+            <button className={`btn-secondary ${s.codClose}`} onClick={()=>setShowCod(false)}>Close</button>
           </div>
         </div>
       )}
