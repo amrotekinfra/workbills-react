@@ -134,13 +134,14 @@ export function useAuth() {
   }, [])
 
   // ── Logout ─────────────────────────────────────────────────
-  const logout = useCallback(async () => {
-    await supabase.auth.signOut().catch(() => {})
+  const logout = useCallback(() => {
+    supabase.auth.signOut({ scope: 'local' }).catch(() => {})
     setUser(null); setRole('owner')
+    setIsDemo(false)
     setEntries([]); setCustomCats([])
     clearActiveCompany()
     navigate('/', { replace: true })
-  }, [setUser, setRole, setEntries, setCustomCats, clearActiveCompany, navigate])
+  }, [setUser, setRole, setIsDemo, setEntries, setCustomCats, clearActiveCompany, navigate])
 
   // ── Demo mode ──────────────────────────────────────────────
   const loadDemo = useCallback(() => {

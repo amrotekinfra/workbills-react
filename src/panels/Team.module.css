@@ -19,7 +19,8 @@
 .removeBtn { width:28px; height:28px; border:none; background:#fee2e2; color:var(--red); border-radius:50%; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-weight:700; }
 
 .urlBox { display:flex; align-items:center; background:var(--bg); border:1.5px solid var(--border); border-radius:var(--rs); padding:10px 12px; gap:8px; }
-.urlText { flex:1; font-size:13px; font-weight:700; color:var(--brand); word-break:break-all; }
+.urlText { flex:1; min-width:0; font-size:13px; font-weight:700; color:var(--brand); word-break:break-all; text-decoration:none; }
+.urlText:hover { text-decoration:underline; }
 .copyBtn { padding:6px 12px; background:var(--brand); color:white; border:none; border-radius:8px; font-size:12px; font-weight:700; font-family:var(--ff); cursor:pointer; white-space:nowrap; }
 
 .overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:40; display:flex; align-items:flex-end; justify-content:center; }

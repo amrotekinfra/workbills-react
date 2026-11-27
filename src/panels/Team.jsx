@@ -16,6 +16,7 @@ export default function Team() {
   const toast = useToast()
   const { user, role } = useStore()
   const { activeCompany } = usePersistedStore()
+  const inviteUrl = `${window.location.origin}/login`
 
   const [members,   setMembers]   = useState([])
   const [loading,   setLoading]   = useState(true)
@@ -204,14 +205,19 @@ export default function Team() {
         <div className="card-hdr">Invite Link</div>
         <div style={{ padding:'12px 14px' }}>
           <p style={{ fontSize:13, color:'var(--txt3)', marginBottom:10, lineHeight:1.6 }}>
-            Share your company URL so team members can sign in with Google:
+            Team members can sign in with Google using their invited email:
           </p>
           <div className={s.urlBox}>
-            <span className={s.urlText}>workbills.app/{activeCompany?.slug || activeCompany?.id}</span>
-            <button className={s.copyBtn} onClick={() => {
-              const url = `https://workbills.app/${activeCompany?.slug || activeCompany?.id}`
-              navigator.clipboard?.writeText(url).catch(() => {})
-              toast('Copied!')
+            <a className={s.urlText} href={inviteUrl} target="_blank" rel="noreferrer">
+              {inviteUrl.replace(/^https?:\/\//, '')}
+            </a>
+            <button className={s.copyBtn} onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(inviteUrl)
+                toast('Copied!')
+              } catch {
+                toast('Copy unavailable. Open the link and copy it from the address bar.')
+              }
             }}>Copy</button>
           </div>
         </div>
