@@ -115,8 +115,10 @@ export default function AppShell() {
   // Desktop: .main has overflow-y:auto so we scroll the element.
   // Mobile: window scrolls (main has no overflow), so we also scroll window.
   useEffect(() => {
-    mainRef.current?.scrollTo({ top: 0, behavior: 'instant' })
-    window.scrollTo({ top: 0, behavior: 'instant' })
+    if (mainRef.current) mainRef.current.scrollTop = 0
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+    })
   }, [panel])
 
   useEffect(() => {

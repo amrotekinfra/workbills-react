@@ -145,6 +145,23 @@
 /* ── Body layout ─────────────────────────────────────────────────────────────── */
 .body { flex: 1; display: flex; min-height: 0; }
 
+@media (max-width: 719px) {
+  .body {
+    display: block;
+    flex: 1 0 auto;
+    min-height: calc(100dvh - 62px);
+    overflow: visible;
+  }
+  .main {
+    display: block;
+    width: 100%;
+    min-height: calc(100dvh - 62px);
+  }
+  .panelWrap {
+    min-height: 100%;
+  }
+}
+
 /* ── Sidebar (desktop only) ──────────────────────────────────────────────────── */
 .sidebar { display: none; }
 
@@ -289,6 +306,12 @@
 .main {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  height: auto;
+  overflow: visible;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   /* Mobile: no extra pb here — each panel owns its bottom clearance (≥80px)
      to prevent doubling. */
   background: var(--bg);
