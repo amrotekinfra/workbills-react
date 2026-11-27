@@ -231,10 +231,12 @@ export default function Team() {
                 ))}
               </div>
             </div>
-            <button className={`btn-prim ${s.inviteSubmit}`} onClick={invite} disabled={saving}>{saving ? 'Inviting…' : 'Send Invite'}</button>
-            <p style={{ fontSize:11, color:'var(--txt4)', marginTop:10, textAlign:'center' }}>
-              They'll see this company when they sign in with this email via Google.
-            </p>
+            <div className={s.modalFooter}>
+              <button className={s.inviteSubmit} onClick={invite} disabled={saving}>{saving ? 'Inviting…' : 'Send Invite'}</button>
+              <p style={{ fontSize:11, color:'var(--txt4)', marginTop:10, textAlign:'center' }}>
+                They'll see this company when they sign in with this email via Google.
+              </p>
+            </div>
           </div>
         </>
       )}
