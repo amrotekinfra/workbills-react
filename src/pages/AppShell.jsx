@@ -83,11 +83,19 @@ export default function AppShell() {
 
   // Check session once on mount — prevents premature redirect while initAuth() is async
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session && !isDemo) nav('/', { replace: true })
-      setAuthLoading(false)
-    })
-  }, [])
+    let active = true
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => {
+        if (active && !session && !isDemo) nav('/', { replace: true })
+      })
+      .catch(() => {
+        if (active && !isDemo) nav('/login', { replace: true })
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false)
+      })
+    return () => { active = false }
+  }, [isDemo, nav])
 
   useEffect(() => {
     if (isDemo) {

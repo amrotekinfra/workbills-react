@@ -198,10 +198,14 @@ export function useAuth() {
   // which are already covered by initAuth() above.
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
         if (event === 'SIGNED_IN' && session?.user) {
-          await showApp(session.user)
-          setAuthReady(true)
+          const signedInUser = session.user
+          window.setTimeout(() => {
+            showApp(signedInUser)
+              .catch(() => navigate('/login', { replace: true }))
+              .finally(() => setAuthReady(true))
+          }, 0)
         }
         if (event === 'SIGNED_OUT') {
           setAuthReady(true)
@@ -209,7 +213,7 @@ export function useAuth() {
       }
     )
     return () => subscription.unsubscribe()
-  }, [showApp, setAuthReady])
+  }, [showApp, setAuthReady, navigate])
 
   return { initAuth, loginGoogle, logout, loadDemo }
 }
