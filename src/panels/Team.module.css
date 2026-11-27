@@ -23,7 +23,8 @@
 .copyBtn { padding:6px 12px; background:var(--brand); color:white; border:none; border-radius:8px; font-size:12px; font-weight:700; font-family:var(--ff); cursor:pointer; white-space:nowrap; }
 
 .overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:40; display:flex; align-items:flex-end; justify-content:center; }
-.modal { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; box-sizing:border-box; background:white; border-radius:var(--r) var(--r) 0 0; padding:20px 18px 24px; z-index:50; max-height:calc(100dvh - 12px); overflow-y:auto; overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch; }
+.modal { position:fixed; bottom:0; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; width:100%; max-width:480px; box-sizing:border-box; background:white; border-radius:var(--r) var(--r) 0 0; padding:20px 18px 0; z-index:50; max-height:calc(100dvh - 12px); overflow:hidden; }
+.modalContent { min-height:0; overflow-y:auto; overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch; }
 .modalHdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
 .modalHdr h3 { font-size:16px; font-weight:800; }
 .closeBtn { background:none; border:none; font-size:20px; cursor:pointer; color:var(--txt3); }
@@ -32,7 +33,7 @@
 .rolePicker { display:flex; flex-direction:column; gap:6px; }
 .rolePick { padding:10px 12px; border:1.5px solid var(--border); border-radius:var(--rs); background:white; cursor:pointer; text-align:left; font-family:var(--ff); color:var(--txt); transition:all .15s; }
 .rolePickSel { background:var(--brand-lt); }
-.modalFooter { position:sticky; bottom:0; margin:4px -18px -24px; padding:12px 18px max(16px, env(safe-area-inset-bottom)); background:white; }
+.modalFooter { flex:0 0 auto; margin:0 -18px; padding:12px 18px max(16px, env(safe-area-inset-bottom)); background:white; border-top:1px solid var(--border-2); }
 .inviteSubmit { display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; padding:12px 16px; border:0; border-radius:var(--rs); background:linear-gradient(160deg, #3f7159, #243f32); color:white; font-size:14px; font-weight:700; font-family:var(--ff-display); box-shadow:var(--shadow-brand); }
 .inviteSubmit:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 6px 20px rgba(58,102,82,.35); }
 .inviteSubmit:focus-visible { outline:3px solid rgba(58,102,82,.3); outline-offset:2px; }

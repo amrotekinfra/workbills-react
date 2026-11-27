@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useStore, usePersistedStore, ROLE } from '../store'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
@@ -24,32 +24,50 @@ export default function Team() {
   const [invRole,   setInvRole]   = useState('employee')
   const [invName,   setInvName]   = useState('')
   const [saving,    setSaving]    = useState(false)
+  const loadRequest = useRef(0)
 
   const isOwner = role === 'owner'
 
   useEffect(() => { load() }, [activeCompany?.id])
 
   const load = async () => {
-    if (!activeCompany?.id) return
+    if (!activeCompany?.id) {
+      loadRequest.current += 1
+      setMembers([])
+      setLoading(false)
+      return
+    }
+    const requestId = ++loadRequest.current
     setLoading(true)
-    const { data, error } = await supabase
-      .from('users').select('*').eq('company_id', activeCompany.id)
-      .catch(() => ({ data: null, error: true }))
-    if (!error && data) {
-      setMembers(data)
-    } else {
-      // Reconstruct from company.partners
+    try {
+      const { data, error } = await supabase
+        .from('users').select('*').eq('company_id', activeCompany.id)
+      if (requestId !== loadRequest.current) return
+      if (!error && data) {
+        setMembers(data)
+      } else {
+        const partners = activeCompany?.partners || []
+        setMembers(partners.map((p, i) => ({
+          id: `p_${i}`,
+          email: p.email || '',
+          role: p.role || 'partner',
+          name: p.name || '',
+          local: true,
+        })))
+      }
+    } catch {
+      if (requestId !== loadRequest.current) return
       const partners = activeCompany?.partners || []
-      const list = partners.map((p, i) => ({
+      setMembers(partners.map((p, i) => ({
         id: `p_${i}`,
         email: p.email || '',
         role: p.role || 'partner',
         name: p.name || '',
         local: true,
-      }))
-      setMembers(list)
+      })))
+    } finally {
+      if (requestId === loadRequest.current) setLoading(false)
     }
-    setLoading(false)
   }
 
   const invite = async () => {
@@ -73,7 +91,9 @@ export default function Team() {
       }
 
       toast(`✓ ${validEmail} invited as ${invRole}`)
+      loadRequest.current += 1
       setMembers(prev => [...prev, { id: Date.now(), email: validEmail, role: invRole, name: sanitizeName(invName.trim()) }])
+      setLoading(false)
       setEmail('')
       setInvName('')
       setInvRole('employee')
@@ -202,33 +222,35 @@ export default function Team() {
         <>
           <div className={s.overlay} onClick={() => setShowInvite(false)} />
           <div className={s.modal + ' rise'}>
-            <div className={s.modalHdr}>
-              <h3>Invite Team Member</h3>
-              <button className={s.closeBtn} onClick={() => setShowInvite(false)}>✕</button>
-            </div>
+            <div className={s.modalContent}>
+              <div className={s.modalHdr}>
+                <h3>Invite Team Member</h3>
+                <button className={s.closeBtn} onClick={() => setShowInvite(false)}>✕</button>
+              </div>
 
-            <div className={s.field}>
-              <label className={s.lbl}>Email</label>
-              <input className="inp" type="email" placeholder="member@email.com" value={email} onChange={e => setEmail(e.target.value)} />
-            </div>
-            <div className={s.field}>
-              <label className={s.lbl}>Name <span style={{fontWeight:400,color:'var(--txt4)'}}>optional</span></label>
-              <input className="inp" placeholder="Their name" value={invName} onChange={e => setInvName(e.target.value)} />
-            </div>
-            <div className={s.field}>
-              <label className={s.lbl}>Role</label>
-              <div className={s.rolePicker}>
-                {Object.entries(ROLE_META).map(([k, m]) => (
-                  <button
-                    key={k}
-                    className={s.rolePick + (invRole === k ? ' ' + s.rolePickSel : '')}
-                    style={invRole === k ? { borderColor: m.color, background: m.color + '14', color: m.color } : {}}
-                    onClick={() => setInvRole(k)}
-                  >
-                    <div style={{ fontWeight:800, fontSize:13 }}>{m.label}</div>
-                    <div style={{ fontSize:11, color:'inherit', opacity:.75 }}>{m.desc}</div>
-                  </button>
-                ))}
+              <div className={s.field}>
+                <label className={s.lbl}>Email</label>
+                <input className="inp" type="email" placeholder="member@email.com" value={email} onChange={e => setEmail(e.target.value)} />
+              </div>
+              <div className={s.field}>
+                <label className={s.lbl}>Name <span style={{fontWeight:400,color:'var(--txt4)'}}>optional</span></label>
+                <input className="inp" placeholder="Their name" value={invName} onChange={e => setInvName(e.target.value)} />
+              </div>
+              <div className={s.field}>
+                <label className={s.lbl}>Role</label>
+                <div className={s.rolePicker}>
+                  {Object.entries(ROLE_META).map(([k, m]) => (
+                    <button
+                      key={k}
+                      className={s.rolePick + (invRole === k ? ' ' + s.rolePickSel : '')}
+                      style={invRole === k ? { borderColor: m.color, background: m.color + '14', color: m.color } : {}}
+                      onClick={() => setInvRole(k)}
+                    >
+                      <div style={{ fontWeight:800, fontSize:13 }}>{m.label}</div>
+                      <div style={{ fontSize:11, color:'inherit', opacity:.75 }}>{m.desc}</div>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
             <div className={s.modalFooter}>
