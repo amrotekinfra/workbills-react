@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { withApiError } from '../lib/apiError'
 import { sanitizeName, validateEmail } from '../lib/validators'
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import s from './Team.module.css'
 
 const ROLE_META = {
@@ -26,6 +27,9 @@ export default function Team() {
   const [invName,   setInvName]   = useState('')
   const [saving,    setSaving]    = useState(false)
   const loadRequest = useRef(0)
+  const inviteDialogRef = useRef(null)
+
+  useDialogAccessibility(showInvite, inviteDialogRef, () => setShowInvite(false))
 
   const isOwner = role === 'owner'
 
@@ -227,11 +231,11 @@ export default function Team() {
       {showInvite && (
         <>
           <div className={s.overlay} onClick={() => setShowInvite(false)} />
-          <div className={s.modal + ' rise'}>
+          <div ref={inviteDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="team-invite-title" tabIndex={-1}>
             <div className={s.modalContent}>
               <div className={s.modalHdr}>
-                <h3>Invite Team Member</h3>
-                <button className={s.closeBtn} onClick={() => setShowInvite(false)}>✕</button>
+                <h3 id="team-invite-title">Invite Team Member</h3>
+                <button className={s.closeBtn} aria-label="Close invite dialog" onClick={() => setShowInvite(false)}>✕</button>
               </div>
 
               <div className={s.field}>

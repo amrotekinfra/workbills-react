@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { useStore, usePersistedStore, ROLE } from '../store'
 import { supabase, fmt } from '../lib/supabase'
 import { useToast } from '../components/Toast'
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import s from './Approvals.module.css'
 
 export default function Approvals() {
@@ -13,6 +14,9 @@ export default function Approvals() {
   const [rejectId,  setRejectId]  = useState(null)
   const [reason,    setReason]    = useState('')
   const [loading,   setLoading]   = useState({})
+  const rejectDialogRef = useRef(null)
+
+  useDialogAccessibility(!!rejectId, rejectDialogRef, () => setRejectId(null))
 
   const canApprove = ROLE.canApprove(role)
 
@@ -139,10 +143,10 @@ export default function Approvals() {
       {rejectId && (
         <>
           <div className={s.overlay} onClick={() => setRejectId(null)} />
-          <div className={s.modal + ' rise'}>
+          <div ref={rejectDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="reject-entry-title" tabIndex={-1}>
             <div className={s.modalHdr}>
-              <h3>Reject Entry</h3>
-              <button className={s.closeBtn} onClick={() => setRejectId(null)}>✕</button>
+              <h3 id="reject-entry-title">Reject Entry</h3>
+              <button className={s.closeBtn} aria-label="Close reject entry dialog" onClick={() => setRejectId(null)}>✕</button>
             </div>
             <p style={{ fontSize:13, color:'var(--txt3)', marginBottom:12 }}>Provide a reason (shown to the submitter)</p>
             <textarea

@@ -1,7 +1,8 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { fmt, parseDate, getCatInfo, SYS_CATS, todayISO } from '../lib/supabase'
 import { useToast } from '../components/Toast'
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import s from './Inventory.module.css'
 
 // ── Default materials ───────────────────────────────────────────────────────
@@ -79,6 +80,11 @@ export default function Inventory() {
   const [editingMat,  setEditingMat] = useState(null)       // material obj or null
   const [showMovForm, setShowMovForm] = useState(false)
   const [movType,     setMovType]    = useState('in')       // 'in' | 'out'
+  const addMaterialDialogRef = useRef(null)
+  const movementDialogRef = useRef(null)
+
+  useDialogAccessibility(showAddMat, addMaterialDialogRef, () => setShowAddMat(false))
+  useDialogAccessibility(showMovForm, movementDialogRef, () => setShowMovForm(false))
 
   // ── Material form ─────────────────────────────────────────────────────────
   const [mName,   setMName]   = useState('')
@@ -215,10 +221,10 @@ export default function Inventory() {
   const MatModal = () => (
     <>
       <div className={s.overlay} onClick={() => setShowAddMat(false)} />
-      <div className={s.modal + ' rise'}>
+      <div ref={addMaterialDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="material-form-title" tabIndex={-1}>
         <div className={s.modalHdr}>
-          <h3>{editingMat ? 'Edit Material' : 'New Material'}</h3>
-          <button className={s.closeBtn} onClick={() => setShowAddMat(false)}>✕</button>
+          <h3 id="material-form-title">{editingMat ? 'Edit Material' : 'New Material'}</h3>
+          <button className={s.closeBtn} aria-label="Close material dialog" onClick={() => setShowAddMat(false)}>✕</button>
         </div>
 
         <div className={s.mfield}>
@@ -287,10 +293,10 @@ export default function Inventory() {
   const MovModal = () => (
     <>
       <div className={s.overlay} onClick={() => setShowMovForm(false)} />
-      <div className={s.modal + ' rise'}>
+      <div ref={movementDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="movement-form-title" tabIndex={-1}>
         <div className={s.modalHdr}>
-          <h3>{movType === 'in' ? '📦 Log Delivery' : '🔨 Log Usage'}</h3>
-          <button className={s.closeBtn} onClick={() => setShowMovForm(false)}>✕</button>
+          <h3 id="movement-form-title">{movType === 'in' ? '📦 Log Delivery' : '🔨 Log Usage'}</h3>
+          <button className={s.closeBtn} aria-label="Close stock movement dialog" onClick={() => setShowMovForm(false)}>✕</button>
         </div>
 
         <div className={s.movTypeToggle}>

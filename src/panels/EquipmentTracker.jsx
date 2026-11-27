@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { useEquipment, registerEquipmentToast } from '../hooks/useEquipment'
 import { useToast } from '../components/Toast'
 import { fmt, fmtDate, parseDate, todayISO } from '../lib/supabase'
 import { usePersistedStore } from '../store'
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import s from './EquipmentTracker.module.css'
 
 // ── Equipment catalogue ───────────────────────────────────────────────────────
@@ -228,6 +229,13 @@ export default function EquipmentTracker() {
   const [payHire,    setPayHire]    = useState(null)   // hire being paid
   const [payAmt,     setPayAmt]     = useState('')
   const [returnHire, setReturnHire] = useState(null)   // hire being returned
+  const hireDialogRef = useRef(null)
+  const paymentDialogRef = useRef(null)
+  const returnDialogRef = useRef(null)
+
+  useDialogAccessibility(showSheet, hireDialogRef, () => setShowSheet(false))
+  useDialogAccessibility(!!payHire, paymentDialogRef, () => setPayHire(null))
+  useDialogAccessibility(!!returnHire, returnDialogRef, () => setReturnHire(null))
   const [returnDate, setReturnDate] = useState(todayISO())
 
   const setF = (k, v) => setForm(f => ({ ...f, [k]: v }))
@@ -468,11 +476,11 @@ export default function EquipmentTracker() {
       {showSheet && (
         <>
           <div className={s.overlay} onClick={() => setShowSheet(false)} />
-          <div className={s.sheet}>
+          <div ref={hireDialogRef} className={s.sheet} role="dialog" aria-modal="true" aria-labelledby="equipment-hire-title" tabIndex={-1}>
             <div className={s.sheetHandle} />
             <div className={s.sheetHdr}>
-              <h3 className={s.sheetTitle}>{editId ? 'Edit Hire Record' : 'Log Equipment Hire'}</h3>
-              <button className={s.sheetClose} onClick={() => setShowSheet(false)}>✕</button>
+              <h3 id="equipment-hire-title" className={s.sheetTitle}>{editId ? 'Edit Hire Record' : 'Log Equipment Hire'}</h3>
+              <button className={s.sheetClose} aria-label="Close equipment hire dialog" onClick={() => setShowSheet(false)}>✕</button>
             </div>
 
             <div className={s.sheetBody}>
@@ -676,11 +684,11 @@ export default function EquipmentTracker() {
       {payHire && (
         <>
           <div className={s.overlay} onClick={() => setPayHire(null)} />
-          <div className={s.sheet + ' ' + s.sheetSm}>
+          <div ref={paymentDialogRef} className={s.sheet + ' ' + s.sheetSm} role="dialog" aria-modal="true" aria-labelledby="equipment-payment-title" tabIndex={-1}>
             <div className={s.sheetHandle} />
             <div className={s.sheetHdr}>
-              <h3 className={s.sheetTitle}>Record Payment</h3>
-              <button className={s.sheetClose} onClick={() => setPayHire(null)}>✕</button>
+              <h3 id="equipment-payment-title" className={s.sheetTitle}>Record Payment</h3>
+              <button className={s.sheetClose} aria-label="Close payment dialog" onClick={() => setPayHire(null)}>✕</button>
             </div>
             <div className={s.sheetBody}>
               <div className={s.payInfo}>
@@ -735,11 +743,11 @@ export default function EquipmentTracker() {
       {returnHire && (
         <>
           <div className={s.overlay} onClick={() => setReturnHire(null)} />
-          <div className={s.sheet + ' ' + s.sheetSm}>
+          <div ref={returnDialogRef} className={s.sheet + ' ' + s.sheetSm} role="dialog" aria-modal="true" aria-labelledby="equipment-return-title" tabIndex={-1}>
             <div className={s.sheetHandle} />
             <div className={s.sheetHdr}>
-              <h3 className={s.sheetTitle}>Mark as Returned</h3>
-              <button className={s.sheetClose} onClick={() => setReturnHire(null)}>✕</button>
+              <h3 id="equipment-return-title" className={s.sheetTitle}>Mark as Returned</h3>
+              <button className={s.sheetClose} aria-label="Close equipment return dialog" onClick={() => setReturnHire(null)}>✕</button>
             </div>
             <div className={s.sheetBody}>
               <div className={s.returnInfo}>

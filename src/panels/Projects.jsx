@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { fmt } from '../lib/supabase'
 import { withApiError } from '../lib/apiError'
 import { sanitizeName } from '../lib/validators'
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import s from './Projects.module.css'
 
 const COLORS = ['#3a6652','#ea580c','#7c3aed','#0891b2','#e8920a','#dc2626','#16a34a','#9333ea']
@@ -27,6 +28,9 @@ export default function Projects() {
   const [color,  setColor]  = useState(COLORS[0])
   const [emoji,  setEmoji]  = useState('📁')
   const [saving, setSaving] = useState(false)
+  const projectDialogRef = useRef(null)
+
+  useDialogAccessibility(showForm, projectDialogRef, () => setShowForm(false))
 
   useEffect(() => { load() }, [activeCompany?.id])
 
@@ -194,10 +198,10 @@ export default function Projects() {
       {showForm && (
         <>
           <div className={s.overlay} onClick={() => setShowForm(false)} />
-          <div className={s.modal + ' rise'}>
+          <div ref={projectDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="project-form-title" tabIndex={-1}>
             <div className={s.modalHdr}>
-              <h3>{editing ? 'Edit Project' : 'New Project'}</h3>
-              <button className={s.closeBtn} onClick={() => setShowForm(false)}>✕</button>
+              <h3 id="project-form-title">{editing ? 'Edit Project' : 'New Project'}</h3>
+              <button className={s.closeBtn} aria-label="Close project dialog" onClick={() => setShowForm(false)}>✕</button>
             </div>
 
             <div className={s.emojiRow}>

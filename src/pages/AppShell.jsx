@@ -5,6 +5,7 @@ import { useEntries } from '../hooks/useEntries'
 import { useVendors } from '../hooks/useVendors'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../components/Toast'
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import { supabase } from '../lib/supabase'
 import DemoWelcome from '../components/DemoWelcome'
 import AddEntry   from '../panels/AddEntry'
@@ -76,10 +77,13 @@ export default function AppShell() {
   const { refetch: refetchVendors, startRealtime: startVendorRT } = useVendors()
   const [showWelcome, setShowWelcome] = useState(false)
   const [showCod,     setShowCod]     = useState(false)
+  const codDialogRef = useRef(null)
   const [moreOpen,    setMoreOpen]    = useState(false)
   const chRef    = useRef(null)
   const chVLRef  = useRef(null)
   const mainRef = useRef(null)
+
+  useDialogAccessibility(showCod, codDialogRef, () => setShowCod(false))
 
   // Check session once on mount — prevents premature redirect while initAuth() is async
   useEffect(() => {
@@ -311,10 +315,10 @@ export default function AppShell() {
 
       {showCod && (
         <div className={s.codOverlay} onClick={()=>setShowCod(false)}>
-          <div className={s.codSheet} onClick={e=>e.stopPropagation()}>
+          <div ref={codDialogRef} className={s.codSheet} role="dialog" aria-modal="true" aria-labelledby="cod-title" tabIndex={-1} onClick={e=>e.stopPropagation()}>
             <div className={s.codDrag}/>
             <div className={s.codIcon}>📋</div>
-            <h3 className={s.codTitle}>Today's Summary</h3>
+            <h3 id="cod-title" className={s.codTitle}>Today's Summary</h3>
             <div className={s.codTotal}>
               <span className={s.codLbl}>Total today</span>
               <span className={s.codVal}>{sym}{todayTotal.toLocaleString('en-IN')}</span>

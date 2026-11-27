@@ -1,9 +1,10 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { fmt, SYS_CATS, getCatInfo } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import s from './Budget.module.css'
 import Money from '../components/Money'
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 
 const storageKey = id => `wb_budgets_${id}`
 
@@ -21,6 +22,9 @@ export default function Budget() {
   const [budgets, setBudgets] = useState(() => loadBudgets(activeCompany?.id))
   const [editing, setEditing] = useState(null)   // category name
   const [draft,   setDraft]   = useState('')
+  const budgetDialogRef = useRef(null)
+
+  useDialogAccessibility(!!editing, budgetDialogRef, () => setEditing(null))
 
   // Current month totals by category
   const now = new Date()
@@ -125,10 +129,10 @@ export default function Budget() {
       {editing && (
         <>
           <div className={s.overlay} onClick={() => setEditing(null)} />
-          <div className={s.modal + ' rise'}>
+          <div ref={budgetDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="budget-limit-title" tabIndex={-1}>
             <div className={s.modalHdr}>
-              <h3>Set limit for {editing}</h3>
-              <button className={s.closeBtn} onClick={() => setEditing(null)}>✕</button>
+              <h3 id="budget-limit-title">Set limit for {editing}</h3>
+              <button className={s.closeBtn} aria-label="Close budget limit dialog" onClick={() => setEditing(null)}>✕</button>
             </div>
             <div style={{ fontSize:13, color:'var(--txt3)', marginBottom:12 }}>
               Current spend this month: <strong><Money amount={monthTotals[editing]||0} sym={sym} size='sm' /></strong>

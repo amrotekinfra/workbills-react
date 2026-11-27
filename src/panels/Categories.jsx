@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useStore, usePersistedStore, ROLE } from '../store'
 import { supabase, SYS_CATS } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { withApiError } from '../lib/apiError'
 import { sanitizeName } from '../lib/validators'
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import s from './Categories.module.css'
 
 const CAT_COLORS = ['#3a6652','#ea580c','#7c3aed','#0891b2','#e8920a','#dc2626','#16a34a','#9333ea','#ca8a04','#0f766e','#86198f','#374151']
@@ -19,6 +20,9 @@ export default function Categories() {
   const [catEmoji, setCatEmoji] = useState('📦')
   const [catColor, setCatColor] = useState(CAT_COLORS[0])
   const [saving,   setSaving]   = useState(false)
+  const categoryDialogRef = useRef(null)
+
+  useDialogAccessibility(showForm, categoryDialogRef, () => setShowForm(false))
 
   const canManage = ROLE.canManageTeam(role) || role === 'partner'
 
@@ -106,10 +110,10 @@ export default function Categories() {
       {showForm && (
         <>
           <div className={s.overlay} onClick={() => setShowForm(false)} />
-          <div className={s.modal + ' rise'}>
+          <div ref={categoryDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="new-category-title" tabIndex={-1}>
             <div className={s.modalHdr}>
-              <h3>New Category</h3>
-              <button className={s.closeBtn} onClick={() => setShowForm(false)}>✕</button>
+              <h3 id="new-category-title">New Category</h3>
+              <button className={s.closeBtn} aria-label="Close new category dialog" onClick={() => setShowForm(false)}>✕</button>
             </div>
 
             {/* Preview */}
