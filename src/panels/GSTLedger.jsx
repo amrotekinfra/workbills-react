@@ -4,6 +4,7 @@ import { useToast } from '../components/Toast'
 import { fmt, fmtDate, parseDate, todayISO } from '../lib/supabase'
 import { usePersistedStore } from '../store'
 import s from './GSTLedger.module.css'
+import { csvDownload } from '../lib/businessTools'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const GST_RATES = [5, 12, 18, 28]
@@ -454,6 +455,13 @@ export default function GSTLedger() {
     </div>
   )
 
+  const exportGST = () => {
+    csvDownload(`GST_report_${new Date().toISOString().slice(0,10)}.csv`,
+      ['Date','Type','Party','GSTIN','Description','HSN/SAC','Base','CGST','SGST','IGST','GST','ITC Eligible'],
+      filtered.map(e => [e.txn_date,e.entry_type,e.party_name,e.vendor_gstin,e.description,e.hsn_sac,e.base_amount,e.cgst,e.sgst,e.igst,e.gst_amount,e.itc_eligible?'Yes':'No']))
+    toast('⬇ GST report exported')
+  }
+
   return (
     <div className={s.panel}>
 
@@ -465,7 +473,10 @@ export default function GSTLedger() {
             {activeCompany?.name} · {activeCompany?.currency || 'INR'}
           </div>
         </div>
-        <button className={s.addBtn} onClick={openAdd}>+ Add</button>
+        <div style={{display:'flex',gap:6}}>
+          <button className={s.addBtn} onClick={exportGST}>⬇ Export</button>
+          <button className={s.addBtn} onClick={openAdd}>+ Add</button>
+        </div>
       </div>
 
       {/* ── Month chips ── */}

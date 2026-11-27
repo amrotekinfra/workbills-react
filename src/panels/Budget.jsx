@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { fmt, SYS_CATS, getCatInfo } from '../lib/supabase'
 import { useToast } from '../components/Toast'
@@ -38,6 +38,18 @@ export default function Budget() {
     })
     return m
   }, [entries])
+
+  useEffect(() => {
+    for (const [category, limit] of Object.entries(budgets)) {
+      const spent = monthTotals[category] || 0
+      if (spent <= limit) continue
+      const alertKey = `wb_budget_alert_${activeCompany?.id}_${category}_${now.toISOString().slice(0,7)}`
+      if (!sessionStorage.getItem(alertKey)) {
+        toast(`🔴 ${category} is over budget by ${fmt(spent-limit, sym)}`)
+        sessionStorage.setItem(alertKey, '1')
+      }
+    }
+  }, [budgets, monthTotals, activeCompany?.id, sym, toast])
 
   const allCats = [...SYS_CATS, ...customCats.filter(c => !SYS_CATS.find(sc => sc.n === c.n))]
 

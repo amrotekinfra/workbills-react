@@ -5,6 +5,7 @@ import { useToast } from '../components/Toast'
 import { fmt, parseDate, getCatInfo, pCode, pName, pColor, pBg } from '../lib/supabase'
 import s from './Entries.module.css'
 import Money from '../components/Money'
+import { csvDownload } from '../lib/businessTools'
 
 export default function Entries() {
   const toast = useToast()
@@ -16,6 +17,9 @@ export default function Entries() {
   const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
   const [bulkMode, setBulkMode] = useState(false)
   const [selected, setSelected] = useState(new Set())
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [categoryFilter, setCategoryFilter] = useState('all')
+  const [showAdvanced, setShowAdvanced] = useState(false)
   const longRef = useRef()
 
   // Month chips
@@ -32,6 +36,8 @@ export default function Entries() {
 
   // Filter
   const filtered = entries.filter(e => {
+    if (statusFilter !== 'all' && (e.status || 'approved') !== statusFilter) return false
+    if (categoryFilter !== 'all' && e.category !== categoryFilter) return false
     if (filterMonth) {
       const p = e.date?.split('/')
       if (!p || p.length !== 3 || `${p[2]}-${p[1]}` !== filterMonth) return false
@@ -64,12 +70,12 @@ export default function Entries() {
   const exitBulk   = () => { setBulkMode(false); setSelected(new Set()) }
 
   const csvExport = () => {
-    const rows = [['Date','Partner','Person','Description','Amount','Category']]
-    entries.filter(e => selected.has(e.id)).forEach(e =>
-      rows.push([e.date, pName(e.partner, activeCompany), e.person, e.description, e.amount, e.category]))
-    const blob = new Blob([rows.map(r => r.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n')], { type:'text/csv' })
-    Object.assign(document.createElement('a'), { href:URL.createObjectURL(blob), download:`WorkBills_${new Date().toISOString().slice(0,10)}.csv` }).click()
-    toast(`⬇ ${selected.size} entries exported`); exitBulk()
+    const source = bulkMode ? entries.filter(e => selected.has(e.id)) : filtered
+    csvDownload(`WorkBills_entries_${new Date().toISOString().slice(0,10)}.csv`,
+      ['Date','Partner','Person','Description','Amount','Category','Payment mode','Status','Notes'],
+      source.map(e => [e.date, pName(e.partner, activeCompany), e.person, e.description, e.amount, e.category, e.payMode, e.status || 'approved', e.notes]))
+    toast(`⬇ ${source.length} entries exported`)
+    if (bulkMode) exitBulk()
   }
 
   return (
@@ -80,7 +86,25 @@ export default function Entries() {
         <input className={s.searchIn} type='search' placeholder='Search entries…' value={searchQ} onChange={e => setSearchQ(e.target.value)} />
         {searchQ && <button className={s.clr} onClick={() => setSearchQ('')}>✕</button>}
         <button className={s.refBtn} onClick={() => refetch()}>{isFetching ? '⏳' : '↻'}</button>
+        <button className={s.refBtn} title="Advanced filters" onClick={() => setShowAdvanced(v => !v)}>☷</button>
+        <button className={s.refBtn} title="Export filtered entries" onClick={csvExport}>⬇</button>
       </div>
+
+      {showAdvanced && (
+        <div className="card" style={{ margin:'0 14px 12px', padding:12, display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+          <select className="inp" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+            <option value="all">All statuses</option>
+            <option value="approved">Approved</option>
+            <option value="pending">Pending</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <select className="inp" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
+            <option value="all">All categories</option>
+            {[...new Set(entries.map(e => e.category).filter(Boolean))].sort().map(cat =>
+              <option key={cat} value={cat}>{cat}</option>)}
+          </select>
+        </div>
+      )}
 
       {/* Month chips */}
       {months.length > 1 && (

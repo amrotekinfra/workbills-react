@@ -10,6 +10,8 @@ export const ROLE = {
   canDelete:      r => ['owner', 'partner'].includes(r),
   canApprove:     r => ['owner', 'partner'].includes(r),
   canManageTeam:  r => r === 'owner',
+  canManageGST:   r => r === 'owner',
+  canViewAudit:   r => r === 'owner',
 }
 
 // ── Partner config helper ────────────────────────────────────
@@ -30,6 +32,7 @@ export const usePersistedStore = create(
       setActiveCompany:    co  => set({ activeCompany: co }),
       clearActiveCompany:  ()  => set({ activeCompany: null }),
       addToOfflineQueue:   row => set(s => ({ offlineQueue: [...s.offlineQueue, row] })),
+      removeFromOfflineQueue: id => set(s => ({ offlineQueue: s.offlineQueue.filter(row => row.id !== id) })),
       clearOfflineQueue:   ()  => set({ offlineQueue: [] }),
     }),
     { name: 'wb-store' }

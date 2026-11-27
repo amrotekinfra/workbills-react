@@ -5,6 +5,7 @@ import { useToast } from '../components/Toast'
 import { fmt, parseDate } from '../lib/supabase'
 import s from './IncomeLedger.module.css'
 import Money from '../components/Money'
+import { csvDownload } from '../lib/businessTools'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -93,6 +94,13 @@ export default function IncomeLedger() {
     .filter(i => i.status === 'pending')
     .reduce((s, i) => s + i.amount, 0)
   const grandTotal = filtered.reduce((s, i) => s + i.amount, 0)
+
+  const exportIncome = () => {
+    csvDownload(`Income_${new Date().toISOString().slice(0,10)}.csv`,
+      ['Date','Client','Bill No','Description','Amount','Type','Status','Payment Mode','Project','Notes'],
+      filtered.map(i => [i.date,i.client,i.bill_no,i.description,i.amount,i.income_type,i.status,i.pay_mode,i.project_id,i.notes]))
+    toast(`⬇ ${filtered.length} income entries exported`)
+  }
 
   // ── Group by date ─────────────────────────────────────────────────────────
   const grouped = useMemo(() => {
@@ -207,6 +215,7 @@ export default function IncomeLedger() {
         <button className={s.refBtn} onClick={() => refetch()}>
           {isFetching ? '⏳' : '↻'}
         </button>
+        <button className={s.refBtn} onClick={exportIncome}>⬇</button>
       </div>
 
       {/* ── Month chips ───────────────────────────────────────────────────── */}

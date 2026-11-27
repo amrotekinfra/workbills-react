@@ -20,6 +20,10 @@ export default function Workers() {
   const [search,   setSearch]   = useState('')
   const [selected, setSelected] = useState(null)
   const [showForm, setShowForm] = useState(false)
+  const attendanceKey = `wb_attendance_${activeCompany?.id || 'demo'}`
+  const [attendance, setAttendance] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(attendanceKey) || '{}') } catch { return {} }
+  })
 
   // Record-payment form state
   const [fName, setFName]   = useState('')
@@ -79,7 +83,7 @@ export default function Workers() {
       category:    fCat,
       description: fDesc.trim() || fCat,
       amount:      +fAmt,
-      pay_mode:    fMode,
+      payMode:     fMode,
       status:      'approved',
     })
     toast('✅ Payment recorded')
@@ -168,6 +172,15 @@ export default function Workers() {
     </div>
   )
 
+  const todayKey = todayISO()
+  const markAttendance = (status) => {
+    if (!selected) return
+    const next = { ...attendance, [todayKey]: { ...(attendance[todayKey] || {}), [selected]: status } }
+    setAttendance(next)
+    localStorage.setItem(attendanceKey, JSON.stringify(next))
+    toast(status === 'present' ? '✓ Marked present' : '✓ Marked absent')
+  }
+
   // ── DETAIL VIEW ───────────────────────────────────────────────────────────
   if (selected && sel) return (
     <div className={s.panel}>
@@ -175,6 +188,17 @@ export default function Workers() {
         <button className={s.backBtn} onClick={() => setSelected(null)}>← Back</button>
         <h2 className={s.detailName}>{sel.name}</h2>
         <button className={s.recordBtn} onClick={() => openForm(sel.name)}>+ Record</button>
+      </div>
+
+      <div className="card" style={{margin:'0 14px 12px',padding:12,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>
+        <div>
+          <strong>Today's attendance</strong>
+          <div style={{fontSize:11,color:'var(--txt3)'}}>{attendance[todayKey]?.[sel.name] || 'Not marked'}</div>
+        </div>
+        <div style={{display:'flex',gap:6}}>
+          <button className="btn-prim" onClick={()=>markAttendance('present')}>✓ Present</button>
+          <button className="btn-ghost" onClick={()=>markAttendance('absent')}>Absent</button>
+        </div>
       </div>
 
       <div className={s.detailKpis}>

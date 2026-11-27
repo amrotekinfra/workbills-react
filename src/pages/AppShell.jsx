@@ -31,6 +31,7 @@ import PnL        from '../panels/PnL'
 import Journal    from '../panels/Journal'
 import GSTLedger        from '../panels/GSTLedger'
 import EquipmentTracker from '../panels/EquipmentTracker'
+import AuditLog from '../panels/AuditLog'
 import StubPanel  from '../panels/StubPanel'
 import s from './AppShell.module.css'
 
@@ -57,6 +58,8 @@ const NAV_ITEMS = [
   { id:'addincome',  icon:'💰', label:'Add Income',     group:'income' },
   { id:'income',     icon:'📒', label:'Income Ledger',  group:'income' },
   { id:'pnl',        icon:'📊', label:'P&L',            group:'income' },
+  { id:'gst',        icon:'🧾', label:'GST Ledger',      group:'income' },
+  { id:'audit',      icon:'🛡️', label:'Audit Log',       group:'tools' },
 ]
 
 const BOTTOM_NAV = [
@@ -72,8 +75,8 @@ export default function AppShell() {
   const { logout } = useAuth()
   const { user, role, isDemo, panel, setPanel, entries } = useStore()
   const [authLoading, setAuthLoading] = useState(true)
-  const { activeCompany } = usePersistedStore()
-  const { refetch, startRealtime } = useEntries()
+  const { activeCompany, offlineQueue } = usePersistedStore()
+  const { refetch, startRealtime, syncOfflineQueue } = useEntries()
   const { refetch: refetchVendors, startRealtime: startVendorRT } = useVendors()
   const [showWelcome, setShowWelcome] = useState(false)
   const [showCod,     setShowCod]     = useState(false)
@@ -115,6 +118,10 @@ export default function AppShell() {
     mainRef.current?.scrollTo({ top: 0, behavior: 'instant' })
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [panel])
+
+  useEffect(() => {
+    if (offlineQueue.length > 0 && navigator.onLine) syncOfflineQueue()
+  }, [offlineQueue.length, syncOfflineQueue])
 
   useEffect(() => {
     if (!activeCompany?.id || isDemo) return
@@ -161,6 +168,7 @@ export default function AppShell() {
       case 'pnl':       return <PnL />
       case 'gst':       return <GSTLedger />
       case 'equipment': return <EquipmentTracker />
+      case 'audit':     return <AuditLog />
       default:          return <StubPanel id={panel} />
     }
   }
@@ -184,8 +192,8 @@ export default function AppShell() {
     { label:'', ids: ['add'] },
     { label:'Track', ids: ['entries','summary','dash','journal'] },
     { label:'Manage', ids: ['approvals','budget','templates','projects','subs','vendors','equipment','inventory','team','cats'] }, 
-    { label:'Tools', ids: ['ai','wa','share','invoice'] },
-    { label:'Income', ids: ['addincome','income','pnl']        },
+    { label:'Tools', ids: ['ai','wa','share','invoice','audit'] },
+    { label:'Income', ids: ['addincome','income','pnl','gst'] },
   ]
 
   return (
@@ -228,6 +236,8 @@ export default function AppShell() {
                   if (!item) return null
                   if (id === 'summary' && !ROLE.canSeeSummary(role)) return null
                   if (id === 'dash'    && !ROLE.canSeeDash(role))    return null
+                  if (id === 'gst'     && !ROLE.canManageGST(role)) return null
+                  if (id === 'audit'   && !ROLE.canViewAudit(role)) return null
                   return (
                     <button
                       key={id}
@@ -283,7 +293,10 @@ export default function AppShell() {
           <div className={s.overlay} onClick={()=>setMoreOpen(false)} />
           <div className={s.moreMenu}>
             <div className={s.moreGrid}>
-              {NAV_ITEMS.filter(n=>!['add','entries','summary','dash'].includes(n.id)).map(item=>(
+              {NAV_ITEMS.filter(n=>!['add','entries','summary','dash'].includes(n.id))
+                .filter(n => n.id !== 'gst' || ROLE.canManageGST(role))
+                .filter(n => n.id !== 'audit' || ROLE.canViewAudit(role))
+                .map(item=>(
                 <button key={item.id} className={s.moreItem} onClick={()=>go(item.id)}>
                   <span className={s.moreIcon}>{item.icon}</span>
                   <span className={s.moreLbl}>{item.label}</span>

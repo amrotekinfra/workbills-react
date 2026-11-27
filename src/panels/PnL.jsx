@@ -3,6 +3,7 @@ import { useStore, usePersistedStore } from '../store'
 import { fmt, parseDate } from '../lib/supabase'
 import s from './PnL.module.css'
 import Money from '../components/Money'
+import { csvDownload } from '../lib/businessTools'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -337,6 +338,20 @@ export default function PnL() {
     </div>
   )
 
+  const exportPnL = () => {
+    csvDownload(`PnL_${period}_${new Date().toISOString().slice(0,10)}.csv`,
+      ['Metric','Amount'],
+      [
+        ['Income', totalIncome],
+        ['Received', totalReceived],
+        ['Pending', totalPending],
+        ['Expenses', totalExpense],
+        ['Gross Profit', grossProfit],
+        ['Margin %', margin.toFixed(2)],
+        ...expByCat.map(([category, amount]) => [`Expense - ${category}`, amount]),
+      ])
+  }
+
   // ─────────────────────────────────────────────────────────────────────────
   // ── VIEW: Company Summary (default) ──────────────────────────────────────
   // ─────────────────────────────────────────────────────────────────────────
@@ -352,6 +367,7 @@ export default function PnL() {
             onClick={() => setPeriod(p.v)}
           >{p.l}</button>
         ))}
+        <button className={s.periodBtn} onClick={exportPnL}>⬇ CSV</button>
       </div>
 
       {/* ── Hero P&L card ───────────────────────────────────────────────────── */}

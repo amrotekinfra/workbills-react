@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase, decodeEntry, encodeDesc, fmtDate } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
+import { addAuditEvent } from '../lib/businessTools'
 
 let toastFn = null
 export const registerToast = fn => { toastFn = fn }
@@ -11,7 +12,7 @@ const toast = msg => toastFn?.(msg)
 export function useEntries() {
   const qc = useQueryClient()
   const { user, role, setEntries, setCustomCats, addEntry, patchEntry, dropEntry, setSyncStatus } = useStore()
-  const { activeCompany, addToOfflineQueue } = usePersistedStore()
+  const { activeCompany, offlineQueue, addToOfflineQueue, removeFromOfflineQueue } = usePersistedStore()
   const companyId = activeCompany?.id
 
   // ── Load entries + categories ──────────────────────────────
@@ -48,6 +49,25 @@ export function useEntries() {
     mutationFn: async ({ date, person, description, amount, category, notes, payMode,
                          photoFile, existingPhotoUrl, partnerCode, editingId }) => {
 
+      if (!navigator.onLine) {
+        const queued = {
+          id: `offline-${Date.now()}`,
+          date, person, description, amount, category, notes, payMode,
+          existingPhotoUrl, partnerCode, editingId,
+          queuedAt: new Date().toISOString(),
+        }
+        addToOfflineQueue(queued)
+        addEntry({
+          id: queued.id, date: fmtDate(date), person, description, amount, category,
+          notes, payMode, photoUrl: existingPhotoUrl, partner: partnerCode,
+          status: role === 'employee' ? 'pending' : 'approved',
+        })
+        setSyncStatus('offline')
+        toast('📴 Saved offline — queued for sync')
+        addAuditEvent(companyId, { action:'Offline entry queued', details:`${person} · ₹${amount}`, icon:'📴', actor:user?.email })
+        return 'queued'
+      }
+
       let finalPhotoUrl = existingPhotoUrl
       if (photoFile) {
         const ext = photoFile.name.split('.').pop()
@@ -76,6 +96,7 @@ export function useEntries() {
         const { error } = await supabase.from('expenses').update(dbRow).eq('id', editingId)
         if (error) throw error
         patchEntry(editingId, { date: dbRow.date, person, description, amount, category, notes, payMode, photoUrl: finalPhotoUrl, partner: dbRow.partner, status: dbRow.status })
+        addAuditEvent(companyId, { action:'Entry updated', details:`${person} · ${category} · ₹${amount}`, icon:'✏️', actor:user?.email })
         toast('✓ Entry updated')
         return 'updated'
       } else {
@@ -84,6 +105,7 @@ export function useEntries() {
         addEntry({ ...data[0], description, notes, payMode, photoUrl: finalPhotoUrl, status: dbRow.status })
         if (!data || !data[0]) throw new Error('No data returned from insert')
         addEntry(decodeEntry(data[0]))
+        addAuditEvent(companyId, { action:isEmp ? 'Entry submitted' : 'Entry created', details:`${person} · ${category} · ₹${amount}`, icon:isEmp?'📤':'➕', actor:user?.email })
         toast(isEmp ? '📤 Submitted for approval' : '✓ Saved')
         return 'inserted'
       }
@@ -97,6 +119,7 @@ export function useEntries() {
       const { error } = await supabase.from('expenses').delete().eq('id', id)
       if (error) throw error
       dropEntry(id)
+      addAuditEvent(companyId, { action:'Entry deleted', details:`Entry ${id}`, icon:'🗑️', actor:user?.email })
       toast('Deleted')
     },
     onError: err => toast('Delete failed: ' + err.message)
@@ -107,6 +130,7 @@ export function useEntries() {
     mutationFn: async ids => {
       await Promise.all(ids.map(id => supabase.from('expenses').delete().eq('id', id)))
       ids.forEach(id => dropEntry(id))
+      addAuditEvent(companyId, { action:'Bulk entries deleted', details:`${ids.length} entries`, icon:'🗑️', actor:user?.email })
       toast(`🗑 ${ids.length} entries deleted`)
     }
   })
@@ -125,6 +149,36 @@ export function useEntries() {
     return ch
   }
 
+  const syncOfflineQueue = async () => {
+    if (!navigator.onLine || offlineQueue.length === 0) return 0
+    let synced = 0
+    for (const row of [...offlineQueue]) {
+      const dbRow = {
+        company_id: companyId,
+        date: fmtDate(row.date),
+        partner: role === 'employee' ? null : (row.partnerCode || null),
+        person: row.person,
+        description: encodeDesc(row.description, { notes: row.notes, payMode: row.payMode }),
+        amount: row.amount,
+        category: row.category,
+        created_by: user?.id || null,
+        status: role === 'employee' ? 'pending' : 'approved',
+        approval_required: role === 'employee',
+      }
+      const { error } = await supabase.from('expenses').insert([dbRow])
+      if (!error) {
+        synced++
+        removeFromOfflineQueue(row.id)
+      }
+    }
+    if (synced) {
+      setSyncStatus('live')
+      toast(`✓ Synced ${synced} offline entry${synced === 1 ? '' : 'ies'}`)
+      refetch()
+    }
+    return synced
+  }
+
   return {
     isLoading:   query.isLoading,
     isFetching:  query.isFetching,
@@ -134,5 +188,6 @@ export function useEntries() {
     remove:      deleteMut.mutateAsync,
     bulkDelete:  bulkDeleteMut.mutateAsync,
     startRealtime,
+    syncOfflineQueue,
   }
 }

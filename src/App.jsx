@@ -1,7 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useAuth } from './hooks/useAuth'
-import { useStore } from './store'
+import { useStore, usePersistedStore } from './store'
 import { registerToast } from './hooks/useEntries'
 import { useToast, Toast } from './components/Toast'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -15,6 +15,7 @@ import AdminPage    from './pages/AdminPage'
 export default function App() {
   const { initAuth } = useAuth()
   const { isOnline, setIsOnline } = useStore()
+  const { offlineQueue } = usePersistedStore()
   const toast = useToast()
 
   // Register toast for useEntries hook
@@ -35,7 +36,7 @@ export default function App() {
   return (
     <>
       <div className={'offline-bar' + (isOnline ? '' : ' visible')}>
-        ⚡ Offline — entries will sync when connected
+        ⚡ Offline — {offlineQueue.length ? `${offlineQueue.length} queued entry/entries will ` : ''}sync when connected
       </div>
 
       <ErrorBoundary>

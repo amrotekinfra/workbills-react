@@ -26,6 +26,12 @@ const UNITS = ['Sqm', 'Sqft', 'Rmt', 'Cum', 'MT', 'Nos', 'Bags', 'Loads', 'Days'
 const storageKey = id => `wb_invoices_${id}`
 const loadMeta = id => { try { return JSON.parse(localStorage.getItem(storageKey(id)) || '{}') } catch { return {} } }
 const saveMeta = (id, data) => localStorage.setItem(storageKey(id), JSON.stringify(data))
+const loadInvoices = id => {
+  try {
+    const meta = loadMeta(id)
+    return Array.isArray(meta.invoices) ? meta.invoices : []
+  } catch { return [] }
+}
 
 const todayISO = () => {
   const d = new Date()
@@ -82,6 +88,12 @@ export default function Invoice() {
   const [billType,   setBillType]   = useState('ra')
   const [billNo,     setBillNo]     = useState(`RA-${nextNum}`)
   const [billDate,   setBillDate]   = useState(todayISO())
+  const [dueDate,    setDueDate]    = useState(() => {
+    const d = new Date()
+    d.setDate(d.getDate() + 15)
+    return d.toISOString().slice(0,10)
+  })
+  const [paidAmount, setPaidAmount] = useState('')
 
   const [clientName, setClientName] = useState('')
   const [clientAddr, setClientAddr] = useState('')
@@ -327,7 +339,14 @@ ${notesBlock}
 
     // persist bill counter
     const num = parseInt(billNo.replace(/\D/g, '')) || lastNum + 1
-    saveMeta(activeCompany?.id, { lastBillNo: num })
+    const invoices = loadInvoices(activeCompany?.id)
+    const record = {
+      id: crypto.randomUUID ? crypto.randomUUID() : `${num}-${Date.now()}`,
+      billNo, billType, billDate, dueDate,
+      clientName, total, paidAmount: parseFloat(paidAmount) || 0,
+      status: (parseFloat(paidAmount) || 0) >= total ? 'paid' : 'pending',
+    }
+    saveMeta(activeCompany?.id, { lastBillNo: num, invoices:[record, ...invoices].slice(0,100) })
 
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
     const url  = URL.createObjectURL(blob)
@@ -382,8 +401,37 @@ ${notesBlock}
             <div className={s.fieldLbl}>Date</div>
             <input className="inp" type="date" value={billDate} onChange={e => setBillDate(e.target.value)} />
           </div>
+          <div className={s.fieldGroup}>
+            <div className={s.fieldLbl}>Due Date</div>
+            <input className="inp" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
+          </div>
+          <div className={s.fieldGroup}>
+            <div className={s.fieldLbl}>Paid so far ({sym})</div>
+            <input className="inp" type="number" value={paidAmount} onChange={e => setPaidAmount(e.target.value)} placeholder="0" />
+          </div>
         </div>
       </div>
+
+      {loadInvoices(activeCompany?.id).length > 0 && (
+        <div className={s.section}>
+          <div className={s.sectionLbl}>Payment Tracker</div>
+          <div style={{ padding:'0 14px 12px', display:'grid', gap:8 }}>
+            {loadInvoices(activeCompany?.id).slice(0,5).map(inv => {
+              const balance = Math.max((inv.total || 0) - (inv.paidAmount || 0), 0)
+              const overdue = inv.status !== 'paid' && inv.dueDate && inv.dueDate < todayISO()
+              return (
+                <div key={inv.id} className="card" style={{ display:'flex', justifyContent:'space-between', gap:8, padding:10 }}>
+                  <div><strong>{inv.billNo}</strong><div style={{fontSize:11,color:'var(--txt3)'}}>{inv.clientName} · due {inv.dueDate}</div></div>
+                  <div style={{textAlign:'right'}}>
+                    <div style={{fontWeight:800,color:overdue?'#b91c1c':'var(--txt)'}}>{sym}{balance.toLocaleString('en-IN')}</div>
+                    <div style={{fontSize:10,color:overdue?'#b91c1c':'var(--txt3)'}}>{inv.status === 'paid' ? 'PAID' : overdue?'OVERDUE':'PENDING'}</div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {/* ── Client details ── */}
       <div className={s.section}>
