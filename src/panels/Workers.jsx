@@ -245,9 +245,9 @@ export default function Workers() {
                 e.category==='Advance / Hand Loan' ? s.badgeAdv :
                 e.category==='Labour & Wages'      ? s.badgeWage : s.badgeOther
               )}>
-                {e.category==='Advance / Hand Loan' ? 'Adv' :
-                 e.category==='Labour & Wages'      ? 'Wage' :
-                 (e.pay_mode||'Cash')}
+                {e.category==='Advance / Hand Loan' ? t('Adv') :
+                 e.category==='Labour & Wages'      ? t('Wage') :
+                 t(e.pay_mode||'Cash')}
               </span>
             </div>
             <div className={s.ledgerMid}>

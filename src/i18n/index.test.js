@@ -27,6 +27,16 @@ describe('localization', () => {
     'Electrical & Plumbing',
     'Construction Supplies',
     'Civil / Admin',
+    'Civil',
+    'Cement & Sand',
+    'Fuel & Transport',
+    'Labour',
+    'Electrical',
+    'Equipment Hire',
+    'Plumbing',
+    'Tiles & Flooring',
+    'Hardware & Tools',
+    'Painting',
     'Other',
   ])('translates built-in category label: %s', category => {
     expect(translate('hi', category)).not.toBe(category)
@@ -38,6 +48,27 @@ describe('localization', () => {
     expect(translate('te', '{count} offline entries', { count: 2 })).toContain('2')
     expect(translate('te', 'Retry {count} · {error}', { count: 3, error: 'Sync failed' })).toContain('3')
   })
+
+  test.each(['Sand', 'Aggregate', 'Steel', 'Bricks', 'Bags', 'Loads', 'MT', 'Nos', 'Sqm', 'Cum', 'Rmt', 'Ltr', 'Kg', 'Sets'])(
+    'translates inventory label: %s',
+    label => {
+      expect(translate('hi', label)).not.toBe(label)
+      expect(translate('te', label)).not.toBe(label)
+    }
+  )
+
+  test('preserves symbolic inventory units', () => {
+    expect(translate('hi', '×1000')).toBe('×1000')
+    expect(translate('te', '×1000')).toBe('×1000')
+  })
+
+  test.each(['Cash', 'Bank Transfer', 'Cheque', 'Stock In', 'Stock Out', 'Out of stock'])(
+    'translates payment or stock status: %s',
+    label => {
+      expect(translate('hi', label)).not.toBe(label)
+      expect(translate('te', label)).not.toBe(label)
+    }
+  )
 
   test('recognizes only supported locales', () => {
     expect(isSupportedLocale('en')).toBe(true)

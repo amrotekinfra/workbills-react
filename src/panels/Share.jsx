@@ -81,7 +81,7 @@ export default function SharePanel() {
     ).join('')
 
     const entryRows = [...src].sort((a,b)=>parseDate(b.date)-parseDate(a.date)).map(e =>
-      `<tr><td>${e.date}</td><td>${e.person||''}</td><td>${e.description||''}</td><td>${t(e.category)}</td><td style="text-align:right;font-weight:700">${sym}${(e.amount||0).toLocaleString('en-IN')}</td><td>${e.payMode||''}</td></tr>`
+      `<tr><td>${e.date}</td><td>${e.person||''}</td><td>${e.description||''}</td><td>${t(e.category)}</td><td style="text-align:right;font-weight:700">${sym}${(e.amount||0).toLocaleString('en-IN')}</td><td>${t(e.payMode||'')}</td></tr>`
     ).join('')
 
     const settleHTML = settlement ? `

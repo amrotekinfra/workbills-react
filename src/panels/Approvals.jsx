@@ -64,7 +64,7 @@ export default function Approvals() {
           <div className={s.meta}>
             <span className={s.tag}>{t(e.category)}</span>
             <span className={s.tag}>{e.date}</span>
-            {e.payMode && <span className={s.tag}>{e.payMode}</span>}
+            {e.payMode && <span className={s.tag}>{t(e.payMode)}</span>}
           </div>
           {e.rejection_reason && (
             <div className={s.rejectReason}>{t('Reason')}: {e.rejection_reason}</div>

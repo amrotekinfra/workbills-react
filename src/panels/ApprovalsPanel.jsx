@@ -106,7 +106,7 @@ function EntryCard({ e, sym, loading, onApprove, onReject, readOnly }) {
           <div className={s.meta}>
             <span className={s.catBadge} style={{background:info.c+'18',color:info.c}}>{info.e} {t(e.category)}</span>
             <span className={s.dateBadge}>{e.date}</span>
-            {e.payMode && e.payMode !== 'UPI' && <span className={s.payBadge}>{e.payMode}</span>}
+            {e.payMode && e.payMode !== 'UPI' && <span className={s.payBadge}>{t(e.payMode)}</span>}
           </div>
           {e.status === 'rejected' && e.rejection_reason && (
             <div className={s.rejectReason}>✕ {e.rejection_reason}</div>

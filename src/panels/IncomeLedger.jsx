@@ -327,7 +327,7 @@ export default function IncomeLedger() {
                       <div className={s.incBadgeRow}>
                         <span className={s['badge_' + sb.cls]}>{sb.label}</span>
                         {inc.pay_mode && inc.status !== 'pending' && (
-                          <span className={s.payMode}>{inc.pay_mode}</span>
+                          <span className={s.payMode}>{t(inc.pay_mode)}</span>
                         )}
                       </div>
                       <div className={s.incActions}>

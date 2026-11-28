@@ -730,7 +730,7 @@ export default function SummaryPanel() {
                       <span className={s.tlCat} style={{ background: color + '18', color }}>
                         {t(e.category)}
                       </span>
-                      {e.pay_mode && <span className={s.tlMode}>{e.pay_mode}</span>}
+                      {e.pay_mode && <span className={s.tlMode}>{t(e.pay_mode)}</span>}
                       {cfg.isMulti && e.partner && (
                         <span className={s.partnerBadge}
                           style={{ background: pBg(e.partner), color: pColor(e.partner) }}>

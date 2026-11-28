@@ -727,7 +727,7 @@ export default function EquipmentTracker() {
             <div className={s.sheetFooter}>
               <button className={s.cancelBtn} onClick={() => setPayHire(null)}>{t("Cancel")}</button>
               <button className={s.saveBtn} onClick={handlePay} disabled={isPaying}>
-                {isPaying ? t('Saving…') : '💸 Record Payment'}
+                {isPaying ? t('Saving…') : t('💸 Record Payment')}
               </button>
             </div>
           </div>

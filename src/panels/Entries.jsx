@@ -234,7 +234,7 @@ function EntryRow({ entry, cfg, co, sym, customCats, canEdit, canDelete, bulkMod
           {entry.description && <div className={s.desc}>{entry.description}</div>}
           <div className={s.meta}>
             <span className={s.catTag} style={{background:info.c+'18',color:info.c}}>{info.e} {t(entry.category)}</span>
-            {entry.payMode && entry.payMode!=='UPI' && <span className={s.payTag}>{entry.payMode}</span>}
+            {entry.payMode && entry.payMode!=='UPI' && <span className={s.payTag}>{t(entry.payMode)}</span>}
             {entry.status==='pending'  && <span className={s.pend}>⏳</span>}
             {entry.status==='rejected' && <span className={s.rej}>✕</span>}
             {entry.photoUrl && <span>📎</span>}
