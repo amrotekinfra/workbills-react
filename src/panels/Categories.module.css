@@ -11,8 +11,8 @@
 .empty { padding:14px 14px; font-size:13px; color:var(--txt3); }
 
 /* Form */
-.overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:40; display:flex; align-items:flex-end; justify-content:center; }
-.modal { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; background:white; border-radius:var(--r) var(--r) 0 0; padding:20px 18px 40px; z-index:50; max-height:85vh; overflow-y:auto; }
+.overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:200; display:flex; align-items:flex-end; justify-content:center; }
+.modal { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; background:white; border-radius:var(--r) var(--r) 0 0; padding:20px 18px max(24px, env(safe-area-inset-bottom, 0px)); z-index:201; max-height:calc(100dvh - env(safe-area-inset-top, 0px) - 12px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
 .modalHdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
 .modalHdr h3 { font-size:16px; font-weight:800; }
 .closeBtn { background:none; border:none; font-size:20px; cursor:pointer; color:var(--txt3); }

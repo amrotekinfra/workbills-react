@@ -70,14 +70,15 @@
 /* Modal */
 .overlay {
   position:fixed; inset:0; background:rgba(0,0,0,.45);
-  backdrop-filter:blur(2px); z-index:40;
+  backdrop-filter:blur(2px); z-index:200;
 }
 .modal {
   position:fixed; bottom:0; left:50%; transform:translateX(-50%);
   width:min(440px,100vw); background:var(--surface);
-  border-radius:var(--r) var(--r) 0 0; padding:20px 18px 32px;
-  z-index:50; box-shadow:var(--shadow-xl);
+  border-radius:var(--r) var(--r) 0 0; padding:20px 18px max(24px, env(safe-area-inset-bottom, 0px));
+  z-index:201; box-shadow:var(--shadow-xl);
   max-height:80dvh; overflow-y:auto;
+  overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
 }
 .modalHdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
 .modalHdr h3 { font-family:var(--ff-display); font-size:16px; font-weight:700; color:var(--txt); }
