@@ -144,6 +144,32 @@ export default function Team() {
     }
   }
 
+  const changeProjectAccess = async (member, projectId) => {
+    if (!isOwner) { toast('Only the owner can change project access'); return }
+    if (member.local) { toast('This local team member cannot be updated in Supabase'); return }
+    if (projectId && !projects.some(project => String(project.id) === String(projectId))) {
+      toast('Select a valid project')
+      return
+    }
+
+    const projectIds = projectId ? [String(projectId)] : []
+    const result = await withApiError(
+      () => supabase.from('users').update({ project_ids: projectIds }).eq('id', member.id),
+      '[Team] changeProjectAccess'
+    )
+
+    if (result.success) {
+      setMembers(prev => prev.map(item =>
+        item.id === member.id ? { ...item, project_ids: projectIds } : item
+      ))
+      toast(projectId
+        ? `✓ ${member.email} assigned to ${projects.find(project => String(project.id) === String(projectId))?.name}`
+        : `✓ ${member.email} now has unrestricted company data access`)
+    } else {
+      toast(result.error.causeMessage || result.error.message)
+    }
+  }
+
   const remove = async (id, email) => {
     if (!isOwner) { toast('Only the owner can remove members'); return }
     if (email === user?.email) { toast("You can't remove yourself"); return }
@@ -194,6 +220,10 @@ export default function Team() {
           {members.map(m => {
             const rm = ROLE_META[m.role] || ROLE_META.employee
             const isMe = m.email === user?.email
+            const assignedProjectIds = (m.project_ids || []).map(String)
+            const projectAccessValue = assignedProjectIds.length === 1
+              ? assignedProjectIds[0]
+              : assignedProjectIds.length > 1 ? '__multiple__' : ''
             return (
               <div key={m.id} className={s.memberRow}>
                 <div className={s.memberAv} style={{ background: rm.color + '22', color: rm.color }}>
@@ -213,6 +243,22 @@ export default function Team() {
                 </div>
                 {isOwner && !isMe && (
                   <div className={s.memberActions}>
+                    {!m.local && projects.length > 0 && (
+                      <select
+                        className={s.roleSelect}
+                        aria-label={`Project access for ${m.email}`}
+                        value={projectAccessValue}
+                        onChange={event => changeProjectAccess(m, event.target.value)}
+                      >
+                        <option value="">All company data (unrestricted)</option>
+                        {projectAccessValue === '__multiple__' && (
+                          <option value="__multiple__" disabled>Multiple projects assigned</option>
+                        )}
+                        {projects.map(project => (
+                          <option key={project.id} value={project.id}>{project.name}</option>
+                        ))}
+                      </select>
+                    )}
                     <select
                       className={s.roleSelect}
                       value={m.role}
