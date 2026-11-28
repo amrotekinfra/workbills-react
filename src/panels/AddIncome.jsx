@@ -1,9 +1,10 @@
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { useIncome } from '../hooks/useIncome'
 import { useToast } from '../components/Toast'
 import { todayISO, fmtDate } from '../lib/supabase'
 import s from './AddIncome.module.css'
+import { useProjectOptions } from '../hooks/useProjectOptions'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -23,10 +24,6 @@ const STATUSES = [
   { v: 'partial',  l: '🔶 Partial',   cls: 'statPart' },
 ]
 
-const loadProjects = cid => {
-  try { return JSON.parse(localStorage.getItem(`wb_projects_${cid}`) || '[]') } catch { return [] }
-}
-
 // ── Component ────────────────────────────────────────────────────────────────
 
 export default function AddIncome() {
@@ -34,9 +31,8 @@ export default function AddIncome() {
   const { activeCompany } = usePersistedStore()
   const { incomes, editingIncomeId, setEditingIncomeId, setPanel } = useStore()
   const { save, isSaving } = useIncome()
+  const { projects, error: projectsError } = useProjectOptions()
   const sym      = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
-  const cid      = activeCompany?.id || 'demo'
-  const projects = useMemo(() => loadProjects(cid), [cid])
 
   // If editing, prefill from store
   const editing = editingIncomeId
@@ -182,7 +178,7 @@ export default function AddIncome() {
       </div>
 
       {/* Project link */}
-      {projects.length > 0 && (
+      {(projects.length > 0 || projectsError) && (
         <div className={s.section}>
           <div className={s.sectionLbl}>Project / Site</div>
           <div className={s.inCard}>
@@ -197,6 +193,7 @@ export default function AddIncome() {
               ))}
             </select>
           </div>
+          {projectsError && <div style={{fontSize:11,color:'var(--red)',padding:'0 14px 10px'}}>Could not load projects: {projectsError.message}</div>}
         </div>
       )}
 

@@ -4,6 +4,7 @@ import { fmt, parseDate } from '../lib/supabase'
 import s from './PnL.module.css'
 import Money from '../components/Money'
 import { csvDownload } from '../lib/businessTools'
+import { useProjectOptions } from '../hooks/useProjectOptions'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -19,10 +20,6 @@ const PERIODS = [
   { v: 'q',     l: 'This Quarter'},
   { v: 'year',  l: 'This Year'   },
 ]
-
-const loadProjects = cid => {
-  try { return JSON.parse(localStorage.getItem(`wb_projects_${cid}`) || '[]') } catch { return [] }
-}
 
 const periodFilter = (dateStr, period) => {
   const d = parseDate(dateStr)
@@ -88,8 +85,7 @@ export default function PnL() {
   const { entries, incomes, setPanel } = useStore()
   const { activeCompany }             = usePersistedStore()
   const sym  = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
-  const cid  = activeCompany?.id || 'demo'
-  const projects = useMemo(() => loadProjects(cid), [cid])
+  const { projects } = useProjectOptions()
   const projMap  = useMemo(() =>
     Object.fromEntries(projects.map(p => [p.id, p])), [projects])
 

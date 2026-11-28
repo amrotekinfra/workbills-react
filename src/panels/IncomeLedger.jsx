@@ -6,6 +6,7 @@ import { fmt, parseDate } from '../lib/supabase'
 import s from './IncomeLedger.module.css'
 import Money from '../components/Money'
 import { csvDownload } from '../lib/businessTools'
+import { useProjectOptions } from '../hooks/useProjectOptions'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -25,10 +26,6 @@ const statusBadge = st => {
   return                       { label: 'Received', cls: 'received' }
 }
 
-const loadProjects = cid => {
-  try { return JSON.parse(localStorage.getItem(`wb_projects_${cid}`) || '[]') } catch { return [] }
-}
-
 // ── Component ────────────────────────────────────────────────────────────────
 
 export default function IncomeLedger() {
@@ -37,8 +34,7 @@ export default function IncomeLedger() {
   const { activeCompany } = usePersistedStore()
   const { remove, refetch, isFetching } = useIncome()
   const sym      = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
-  const cid      = activeCompany?.id || 'demo'
-  const projects = useMemo(() => loadProjects(cid), [cid])
+  const { projects, error: projectsError } = useProjectOptions()
   const projMap  = useMemo(() =>
     Object.fromEntries(projects.map(p => [p.id, p])), [projects])
 
@@ -236,6 +232,11 @@ export default function IncomeLedger() {
       )}
 
       {/* ── Type + status filters ─────────────────────────────────────────── */}
+      {projectsError && (
+        <div role="alert" style={{ color: 'var(--red)', fontSize: 12, marginBottom: 8 }}>
+          Could not load projects: {projectsError.message}
+        </div>
+      )}
       <div className={s.filterRow}>
         <div className={s.filterGroup}>
           <span className={s.filterLabel}>Type</span>

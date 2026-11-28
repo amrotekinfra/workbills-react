@@ -3,6 +3,7 @@ import { useStore, usePersistedStore } from '../store'
 import { useJournal } from '../hooks/useJournal'
 import { useToast } from '../components/Toast'
 import { parseDate } from '../lib/supabase'
+import { useProjectOptions } from '../hooks/useProjectOptions'
 import s from './Journal.module.css'
 
 /* ── Constants ───────────────────────────────────────────────────────────── */
@@ -68,7 +69,7 @@ const fmtDateLabel = dmy => {
 
 /* ── Blank form ──────────────────────────────────────────────────────────── */
 const blankForm = (date = todayDMY()) => ({
-  date, weather: 'sunny', progress: 'on_track',
+  date, project_id:'', weather: 'sunny', progress: 'on_track',
   workers_count: 0, workers_notes: '',
   activities: '', materials: '', equipment: '',
   observations: '', visitors: '', notes: '',
@@ -80,11 +81,13 @@ export default function Journal() {
   const { entries } = useStore()
   const { activeCompany } = usePersistedStore()
   const { journals, isLoading, save, isSaving, remove } = useJournal()
+  const { projects, error: projectsError } = useProjectOptions()
 
   const [view,    setView]    = useState('list')   // 'list' | 'write' | 'detail'
   const [search,  setSearch]  = useState('')
   const [form,    setForm]    = useState(blankForm)
-  const [selDate, setSelDate] = useState(null)
+  const [editingJournalId, setEditingJournalId] = useState(null)
+  const [selJournalId, setSelJournalId] = useState(null)
   const [openSec, setOpenSec] = useState({ activities: true })
 
   /* ── Derived state ── */
@@ -105,21 +108,25 @@ export default function Journal() {
   const entryDates = useMemo(() => new Set(journals.map(j => j.date)), [journals])
 
   /* Day's expense entries cross-reference */
+  const detailJournal = selJournalId ? journals.find(j => j.id === selJournalId) : null
+  const projectLabel = id => id ? projects.find(project => project.id === id)?.name || 'Project' : 'Company-wide'
   const dayExpenses = useMemo(() => {
-    if (!selDate) return []
-    return entries.filter(e => e.date === selDate)
-  }, [entries, selDate])
+    if (!detailJournal) return []
+    return entries.filter(e => e.date === detailJournal.date &&
+      (e.project_id || '') === (detailJournal.project_id || ''))
+  }, [entries, detailJournal])
 
-  const detailJournal = selDate ? journals.find(j => j.date === selDate) : null
   const weatherInfo   = w => WEATHER.find(x => x.v === w) || WEATHER[0]
   const progressInfo  = p => PROGRESS.find(x => x.v === p) || PROGRESS[1]
 
   /* ── Handlers ── */
-  const openNew = (date = todayDMY()) => {
-    const existing = journals.find(j => j.date === date)
+  const openNew = (date = todayDMY(), journalId = null) => {
+    const existing = journalId ? journals.find(j => j.id === journalId) : null
     if (existing) {
+      setEditingJournalId(existing.id)
       setForm({
         date:           existing.date,
+        project_id:     existing.project_id || '',
         weather:        existing.weather        || 'sunny',
         progress:       existing.progress       || 'on_track',
         workers_count:  existing.workers_count  || 0,
@@ -132,6 +139,7 @@ export default function Journal() {
         notes:          existing.notes          || '',
       })
     } else {
+      setEditingJournalId(null)
       setForm(blankForm(date))
     }
     setOpenSec({ activities: true })
@@ -139,7 +147,7 @@ export default function Journal() {
   }
 
   const openDetail = (j) => {
-    setSelDate(j.date)
+    setSelJournalId(j.id)
     setView('detail')
   }
 
@@ -148,9 +156,18 @@ export default function Journal() {
         !form.materials?.trim() && !form.observations?.trim()) {
       toast('Write at least one section before saving'); return
     }
+    if (!editingJournalId) {
+      const duplicate = journals.find(j => j.date === form.date &&
+        (j.project_id || '') === (form.project_id || ''))
+      if (duplicate) {
+        toast('A journal already exists for this project and date. Open it to edit.')
+        return
+      }
+    }
     try {
-      await save(form)
+      await save({ ...form, id: editingJournalId })
       toast('📓 Journal saved')
+      setEditingJournalId(null)
       setView('list')
     } catch (err) {
       toast('Save failed: ' + err.message)
@@ -189,6 +206,19 @@ export default function Journal() {
           <input className="inp" type="date"
             value={dmyToISO(form.date)}
             onChange={e => upd('date', isoToDMY(e.target.value))} />
+        </div>
+      </div>
+
+      <div className={s.writeSection}>
+        <div className={s.writeSectionHdr}>📁 Project / Site</div>
+        <div className={s.writeSectionBody}>
+          <select className="inp" value={form.project_id || ''} onChange={e => upd('project_id', e.target.value)}>
+            <option value="">Company-wide journal</option>
+            {projects.map(project => (
+              <option key={project.id} value={project.id}>{project.emoji || '📁'} {project.name}</option>
+            ))}
+          </select>
+          {projectsError && <div style={{fontSize:11,color:'var(--red)',marginTop:5}}>Could not load projects: {projectsError.message}</div>}
         </div>
       </div>
 
@@ -270,7 +300,7 @@ export default function Journal() {
         <button className="btn-amber" onClick={handleSave} disabled={isSaving}>
           {isSaving ? 'Saving…' : '📓 Save Journal Entry'}
         </button>
-        <button className="btn-ghost" style={{ marginTop: 8 }} onClick={() => setView('list')}>
+        <button className="btn-ghost" style={{ marginTop: 8 }} onClick={() => { setEditingJournalId(null); setView('list') }}>
           Cancel
         </button>
       </div>
@@ -294,8 +324,12 @@ export default function Journal() {
               <span className={s.weatherBadge}>{wi.e} {wi.l}</span>
               <span className={s[pi.cls + 'Badge'] || s.progBadge}>{pi.e} {pi.l}</span>
             </div>
+            <div className={s.detailSection}>
+              <div className={s.detailSectionHdr}>📁 Project / Site</div>
+              <div className={s.detailSectionBody}>{projectLabel(j.project_id)}</div>
+            </div>
           </div>
-          <button className={s.editBtn} onClick={() => openNew(j.date)}>✏️</button>
+          <button className={s.editBtn} onClick={() => openNew(j.date, j.id)}>✏️</button>
         </div>
 
         {/* Workers KPI */}
@@ -349,7 +383,7 @@ export default function Journal() {
         )}
 
         <div className={s.detailActions}>
-          <button className="btn-ghost" onClick={() => openNew(j.date)}>✏️ Edit Entry</button>
+          <button className="btn-ghost" onClick={() => openNew(j.date, j.id)}>✏️ Edit Entry</button>
           <button className={s.deleteBtn} onClick={() => handleDelete(j.id)}>🗑 Delete</button>
         </div>
       </div>
@@ -416,7 +450,8 @@ export default function Journal() {
           {filtered.map(j => {
             const wi = weatherInfo(j.weather)
             const pi = progressInfo(j.progress)
-            const dayExp = entries.filter(e => e.date === j.date)
+            const dayExp = entries.filter(e => e.date === j.date &&
+              (e.project_id || '') === (j.project_id || ''))
             const dayTotal = dayExp.reduce((t,e) => t+(e.amount||0), 0)
             const preview = j.activities || j.notes || j.observations || ''
             return (
@@ -449,6 +484,7 @@ export default function Journal() {
 
                   {/* Footer row */}
                   <div className={s.cardFooter}>
+                    <span className={s.cardChip}>📁 {projectLabel(j.project_id)}</span>
                     {j.workers_count > 0 && (
                       <span className={s.cardChip}>👷 {j.workers_count} workers</span>
                     )}

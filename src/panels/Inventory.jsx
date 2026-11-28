@@ -3,6 +3,7 @@ import { useStore, usePersistedStore } from '../store'
 import { fmt, parseDate, getCatInfo, SYS_CATS, todayISO } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
+import { useProjectOptions } from '../hooks/useProjectOptions'
 import s from './Inventory.module.css'
 
 // ── Default materials ───────────────────────────────────────────────────────
@@ -35,10 +36,6 @@ const loadData = id => {
 }
 const saveData = (id, data) => localStorage.setItem(KEY(id), JSON.stringify(data))
 
-const loadProjects = id => {
-  try { return JSON.parse(localStorage.getItem(`wb_projects_${id}`) || '[]') } catch { return [] }
-}
-
 const uid = () => crypto.randomUUID
   ? crypto.randomUUID()
   : `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -62,13 +59,13 @@ export default function Inventory() {
   const toast = useToast()
   const { entries } = useStore()
   const { activeCompany } = usePersistedStore()
+  const { projects, error: projectsError } = useProjectOptions()
   const cid  = activeCompany?.id || 'demo'
   const sym  = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
 
   // ── Persist state ─────────────────────────────────────────────────────────
   const [data,      setData]      = useState(() => loadData(cid))
-  const [projects,  setProjects]  = useState(() => loadProjects(cid))
-  useEffect(() => { setData(loadData(cid)); setProjects(loadProjects(cid)) }, [cid])
+  useEffect(() => { setData(loadData(cid)) }, [cid])
 
   const persist = updated => { saveData(cid, updated); setData(updated) }
 
@@ -542,6 +539,7 @@ export default function Inventory() {
         </div>
         <button className={s.addMatBtn} onClick={openAddMat}>＋ Material</button>
       </div>
+      {projectsError && <div role="alert" style={{marginBottom:10,color:'var(--red)',fontSize:12}}>Could not load projects: {projectsError.message}</div>}
 
       {/* Project filter */}
       {projects.length > 0 && (

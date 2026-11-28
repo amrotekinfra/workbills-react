@@ -4,6 +4,7 @@ import { useEntries } from '../hooks/useEntries'
 import { useToast } from '../components/Toast'
 import { SYS_CATS, pCode, pColor, pBg, fmt, todayISO } from '../lib/supabase'
 import { sanitizeName, sanitizeDescription, validateAmount } from '../lib/validators'
+import { useProjectOptions } from '../hooks/useProjectOptions'
 import s from './AddEntry.module.css'
 
 const PAY_MODES = ['UPI','Cash','Bank Transfer','Cheque']
@@ -14,6 +15,7 @@ export default function AddEntry() {
   const { user, role, entries, selPartner, selPayMode, editingId, customCats,
           setSelPartner, setSelPayMode, setEditingId, setPanel } = useStore()
   const { save, isSaving } = useEntries()
+  const { projects, error: projectsError } = useProjectOptions()
   const cfg    = partnerConfig(activeCompany)
   const isEmp  = role === 'employee'
   const sym    = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
@@ -24,6 +26,7 @@ export default function AddEntry() {
   const [desc,   setDesc]   = useState('')
   const [amt,    setAmt]    = useState('')
   const [cat,    setCat]    = useState('')
+  const [projectId, setProjectId] = useState('')
   const [notes,  setNotes]  = useState('')
   const [photo,  setPhoto]  = useState(null)
   const [preview,setPreview]= useState(null)
@@ -48,6 +51,7 @@ export default function AddEntry() {
       setDesc(e.description || '')
       setAmt(String(e.amount || ''))
       setCat(e.category || '')
+      setProjectId(e.project_id || '')
       setNotes(e.notes || '')
       setSelPayMode(e.payMode || 'UPI')
       if (e.partner) setSelPartner(e.partner)
@@ -81,6 +85,7 @@ export default function AddEntry() {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
     previewUrlRef.current = null
     setDate(todayISO()); setPerson(''); setDesc(''); setAmt(''); setCat(''); setNotes('')
+    setProjectId('')
     setPhoto(null); setPreview(null); setExistingPhotoUrl(null)
     setSelPayMode('UPI'); setEditingId(null)
   }
@@ -136,6 +141,7 @@ export default function AddEntry() {
         description: sanitizeDescription(desc.trim()),
         amount,
         category: cat,
+        projectId: projectId || null,
         notes: sanitizeDescription(notes.trim()),
         payMode: selPayMode,
         photoFile: photo,
@@ -237,6 +243,17 @@ export default function AddEntry() {
             <option value=''>Select category…</option>
             {allCats.map(c => <option key={c.n} value={c.n}>{c.e} {c.n}</option>)}
           </select>
+        </div>
+
+        <div>
+          <label className="lbl">Project / Site <span style={{fontWeight:400,color:'var(--txt4)'}}>optional</span></label>
+          <select className="inp" value={projectId} onChange={e => setProjectId(e.target.value)}>
+            <option value="">Company-wide / Unassigned</option>
+            {projects.map(project => (
+              <option key={project.id} value={project.id}>{project.emoji || '📁'} {project.name}</option>
+            ))}
+          </select>
+          {projectsError && <div style={{fontSize:11,color:'var(--red)',marginTop:4}}>Could not load projects: {projectsError.message}</div>}
         </div>
 
         {/* Notes */}

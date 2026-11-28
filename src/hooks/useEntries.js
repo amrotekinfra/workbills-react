@@ -47,19 +47,21 @@ export function useEntries() {
   // ── Save (insert or update) ────────────────────────────────
   const saveMut = useMutation({
     mutationFn: async ({ date, person, description, amount, category, notes, payMode,
-                         photoFile, existingPhotoUrl, partnerCode, editingId }) => {
+                         photoFile, existingPhotoUrl, partnerCode, projectId, editingId }) => {
 
       if (!navigator.onLine) {
         const queued = {
           id: `offline-${Date.now()}`,
           date, person, description, amount, category, notes, payMode,
           existingPhotoUrl, partnerCode, editingId,
+          projectId,
           queuedAt: new Date().toISOString(),
         }
         addToOfflineQueue(queued)
         addEntry({
           id: queued.id, date: fmtDate(date), person, description, amount, category,
           notes, payMode, photoUrl: existingPhotoUrl, partner: partnerCode,
+          project_id: projectId || null,
           status: role === 'employee' ? 'pending' : 'approved',
         })
         setSyncStatus('offline')
@@ -88,6 +90,7 @@ export function useEntries() {
         amount,
         category,
         photo_url: finalPhotoUrl || null,
+        project_id: projectId || null,
         created_by:       user?.id || null,
         status:           isEmp ? 'pending' : 'approved',
         approval_required: isEmp,
@@ -96,14 +99,13 @@ export function useEntries() {
       if (editingId) {
         const { error } = await supabase.from('expenses').update(dbRow).eq('id', editingId)
         if (error) throw error
-        patchEntry(editingId, { date: dbRow.date, person, description, amount, category, notes, payMode, photoUrl: dbRow.photo_url, partner: dbRow.partner, status: dbRow.status })
+        patchEntry(editingId, { date: dbRow.date, person, description, amount, category, notes, payMode, photoUrl: dbRow.photo_url, project_id:dbRow.project_id, partner: dbRow.partner, status: dbRow.status })
         addAuditEvent(companyId, { action:'Entry updated', details:`${person} · ${category} · ₹${amount}`, icon:'✏️', actor:user?.email })
         toast('✓ Entry updated')
         return 'updated'
       } else {
         const { data, error } = await supabase.from('expenses').insert([dbRow]).select()
         if (error) throw error
-        addEntry({ ...data[0], description, notes, payMode, photoUrl: dbRow.photo_url, status: dbRow.status })
         if (!data || !data[0]) throw new Error('No data returned from insert')
         addEntry(decodeEntry(data[0]))
         addAuditEvent(companyId, { action:isEmp ? 'Entry submitted' : 'Entry created', details:`${person} · ${category} · ₹${amount}`, icon:isEmp?'📤':'➕', actor:user?.email })
@@ -163,6 +165,7 @@ export function useEntries() {
         amount: row.amount,
         category: row.category,
         photo_url: row.existingPhotoUrl || null,
+        project_id: row.projectId || null,
         created_by: user?.id || null,
         status: role === 'employee' ? 'pending' : 'approved',
         approval_required: role === 'employee',

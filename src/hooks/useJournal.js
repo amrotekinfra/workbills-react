@@ -31,6 +31,7 @@ export function useJournal() {
       const row = {
         company_id:     cid,
         date:           entry.date,
+        project_id:     entry.project_id || '',
         weather:        entry.weather        || 'sunny',
         progress:       entry.progress       || 'on_track',
         workers_count:  entry.workers_count  || 0,
@@ -44,10 +45,10 @@ export function useJournal() {
         created_by:     user?.id             || null,
         updated_at:     new Date().toISOString(),
       }
-      const { data, error } = await supabase
-        .from('site_journal')
-        .upsert([row], { onConflict: 'company_id,date' })
-        .select()
+      const request = entry.id
+        ? supabase.from('site_journal').update(row).eq('id', entry.id)
+        : supabase.from('site_journal').upsert([row], { onConflict: 'company_id,date,project_id' })
+      const { data, error } = await request.select()
       if (error) throw error
       return data[0]
     },

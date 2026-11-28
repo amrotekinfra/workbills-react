@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useStore, usePersistedStore } from '../store'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
@@ -13,8 +14,9 @@ const EMOJIS = ['📁','🏗️','🏠','🏢','🏭','🌿','⚡','🚧','🔑'
 
 export default function Projects() {
   const toast = useToast()
-  const { entries, setPanel, setFilterMonth } = useStore()
+  const { entries, incomes } = useStore()
   const { activeCompany } = usePersistedStore()
+  const queryClient = useQueryClient()
   const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
 
   const [projects, setProjects] = useState([])
@@ -85,6 +87,7 @@ export default function Projects() {
           : [result.data[0], ...projects]
       )
       toast(editing ? '✓ Project updated' : '✓ Project created')
+      queryClient.invalidateQueries({ queryKey:['project-options', activeCompany.id] })
     } else {
       // localStorage fallback on error
       const local = JSON.parse(localStorage.getItem(`wb_projects_${activeCompany.id}`) || '[]')
@@ -114,6 +117,7 @@ export default function Projects() {
 
     if (result.success) {
       setProjects(projects.filter(x => x.id !== p.id))
+      queryClient.invalidateQueries({ queryKey:['project-options', activeCompany.id] })
       toast('Deleted')
     } else {
       toast(result.error.message)
@@ -127,7 +131,19 @@ export default function Projects() {
 
   // Compute spend per project from entries
   const spendMap = entries.reduce((acc, e) => {
-    if (e.project_id) acc[e.project_id] = (acc[e.project_id]||0) + (e.amount||0)
+    if (e.project_id && (!e.status || e.status === 'approved')) {
+      acc[e.project_id] = (acc[e.project_id]||0) + (e.amount||0)
+    }
+    return acc
+  }, {})
+  const incomeMap = incomes.reduce((acc, income) => {
+    if (income.project_id) {
+      acc[income.project_id] ||= { billed:0, received:0, pending:0, partial:0 }
+      acc[income.project_id].billed += income.amount || 0
+      if (income.status === 'received') acc[income.project_id].received += income.amount || 0
+      if (income.status === 'pending') acc[income.project_id].pending += income.amount || 0
+      if (income.status === 'partial') acc[income.project_id].partial += income.amount || 0
+    }
     return acc
   }, {})
 
@@ -149,6 +165,8 @@ export default function Projects() {
         <div className={s.grid}>
           {projects.map(p => {
             const spent  = spendMap[p.id] || 0
+            const income = incomeMap[p.id] || { billed:0, received:0, pending:0, partial:0 }
+            const net = income.received - spent
             const budget = p.budget || 0
             const pct    = budget > 0 ? Math.min(spent / budget * 100, 100) : 0
             const over   = budget > 0 && spent > budget
@@ -168,9 +186,35 @@ export default function Projects() {
 
                 <div className={s.cardSpend}>
                   <div className={s.spendRow}>
-                    <span className={s.spendLabel}>Spent</span>
+                    <span className={s.spendLabel}>Approved costs</span>
                     <span className={s.spendAmt + (over ? ' '+s.over : '')}>{fmt(spent, sym)}</span>
                   </div>
+                  {income.billed > 0 && (
+                    <div className={s.spendRow}>
+                      <span className={s.spendLabel}>Income billed</span>
+                      <span className={s.spendAmt}>{fmt(income.billed, sym)}</span>
+                    </div>
+                  )}
+                  <div className={s.spendRow}>
+                    <span className={s.spendLabel}>Income received</span>
+                    <span className={s.spendAmt}>{fmt(income.received, sym)}</span>
+                  </div>
+                  <div className={s.spendRow}>
+                    <span className={s.spendLabel}>Received less costs</span>
+                    <span className={s.spendAmt + (net < 0 ? ' '+s.over : '')}>{fmt(net, sym)}</span>
+                  </div>
+                  {income.pending > 0 && (
+                    <div className={s.spendRow}>
+                      <span className={s.spendLabel}>Pending bills</span>
+                      <span className={s.spendAmt}>{fmt(income.pending, sym)}</span>
+                    </div>
+                  )}
+                  {income.partial > 0 && (
+                    <div className={s.spendRow}>
+                      <span className={s.spendLabel}>Partial bills (full value)</span>
+                      <span className={s.spendAmt}>{fmt(income.partial, sym)}</span>
+                    </div>
+                  )}
                   {budget > 0 && (
                     <>
                       <div className={s.spendRow}>
