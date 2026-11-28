@@ -77,7 +77,7 @@ export function useEntries() {
         finalPhotoUrl = supabase.storage.from('receipts').getPublicUrl(fn).data.publicUrl
       }
 
-      const finalDesc = encodeDesc(description, { notes, payMode, photoUrl: finalPhotoUrl })
+      const finalDesc = encodeDesc(description, { notes, payMode })
       const isEmp = role === 'employee'
       const dbRow = {
         company_id: companyId,
@@ -87,6 +87,7 @@ export function useEntries() {
         description: finalDesc,
         amount,
         category,
+        photo_url: finalPhotoUrl || null,
         created_by:       user?.id || null,
         status:           isEmp ? 'pending' : 'approved',
         approval_required: isEmp,
@@ -95,14 +96,14 @@ export function useEntries() {
       if (editingId) {
         const { error } = await supabase.from('expenses').update(dbRow).eq('id', editingId)
         if (error) throw error
-        patchEntry(editingId, { date: dbRow.date, person, description, amount, category, notes, payMode, photoUrl: finalPhotoUrl, partner: dbRow.partner, status: dbRow.status })
+        patchEntry(editingId, { date: dbRow.date, person, description, amount, category, notes, payMode, photoUrl: dbRow.photo_url, partner: dbRow.partner, status: dbRow.status })
         addAuditEvent(companyId, { action:'Entry updated', details:`${person} · ${category} · ₹${amount}`, icon:'✏️', actor:user?.email })
         toast('✓ Entry updated')
         return 'updated'
       } else {
         const { data, error } = await supabase.from('expenses').insert([dbRow]).select()
         if (error) throw error
-        addEntry({ ...data[0], description, notes, payMode, photoUrl: finalPhotoUrl, status: dbRow.status })
+        addEntry({ ...data[0], description, notes, payMode, photoUrl: dbRow.photo_url, status: dbRow.status })
         if (!data || !data[0]) throw new Error('No data returned from insert')
         addEntry(decodeEntry(data[0]))
         addAuditEvent(companyId, { action:isEmp ? 'Entry submitted' : 'Entry created', details:`${person} · ${category} · ₹${amount}`, icon:isEmp?'📤':'➕', actor:user?.email })
@@ -161,6 +162,7 @@ export function useEntries() {
         description: encodeDesc(row.description, { notes: row.notes, payMode: row.payMode }),
         amount: row.amount,
         category: row.category,
+        photo_url: row.existingPhotoUrl || null,
         created_by: user?.id || null,
         status: role === 'employee' ? 'pending' : 'approved',
         approval_required: role === 'employee',

@@ -82,8 +82,8 @@ export const getCatInfo = (name, customCats = []) => {
 
 /** Decode pipe-encoded metadata from description */
 export const decodeEntry = row => {
-  let desc = row.description || '', notes = null, payMode = 'UPI', photoUrl = null
-  if (desc.includes(' | 📎 ')) { const p = desc.split(' | 📎 '); photoUrl = p[1]; desc = p[0] }
+  let desc = row.description || '', notes = null, payMode = 'UPI', photoUrl = row.photo_url || null
+  if (desc.includes(' | 📎 ')) { const p = desc.split(' | 📎 '); photoUrl = photoUrl || p[1]; desc = p[0] }
   if (desc.includes(' | 💳 ')) { const p = desc.split(' | 💳 '); payMode  = p[1]; desc = p[0] }
   if (desc.includes(' | 📝 ')) { const p = desc.split(' | 📝 '); notes    = p[1]; desc = p[0] }
 

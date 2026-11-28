@@ -56,8 +56,8 @@
 .chipSel    { background: var(--brand-lt); border-color: var(--brand); color: var(--brand); }
 
 /* Photo */
-.photoBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.photoBtn  { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 13px; background: var(--surface); border: 2px dashed var(--border); border-radius: var(--rs); font-size: 13px; font-weight: 700; color: var(--txt3); cursor: pointer; font-family: var(--ff); transition: all var(--trans-base); box-shadow: var(--shadow-xs); }
+.photoBtns { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.photoBtn  { display: flex; align-items: center; justify-content: center; gap: 5px; min-width:0; padding: 12px 6px; background: var(--surface); border: 2px dashed var(--border); border-radius: var(--rs); font-size: 12px; font-weight: 700; color: var(--txt3); cursor: pointer; font-family: var(--ff); transition: all var(--trans-base); box-shadow: var(--shadow-xs); text-align:center; }
 .photoBtn:hover { border-color: var(--brand); background: var(--brand-xlt); color: var(--brand); border-style: solid; }
 .photoWrap     { display: flex; flex-direction: column; gap: 10px; }
 .photoImg      { width: 100%; max-height: 200px; object-fit: cover; border-radius: var(--rs); border: 1.5px solid var(--border-2); box-shadow: var(--shadow); }

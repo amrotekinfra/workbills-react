@@ -30,6 +30,11 @@ export default function AddEntry() {
   const [existingPhotoUrl, setExistingPhotoUrl] = useState(null)
   const [showSug, setShowSug] = useState(false)
   const camRef = useRef(), galRef = useRef()
+  const previewUrlRef = useRef(null)
+
+  useEffect(() => () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+  }, [])
 
   // Populate when editing OR launched from a template
   useEffect(() => {
@@ -73,6 +78,8 @@ export default function AddEntry() {
   }, [editingId])
 
   const resetForm = () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+    previewUrlRef.current = null
     setDate(todayISO()); setPerson(''); setDesc(''); setAmt(''); setCat(''); setNotes('')
     setPhoto(null); setPreview(null); setExistingPhotoUrl(null)
     setSelPayMode('UPI'); setEditingId(null)
@@ -80,7 +87,39 @@ export default function AddEntry() {
 
   const handlePhoto = f => {
     if (!f) return
-    setPhoto(f); setPreview(URL.createObjectURL(f))
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+    const url = URL.createObjectURL(f)
+    previewUrlRef.current = url
+    setPhoto(f); setPreview(url)
+  }
+
+  const clearPhoto = () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+    previewUrlRef.current = null
+    setPhoto(null); setPreview(null); setExistingPhotoUrl(null)
+  }
+
+  const pastePhoto = async () => {
+    if (!navigator.clipboard?.read) {
+      toast('Image paste is not available here. Please choose the screenshot from Gallery.')
+      return
+    }
+
+    try {
+      const items = await navigator.clipboard.read()
+      for (const item of items) {
+        const type = item.types.find(t => ['image/png','image/jpeg','image/webp'].includes(t))
+        if (!type) continue
+        const blob = await item.getType(type)
+        const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1]
+        handlePhoto(new File([blob], `pasted-screenshot-${Date.now()}.${ext}`, { type }))
+        toast('✓ Screenshot attached — save the entry to upload it')
+        return
+      }
+      toast('No image found in clipboard. Copy the screenshot from WhatsApp first.')
+    } catch (error) {
+      toast(`Could not read clipboard: ${error.message || 'permission denied'}. Use Gallery instead.`)
+    }
   }
 
   const submit = async () => {
@@ -210,7 +249,7 @@ export default function AddEntry() {
           {preview ? (
             <div className={s.photoWrap}>
               <img src={preview} alt='receipt' className={s.photoImg} />
-              <button className={s.clearPhoto} onClick={() => { setPhoto(null); setPreview(null); setExistingPhotoUrl(null) }}>✕ Remove</button>
+              <button className={s.clearPhoto} onClick={clearPhoto}>✕ Remove</button>
             </div>
           ) : (
             <div className={s.photoBtns}>
@@ -220,6 +259,7 @@ export default function AddEntry() {
               <label className={s.photoBtn}>🖼️ Gallery
                 <input ref={galRef} type='file' accept='image/*' style={{display:'none'}} onChange={e => handlePhoto(e.target.files[0])} />
               </label>
+              <button type="button" className={s.photoBtn} onClick={pastePhoto}>📋 Paste Screenshot</button>
             </div>
           )}
         </div>
