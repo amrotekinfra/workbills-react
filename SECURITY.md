@@ -36,6 +36,22 @@ VITE_SUPABASE_ANON_KEY=your-anon-key
 VITE_SUPER_ADMIN=your-admin-email@example.com
 ```
 
+### Cloudflare Worker AI proxy
+The AI endpoint verifies each Supabase access token and allows at most 20 requests per user per minute through the `AI_RATE_LIMITER` binding in `wrangler.jsonc`.
+
+Configure these Worker variables in Cloudflare:
+```
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_ANON_KEY=your-public-supabase-anon-key
+```
+
+Set the provider key as a Worker secret (never as a `VITE_*` variable):
+```
+npx wrangler secret put ANTHROPIC_API_KEY
+```
+
+The Supabase anon key is public by design; the Anthropic key must remain secret. AI requests send the supplied company financial context to Anthropic.
+
 ## Still To Do (Phase 2)
 
 1. **Add Helmet.js** — HTTP security headers (when adding backend)

@@ -3,43 +3,104 @@ export default {
     const url = new URL(request.url)
 
     if (url.pathname === '/api/ai' && request.method === 'POST') {
+      const authHeader = request.headers.get('Authorization') || ''
+      const tokenMatch = authHeader.match(/^Bearer\s+([^\s]+)$/i)
+      if (!tokenMatch) return json({ error: 'Sign in to use AI features.' }, 401)
+
+      const supabaseUrl = env.SUPABASE_URL || env.VITE_SUPABASE_URL
+      const supabaseAnonKey = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY
+      if (!supabaseUrl || !supabaseAnonKey) {
+        return json({ error: 'AI authentication is not configured.' }, 503)
+      }
+
+      let authResponse
+      try {
+        authResponse = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/auth/v1/user`, {
+          headers: {
+            apikey: supabaseAnonKey,
+            Authorization: `Bearer ${tokenMatch[1]}`,
+          },
+        })
+      } catch {
+        return json({ error: 'Could not verify your session. Try again shortly.' }, 503)
+      }
+      if (!authResponse.ok) return json({ error: 'Your session is invalid or expired. Sign in again.' }, 401)
+
+      const user = await authResponse.json().catch(() => null)
+      if (!user?.id) return json({ error: 'Your session could not be verified.' }, 401)
+
+      if (!env.AI_RATE_LIMITER) {
+        return json({ error: 'AI request limits are not configured.' }, 503)
+      }
+      let rateLimit
+      try {
+        rateLimit = await env.AI_RATE_LIMITER.limit({ key: user.id })
+      } catch {
+        return json({ error: 'AI request limits are temporarily unavailable.' }, 503)
+      }
+      if (!rateLimit.success) {
+        return json(
+          { error: 'AI request limit reached. Please wait a minute and try again.' },
+          429,
+          { 'Retry-After': '60' },
+        )
+      }
+
       if (!env.ANTHROPIC_API_KEY) {
         return json({ error: 'AI provider is not configured. Add ANTHROPIC_API_KEY in Cloudflare.' }, 503)
       }
 
+      const contentType = request.headers.get('Content-Type') || ''
+      if (!contentType.toLowerCase().includes('application/json')) {
+        return json({ error: 'Content-Type must be application/json.' }, 415)
+      }
+
       let payload
+      const bodyResult = await readBodyLimited(request, 80_000)
+      if (bodyResult.tooLarge) return json({ error: 'AI request is too large.' }, 413)
+      if (bodyResult.error) return json({ error: 'Invalid AI request.' }, 400)
       try {
-        payload = await request.json()
+        payload = JSON.parse(bodyResult.text)
       } catch {
         return json({ error: 'Invalid AI request.' }, 400)
       }
 
-      if (!Array.isArray(payload.messages) || payload.messages.length === 0) {
+      if (!payload || !Array.isArray(payload.messages) || payload.messages.length === 0) {
         return json({ error: 'A message is required.' }, 400)
       }
 
       const messages = payload.messages
         .slice(-12)
-        .filter(message => ['user', 'assistant'].includes(message.role) && typeof message.content === 'string')
-        .map(message => ({ role: message.role, content: message.content.slice(0, 12000) }))
+        .filter(message => message && ['user', 'assistant'].includes(message.role) && typeof message.content === 'string')
+        .map(message => ({ role: message.role, content: message.content.slice(0, 6000) }))
 
       if (!messages.length) return json({ error: 'A valid message is required.' }, 400)
 
-      const upstream = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': env.ANTHROPIC_API_KEY,
-          'anthropic-version': '2023-06-01',
-        },
-        body: JSON.stringify({
-          model: env.AI_MODEL || 'claude-sonnet-4-20250514',
-          max_tokens: Math.min(Math.max(Number(payload.maxTokens) || 1000, 64), 2000),
-          temperature: Math.min(Math.max(Number(payload.temperature) || 0.2, 0), 1),
-          system: typeof payload.system === 'string' ? payload.system.slice(0, 60000) : '',
-          messages,
-        }),
-      })
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 30_000)
+      let upstream
+      try {
+        upstream = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          signal: controller.signal,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': env.ANTHROPIC_API_KEY,
+            'anthropic-version': '2023-06-01',
+          },
+          body: JSON.stringify({
+            model: env.AI_MODEL || 'claude-sonnet-4-20250514',
+            max_tokens: Math.min(Math.max(Number(payload.maxTokens) || 1000, 64), 1200),
+            temperature: Math.min(Math.max(Number(payload.temperature) || 0.2, 0), 1),
+            system: typeof payload.system === 'string' ? payload.system.slice(0, 30000) : '',
+            messages,
+          }),
+        })
+      } catch {
+        return json({ error: 'The AI service could not be reached. Please try again.' }, 502)
+      } finally {
+        clearTimeout(timeout)
+      }
 
       const data = await upstream.json().catch(() => ({}))
       if (!upstream.ok) {
@@ -67,12 +128,40 @@ export default {
   }
 }
 
-function json(body, status = 200) {
+async function readBodyLimited(request, maxBytes) {
+  const declaredLength = Number(request.headers.get('Content-Length'))
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) return { tooLarge: true }
+  if (!request.body) return { error: true }
+
+  const reader = request.body.getReader()
+  const decoder = new TextDecoder()
+  let text = ''
+  let bytes = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      bytes += value.byteLength
+      if (bytes > maxBytes) {
+        await reader.cancel()
+        return { tooLarge: true }
+      }
+      text += decoder.decode(value, { stream: true })
+    }
+    text += decoder.decode()
+    return { text }
+  } catch {
+    return { error: true }
+  }
+}
+
+function json(body, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
+      ...extraHeaders,
     },
   })
 }

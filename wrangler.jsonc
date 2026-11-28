@@ -14,5 +14,15 @@
   ],
   "vars": {
     "AI_MODEL": "claude-sonnet-4-20250514"
-  }
+  },
+  "ratelimits": [
+    {
+      "name": "AI_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    }
+  ]
 }
