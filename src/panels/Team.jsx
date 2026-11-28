@@ -5,18 +5,20 @@ import { useToast } from '../components/Toast'
 import { withApiError } from '../lib/apiError'
 import { sanitizeName, validateEmail } from '../lib/validators'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
+import { useProjectOptions } from '../hooks/useProjectOptions'
 import s from './Team.module.css'
 
 const ROLE_META = {
-  owner:   { label: 'Owner',   desc: 'Full access — add, edit, delete, approve', color: 'var(--brand)' },
-  partner: { label: 'Partner', desc: 'Full add/edit, can approve pending entries', color: '#7c3aed' },
-  employee:{ label: 'Employee',desc: 'Add only — entries need approval, no financial view', color: '#ea580c' },
+  owner:   { label: 'Owner',   desc: 'Owner access within assigned projects', color: 'var(--brand)' },
+  partner: { label: 'Partner', desc: 'Add/edit and approve within assigned projects', color: '#7c3aed' },
+  employee:{ label: 'Employee',desc: 'Add entries to assigned projects; approval required', color: '#ea580c' },
 }
 
 export default function Team() {
   const toast = useToast()
   const { user, role } = useStore()
-  const { activeCompany } = usePersistedStore()
+  const { activeCompany, activeProjectId } = usePersistedStore()
+  const { projects, isLoading: projectsLoading } = useProjectOptions()
   const inviteUrl = `${window.location.origin}/login`
 
   const [members,   setMembers]   = useState([])
@@ -24,6 +26,7 @@ export default function Team() {
   const [showInvite, setShowInvite] = useState(false)
   const [email,     setEmail]     = useState('')
   const [invRole,   setInvRole]   = useState('employee')
+  const [invProjectId, setInvProjectId] = useState('')
   const [invName,   setInvName]   = useState('')
   const [saving,    setSaving]    = useState(false)
   const loadRequest = useRef(0)
@@ -32,6 +35,14 @@ export default function Team() {
   useDialogAccessibility(showInvite, inviteDialogRef, () => setShowInvite(false))
 
   const isOwner = role === 'owner'
+
+  useEffect(() => {
+    if (!invProjectId && projects.length) {
+      setInvProjectId(projects.some(project => project.id === activeProjectId)
+        ? activeProjectId
+        : projects[0].id)
+    }
+  }, [activeProjectId, invProjectId, projects])
 
   useEffect(() => { load() }, [activeCompany?.id])
 
@@ -78,6 +89,10 @@ export default function Team() {
   const invite = async () => {
     const validEmail = validateEmail(email)
     if (!validEmail) { toast('Enter a valid email'); return }
+    if (!projects.some(project => project.id === invProjectId)) {
+      toast('Select a project before inviting a team member')
+      return
+    }
 
     setSaving(true)
     try {
@@ -86,6 +101,7 @@ export default function Team() {
           company_id: activeCompany.id,
           email: validEmail,
           role: invRole,
+          project_ids: [invProjectId],
         }]),
         '[Team] invite'
       )
@@ -95,13 +111,17 @@ export default function Team() {
         return
       }
 
-      toast(`✓ ${validEmail} invited as ${invRole}`)
+      toast(`✓ ${validEmail} invited as ${invRole} for ${projects.find(project => project.id === invProjectId)?.name}`)
       loadRequest.current += 1
-      setMembers(prev => [...prev, { id: Date.now(), email: validEmail, role: invRole, name: sanitizeName(invName.trim()) }])
+      setMembers(prev => [...prev, {
+        id: Date.now(), email: validEmail, role: invRole,
+        name: sanitizeName(invName.trim()), project_ids: [invProjectId],
+      }])
       setLoading(false)
       setEmail('')
       setInvName('')
       setInvRole('employee')
+      setInvProjectId('')
       setShowInvite(false)
     } finally {
       setSaving(false)
@@ -147,7 +167,9 @@ export default function Team() {
       <div className={s.toolbar}>
         <h2 className={s.title}>Team</h2>
         {isOwner && (
-          <button className="btn-prim" onClick={() => setShowInvite(true)}>+ Invite</button>
+          <button className="btn-prim" onClick={() => setShowInvite(true)} disabled={!projects.length || projectsLoading}>
+            + Invite
+          </button>
         )}
       </div>
 
@@ -180,6 +202,11 @@ export default function Team() {
                 <div className={s.memberInfo}>
                   <div className={s.memberEmail}>{m.email} {isMe && <span className={s.youTag}>you</span>}</div>
                   {m.name && <div className={s.memberName}>{m.name}</div>}
+                  {(m.project_ids || []).length > 0 && (
+                    <div className={s.memberName}>
+                      Project: {(m.project_ids || []).map(id => projects.find(project => String(project.id) === String(id))?.name || 'Assigned project').join(', ')}
+                    </div>
+                  )}
                   <span className={s.roleBadge} style={{ background: rm.color + '18', color: rm.color }}>
                     {rm.label}
                   </span>
@@ -202,6 +229,9 @@ export default function Team() {
             )
           })}
         </div>
+      )}
+      {!projectsLoading && projects.length === 0 && isOwner && (
+        <div className="empty-state"><p>Create a project before inviting project-scoped team members.</p></div>
       )}
 
       {/* Share link */}
@@ -262,11 +292,28 @@ export default function Team() {
                   ))}
                 </div>
               </div>
+              <div className={s.field}>
+                <label className={s.lbl}>Project access</label>
+                <select
+                  className="inp"
+                  value={invProjectId}
+                  onChange={event => setInvProjectId(event.target.value)}
+                  disabled={projectsLoading || !projects.length}
+                >
+                  <option value="">Select a project…</option>
+                  {projects.map(project => (
+                    <option key={project.id} value={project.id}>{project.emoji || '📁'} {project.name}</option>
+                  ))}
+                </select>
+                <div style={{fontSize:11,color:'var(--txt3)',marginTop:5}}>
+                  This member will only be able to access the selected project.
+                </div>
+              </div>
             </div>
             <div className={s.modalFooter}>
               <button className={s.inviteSubmit} onClick={invite} disabled={saving}>{saving ? 'Inviting…' : 'Send Invite'}</button>
               <p style={{ fontSize:11, color:'var(--txt4)', marginTop:10, textAlign:'center' }}>
-                They'll see this company when they sign in with this email via Google.
+                They'll only have access to the selected project after signing in with this email via Google.
               </p>
             </div>
           </div>

@@ -29,9 +29,14 @@ export const usePersistedStore = create(
   persist(
     set => ({
       activeCompany: null,
+      activeProjectId: null,
       offlineQueue:  [],
-      setActiveCompany:    co  => set({ activeCompany: co }),
-      clearActiveCompany:  ()  => set({ activeCompany: null }),
+      setActiveCompany:    co  => set(s => ({
+        activeCompany: co,
+        activeProjectId: s.activeCompany?.id === co?.id ? s.activeProjectId : null,
+      })),
+      setActiveProjectId: id => set({ activeProjectId: id || null }),
+      clearActiveCompany:  ()  => set({ activeCompany: null, activeProjectId: null }),
       addToOfflineQueue:   row => set(s => ({ offlineQueue: [...s.offlineQueue, row] })),
       removeFromOfflineQueue: id => set(s => ({ offlineQueue: s.offlineQueue.filter(row => row.id !== id) })),
       clearOfflineQueue:   ()  => set({ offlineQueue: [] }),
@@ -46,10 +51,12 @@ export const useStore = create((set, get) => ({
   // Auth
   user:     null,
   role:     'owner',
+  projectIds: [],
   isDemo:    false,
   authReady: false,   // true once initAuth() has finished — guards never redirect before this
   setUser:   u => set({ user: u }),
   setRole:  r => set({ role: r }),
+  setProjectIds: ids => set({ projectIds: Array.isArray(ids) ? ids.map(String) : [] }),
   setIsDemo:  v => set({ isDemo: v }),
   setAuthReady: v => set({ authReady: v }),
 

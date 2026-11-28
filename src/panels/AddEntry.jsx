@@ -11,7 +11,7 @@ const PAY_MODES = ['UPI','Cash','Bank Transfer','Cheque']
 
 export default function AddEntry() {
   const toast  = useToast()
-  const { activeCompany } = usePersistedStore()
+  const { activeCompany, activeProjectId } = usePersistedStore()
   const { user, role, entries, selPartner, selPayMode, editingId, customCats,
           setSelPartner, setSelPayMode, setEditingId, setPanel } = useStore()
   const { save, isSaving } = useEntries()
@@ -26,7 +26,7 @@ export default function AddEntry() {
   const [desc,   setDesc]   = useState('')
   const [amt,    setAmt]    = useState('')
   const [cat,    setCat]    = useState('')
-  const [projectId, setProjectId] = useState('')
+  const [projectId, setProjectId] = useState(activeProjectId || '')
   const [notes,  setNotes]  = useState('')
   const [photo,  setPhoto]  = useState(null)
   const [preview,setPreview]= useState(null)
@@ -81,11 +81,15 @@ export default function AddEntry() {
     resetForm()
   }, [editingId])
 
+  useEffect(() => {
+    if (!editingId) setProjectId(activeProjectId || '')
+  }, [activeProjectId, editingId])
+
   const resetForm = () => {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
     previewUrlRef.current = null
     setDate(todayISO()); setPerson(''); setDesc(''); setAmt(''); setCat(''); setNotes('')
-    setProjectId('')
+    setProjectId(activeProjectId || '')
     setPhoto(null); setPreview(null); setExistingPhotoUrl(null)
     setSelPayMode('UPI'); setEditingId(null)
   }

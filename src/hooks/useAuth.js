@@ -6,7 +6,7 @@ import { checkRateLimit, recordFailedAttempt, resetRateLimit, getCountdownString
 
 export function useAuth() {
   const navigate = useNavigate()
-  const { setUser, setRole, setIsDemo, setEntries, setCustomCats, setAuthReady } = useStore()
+  const { setUser, setRole, setProjectIds, setIsDemo, setEntries, setCustomCats, setAuthReady } = useStore()
   const { setActiveCompany, clearActiveCompany } = usePersistedStore()
 
   // ── Find company for this user ─────────────────────────────
@@ -15,7 +15,7 @@ export function useAuth() {
       // 1. Look up users table — company_id is a UUID FK
       const { data: rows, error: ue } = await supabase
         .from('users')
-        .select('company_id, role')
+        .select('company_id, role, project_ids')
         .eq('email', user.email.toLowerCase())
 
       if (ue) console.error('[findCompany] DB error (safe)')
@@ -23,6 +23,7 @@ export function useAuth() {
       if (rows?.length) {
         const { company_id, role } = rows[0]
         setRole(role || 'owner')
+        setProjectIds(rows[0].project_ids || [])
 
         // Fetch company by UUID
         const { data: co, error: ce } = await supabase
@@ -42,6 +43,7 @@ export function useAuth() {
         c.ownerEmail?.toLowerCase() === user.email.toLowerCase()
       )
       if (match) {
+        setProjectIds([])
         const cid = match.id
         if (cid) {
           const { data: co } = await supabase
@@ -52,12 +54,13 @@ export function useAuth() {
         return match
       }
 
+      setProjectIds([])
       return null
     } catch (e) {
       console.error('[findCompany] Unexpected error (safe)')
       return null
     }
-  }, [setRole])
+  }, [setRole, setProjectIds])
 
   const normalizeCompany = (co) => {
     let partners = []
@@ -75,6 +78,7 @@ export function useAuth() {
 
     setUser(user)
     setIsDemo(false)
+    setProjectIds([])
 
     const superAdminEmail = import.meta.env.VITE_SUPER_ADMIN || ''
     if (superAdminEmail && user.email.trim().toLowerCase() === superAdminEmail.toLowerCase()) {
@@ -87,7 +91,7 @@ export function useAuth() {
 
     setActiveCompany(co)
     navigate('/app', { replace: true })
-  }, [setUser, setIsDemo, findCompany, setActiveCompany, navigate])
+  }, [setUser, setProjectIds, setIsDemo, findCompany, setActiveCompany, navigate])
 
   // ── Init on mount ──────────────────────────────────────────
   const initAuth = useCallback(async () => {
@@ -136,12 +140,12 @@ export function useAuth() {
   // ── Logout ─────────────────────────────────────────────────
   const logout = useCallback(() => {
     supabase.auth.signOut({ scope: 'local' }).catch(() => {})
-    setUser(null); setRole('owner')
+    setUser(null); setRole('owner'); setProjectIds([])
     setIsDemo(false)
     setEntries([]); setCustomCats([])
     clearActiveCompany()
     navigate('/', { replace: true })
-  }, [setUser, setRole, setIsDemo, setEntries, setCustomCats, clearActiveCompany, navigate])
+  }, [setUser, setRole, setProjectIds, setIsDemo, setEntries, setCustomCats, clearActiveCompany, navigate])
 
   // ── Demo mode ──────────────────────────────────────────────
   const loadDemo = useCallback(() => {
@@ -187,12 +191,13 @@ export function useAuth() {
       { id:'d26', date:d(3),  person:'Suresh Mestri',     description:'Overtime — pending approval',category:'Labour',              amount:4500,  partner:'R', payMode:'Cash',   status:'pending'  },
     ]
     setIsDemo(true)
+    setProjectIds([])
     setUser({ id:'demo', email:'demo@workbills.app', user_metadata:{ full_name:'Demo User', avatar_url:'' } })
     setRole('owner')
     setActiveCompany(demoCompany)
     setEntries(demoEntries)
     navigate('/app', { replace: true })
-  }, [setIsDemo, setUser, setRole, setActiveCompany, setEntries, navigate])
+  }, [setIsDemo, setProjectIds, setUser, setRole, setActiveCompany, setEntries, navigate])
 
   // ── Auth state listener ─────────────────────────────────────
   // Only handle SIGNED_IN (OAuth callback) — NOT TOKEN_REFRESHED or INITIAL_SESSION

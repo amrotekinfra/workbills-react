@@ -18,7 +18,7 @@ export const decodeIncome = row => ({
 export function useIncome() {
   const qc = useQueryClient()
   const {
-    user, role,
+    user, role, projectIds,
     setIncomes, addIncome, patchIncome, dropIncome,
     setSyncStatus,
   } = useStore()
@@ -27,17 +27,19 @@ export function useIncome() {
 
   // ── Load ────────────────────────────────────────────────────────────────────
   const query = useQuery({
-    queryKey:  ['income', companyId],
+    queryKey:  ['income', companyId, projectIds],
     enabled:   !!companyId && !!user,
     staleTime: 30_000,
     queryFn:   async () => {
       setSyncStatus('sync')
-      const { data, error } = await supabase
+      let incomeQuery = supabase
         .from('income')
         .select('*')
         .eq('company_id', companyId)
         .order('created_at', { ascending: false })
         .limit(500)
+      if (projectIds.length) incomeQuery = incomeQuery.in('project_id', projectIds)
+      const { data, error } = await incomeQuery
 
       if (error) throw error
       const rows = (data || []).map(decodeIncome)
@@ -55,6 +57,10 @@ export function useIncome() {
       income_type, project_id, status, pay_mode,
       notes, bill_no, editingId,
     }) => {
+      if (projectIds.length && !projectIds.includes(String(project_id || ''))) {
+        throw new Error('You can only add income to your assigned project.')
+      }
+
       const dbRow = {
         company_id:  companyId,
         date:        fmtDate(date),
@@ -99,6 +105,10 @@ export function useIncome() {
   // ── Delete ──────────────────────────────────────────────────────────────────
   const deleteMut = useMutation({
     mutationFn: async id => {
+      const income = useStore.getState().incomes.find(row => row.id === id)
+      if (projectIds.length && !projectIds.includes(String(income?.project_id || ''))) {
+        throw new Error('You can only delete income from your assigned project.')
+      }
       const { error } = await supabase
         .from('income')
         .delete()
@@ -112,15 +122,19 @@ export function useIncome() {
 
   // ── Realtime subscription ───────────────────────────────────────────────────
   const startRealtime = () => {
+    const hasProjectAccess = row => !projectIds.length || projectIds.includes(String(row?.project_id || ''))
     return supabase
       .channel('income-' + companyId)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'income', filter: `company_id=eq.${companyId}` },
         payload => {
-          if (payload.eventType === 'INSERT') addIncome(decodeIncome(payload.new))
+          if (payload.eventType === 'INSERT' && hasProjectAccess(payload.new)) addIncome(decodeIncome(payload.new))
           if (payload.eventType === 'DELETE') dropIncome(payload.old.id)
-          if (payload.eventType === 'UPDATE') patchIncome(payload.new.id, decodeIncome(payload.new))
+          if (payload.eventType === 'UPDATE') {
+            if (hasProjectAccess(payload.new)) patchIncome(payload.new.id, decodeIncome(payload.new))
+            else dropIncome(payload.new.id)
+          }
         }
       )
       .subscribe()

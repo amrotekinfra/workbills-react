@@ -34,6 +34,7 @@ import EquipmentTracker from '../panels/EquipmentTracker'
 import AuditLog from '../panels/AuditLog'
 import ComplianceDocuments from '../panels/ComplianceDocuments'
 import StubPanel  from '../panels/StubPanel'
+import { useProjectOptions } from '../hooks/useProjectOptions'
 import s from './AppShell.module.css'
 
 const NAV_ITEMS = [
@@ -75,9 +76,10 @@ export default function AppShell() {
   const nav   = useNavigate()
   const toast = useToast()
   const { logout } = useAuth()
-  const { user, role, isDemo, panel, setPanel, entries } = useStore()
+  const { user, role, isDemo, projectIds, panel, setPanel, entries } = useStore()
   const [authLoading, setAuthLoading] = useState(true)
-  const { activeCompany, offlineQueue } = usePersistedStore()
+  const { activeCompany, activeProjectId, setActiveProjectId, offlineQueue } = usePersistedStore()
+  const { projects, isLoading: projectsLoading } = useProjectOptions()
   const { refetch, startRealtime, syncOfflineQueue } = useEntries()
   const { refetch: refetchVendors, startRealtime: startVendorRT } = useVendors()
   const [showWelcome, setShowWelcome] = useState(false)
@@ -89,6 +91,16 @@ export default function AppShell() {
   const mainRef = useRef(null)
 
   useDialogAccessibility(showCod, codDialogRef, () => setShowCod(false))
+
+  useEffect(() => {
+    if (projectsLoading) return
+    const activeProjectExists = projects.some(project => String(project.id) === String(activeProjectId))
+    if (projectIds.length) {
+      if (!activeProjectExists) setActiveProjectId(projects[0]?.id || null)
+    } else if (activeProjectId && !activeProjectExists) {
+      setActiveProjectId(null)
+    }
+  }, [activeProjectId, projectIds, projects, projectsLoading, setActiveProjectId])
 
   // Check session once on mount — prevents premature redirect while initAuth() is async
   useEffect(() => {
@@ -216,6 +228,20 @@ export default function AppShell() {
           </div>
         </div>
         <div className={s.hdrActions}>
+          {projects.length > 0 && (
+            <select
+              className={s.projectSelect}
+              aria-label="Default project for new entries"
+              value={activeProjectId || ''}
+              onChange={event => setActiveProjectId(event.target.value)}
+              disabled={projectsLoading}
+            >
+              {!projectIds.length && <option value="">All projects</option>}
+              {projects.map(project => (
+                <option key={project.id} value={project.id}>{project.emoji || '📁'} {project.name}</option>
+              ))}
+            </select>
+          )}
           {isDemo && (
             <button className={s.demoBtn} onClick={() => setShowWelcome(true)}>
               <span className={s.liveDot}/>Demo

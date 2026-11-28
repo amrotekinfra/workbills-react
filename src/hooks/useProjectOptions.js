@@ -8,12 +8,13 @@ const localProjects = companyId => {
 }
 
 export function useProjectOptions() {
-  const { user, isDemo } = useStore()
+  const { user, isDemo, projectIds } = useStore()
   const { activeCompany } = usePersistedStore()
   const companyId = activeCompany?.id
+  const projectScope = projectIds.map(String)
 
   const query = useQuery({
-    queryKey: ['project-options', companyId],
+    queryKey: ['project-options', companyId, projectScope],
     enabled: Boolean(companyId && user && !isDemo),
     staleTime: 60_000,
     queryFn: async () => {
@@ -28,8 +29,12 @@ export function useProjectOptions() {
   })
 
   const demoProjects = useMemo(() => isDemo ? localProjects(companyId) : [], [companyId, isDemo])
+  const availableProjects = isDemo ? demoProjects : query.data || []
+  const visibleProjects = projectScope.length
+    ? availableProjects.filter(project => projectScope.includes(String(project.id)))
+    : availableProjects
   return {
-    projects: isDemo ? demoProjects : query.data || [],
+    projects: visibleProjects,
     error: isDemo ? null : query.error,
     isLoading: !isDemo && query.isLoading,
   }

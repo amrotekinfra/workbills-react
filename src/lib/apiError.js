@@ -100,6 +100,7 @@ export const withApiError = async (fn, context = 'API call') => {
         error: {
           code: result.error.code,
           message: getUserMessage(result.error),
+          causeMessage: result.error.message,
           details: result.error.details
         }
       }
@@ -124,7 +125,8 @@ export const withApiError = async (fn, context = 'API call') => {
       success: false,
       error: {
         code: 'UNKNOWN',
-        message: getUserMessage(err)
+        message: getUserMessage(err),
+        causeMessage: err?.message
       }
     }
   }

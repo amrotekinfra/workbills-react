@@ -18,6 +18,7 @@ describe('withApiError', () => {
     expect(result.success).toBe(false)
     expect(result.error.code).toBe('23505')
     expect(result.error.message).toContain('already exists')
+    expect(result.error.causeMessage).toBe('Unique constraint violated')
   })
 
   test('maps error codes to user-friendly messages', async () => {

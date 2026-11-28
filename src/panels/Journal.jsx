@@ -68,8 +68,8 @@ const fmtDateLabel = dmy => {
 }
 
 /* ── Blank form ──────────────────────────────────────────────────────────── */
-const blankForm = (date = todayDMY()) => ({
-  date, project_id:'', weather: 'sunny', progress: 'on_track',
+const blankForm = (date = todayDMY(), projectId = '') => ({
+  date, project_id: projectId || '', weather: 'sunny', progress: 'on_track',
   workers_count: 0, workers_notes: '',
   activities: '', materials: '', equipment: '',
   observations: '', visitors: '', notes: '',
@@ -79,16 +79,22 @@ const blankForm = (date = todayDMY()) => ({
 export default function Journal() {
   const toast = useToast()
   const { entries } = useStore()
-  const { activeCompany } = usePersistedStore()
+  const { activeCompany, activeProjectId } = usePersistedStore()
   const { journals, isLoading, save, isSaving, remove } = useJournal()
   const { projects, error: projectsError } = useProjectOptions()
 
   const [view,    setView]    = useState('list')   // 'list' | 'write' | 'detail'
   const [search,  setSearch]  = useState('')
-  const [form,    setForm]    = useState(blankForm)
+  const [form,    setForm]    = useState(() => blankForm(todayDMY(), activeProjectId))
   const [editingJournalId, setEditingJournalId] = useState(null)
   const [selJournalId, setSelJournalId] = useState(null)
   const [openSec, setOpenSec] = useState({ activities: true })
+
+  useEffect(() => {
+    if (view === 'write' && !editingJournalId) {
+      setForm(current => ({ ...current, project_id: activeProjectId || '' }))
+    }
+  }, [activeProjectId, editingJournalId, view])
 
   /* ── Derived state ── */
   const filtered = useMemo(() => {
@@ -140,7 +146,7 @@ export default function Journal() {
       })
     } else {
       setEditingJournalId(null)
-      setForm(blankForm(date))
+      setForm(blankForm(date, activeProjectId))
     }
     setOpenSec({ activities: true })
     setView('write')

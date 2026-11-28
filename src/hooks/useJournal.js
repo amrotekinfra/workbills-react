@@ -3,22 +3,24 @@ import { supabase, fmtDate } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 
 export function useJournal() {
-  const { user, setSyncStatus } = useStore()
+  const { user, projectIds, setSyncStatus } = useStore()
   const { activeCompany } = usePersistedStore()
   const cid = activeCompany?.id
 
   const query = useQuery({
-    queryKey: ['site_journal', cid],
+    queryKey: ['site_journal', cid, projectIds],
     enabled: !!cid && !!user,
     staleTime: 30_000,
     queryFn: async () => {
       setSyncStatus('sync')
-      const { data, error } = await supabase
+      let journalQuery = supabase
         .from('site_journal')
         .select('*')
         .eq('company_id', cid)
         .order('date', { ascending: false })
         .limit(365)
+      if (projectIds.length) journalQuery = journalQuery.in('project_id', projectIds)
+      const { data, error } = await journalQuery
       if (error) throw error
       setSyncStatus('live')
       return data || []
@@ -28,6 +30,9 @@ export function useJournal() {
 
   const saveMut = useMutation({
     mutationFn: async (entry) => {
+      if (projectIds.length && !projectIds.includes(String(entry.project_id || ''))) {
+        throw new Error('You can only add journal entries to your assigned project.')
+      }
       const row = {
         company_id:     cid,
         date:           entry.date,
@@ -57,6 +62,10 @@ export function useJournal() {
 
   const deleteMut = useMutation({
     mutationFn: async (id) => {
+      const journal = query.data?.find(row => row.id === id)
+      if (projectIds.length && !projectIds.includes(String(journal?.project_id || ''))) {
+        throw new Error('You can only delete journal entries from your assigned project.')
+      }
       const { error } = await supabase
         .from('site_journal')
         .delete()

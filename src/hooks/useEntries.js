@@ -11,23 +11,28 @@ const toast = msg => toastFn?.(msg)
 
 export function useEntries() {
   const qc = useQueryClient()
-  const { user, role, setEntries, setCustomCats, addEntry, patchEntry, dropEntry, setSyncStatus } = useStore()
+  const { user, role, projectIds, setEntries, setCustomCats, addEntry, patchEntry, dropEntry, setSyncStatus } = useStore()
   const { activeCompany, offlineQueue, addToOfflineQueue, removeFromOfflineQueue } = usePersistedStore()
   const companyId = activeCompany?.id
 
   // ── Load entries + categories ──────────────────────────────
   const query = useQuery({
-    queryKey: ['entries', companyId],
+    queryKey: ['entries', companyId, projectIds],
     enabled:  !!companyId && !!user,
     staleTime: 30_000,
     queryFn: async () => {
       setSyncStatus('sync')
 
+      let expenseQuery = supabase.from('expenses').select('*')
+        .eq('company_id', companyId)
+        .order('created_at', { ascending: false })
+        .limit(500)
+      if (role === 'employee') expenseQuery = expenseQuery.eq('created_by', user.id)
+      if (projectIds.length) expenseQuery = expenseQuery.in('project_id', projectIds)
+
       const [catsRes, expRes] = await Promise.all([
         supabase.from('categories').select('*').eq('company_id', companyId).order('created_at'),
-        role === 'employee'
-          ? supabase.from('expenses').select('*').eq('company_id', companyId).eq('created_by', user.id).order('created_at', { ascending: false }).limit(500)
-          : supabase.from('expenses').select('*').eq('company_id', companyId).order('created_at', { ascending: false }).limit(500)
+        expenseQuery,
       ])
 
       if (catsRes.error) throw catsRes.error
@@ -48,6 +53,10 @@ export function useEntries() {
   const saveMut = useMutation({
     mutationFn: async ({ date, person, description, amount, category, notes, payMode,
                          photoFile, existingPhotoUrl, partnerCode, projectId, editingId }) => {
+
+      if (projectIds.length && !projectIds.includes(String(projectId || ''))) {
+        throw new Error('You can only add entries to your assigned project.')
+      }
 
       if (!navigator.onLine) {
         const queued = {
@@ -119,6 +128,10 @@ export function useEntries() {
   // ── Delete ─────────────────────────────────────────────────
   const deleteMut = useMutation({
     mutationFn: async id => {
+      const entry = useStore.getState().entries.find(row => row.id === id)
+      if (projectIds.length && !projectIds.includes(String(entry?.project_id || ''))) {
+        throw new Error('You can only delete entries from your assigned project.')
+      }
       const { error } = await supabase.from('expenses').delete().eq('id', id)
       if (error) throw error
       dropEntry(id)
@@ -131,7 +144,13 @@ export function useEntries() {
   // ── Bulk delete ────────────────────────────────────────────
   const bulkDeleteMut = useMutation({
     mutationFn: async ids => {
-      await Promise.all(ids.map(id => supabase.from('expenses').delete().eq('id', id)))
+      const entries = useStore.getState().entries
+      if (projectIds.length && ids.some(id => !projectIds.includes(String(entries.find(row => row.id === id)?.project_id || '')))) {
+        throw new Error('You can only delete entries from your assigned project.')
+      }
+      const results = await Promise.all(ids.map(id => supabase.from('expenses').delete().eq('id', id)))
+      const failed = results.find(result => result.error)
+      if (failed?.error) throw failed.error
       ids.forEach(id => dropEntry(id))
       addAuditEvent(companyId, { action:'Bulk entries deleted', details:`${ids.length} entries`, icon:'🗑️', actor:user?.email })
       toast(`🗑 ${ids.length} entries deleted`)
@@ -140,13 +159,17 @@ export function useEntries() {
 
   // ── Realtime subscription ──────────────────────────────────
   const startRealtime = () => {
+    const hasProjectAccess = row => !projectIds.length || projectIds.includes(String(row?.project_id || ''))
     const ch = supabase
       .channel('exp-' + companyId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: `company_id=eq.${companyId}` },
         payload => {
-          if (payload.eventType === 'INSERT')  addEntry(decodeEntry(payload.new))
+          if (payload.eventType === 'INSERT' && hasProjectAccess(payload.new)) addEntry(decodeEntry(payload.new))
           if (payload.eventType === 'DELETE')  dropEntry(payload.old.id)
-          if (payload.eventType === 'UPDATE')  patchEntry(payload.new.id, decodeEntry(payload.new))
+          if (payload.eventType === 'UPDATE') {
+            if (hasProjectAccess(payload.new)) patchEntry(payload.new.id, decodeEntry(payload.new))
+            else dropEntry(payload.new.id)
+          }
         })
       .subscribe()
     return ch
@@ -156,6 +179,10 @@ export function useEntries() {
     if (!navigator.onLine || offlineQueue.length === 0) return 0
     let synced = 0
     for (const row of [...offlineQueue]) {
+      if (projectIds.length && !projectIds.includes(String(row.projectId || ''))) {
+        toast('An offline entry is outside your assigned project and was not synced.')
+        continue
+      }
       const dbRow = {
         company_id: companyId,
         date: fmtDate(row.date),

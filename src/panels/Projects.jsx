@@ -1,12 +1,20 @@
 import { useState, useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useStore, usePersistedStore } from '../store'
+import { useStore, usePersistedStore, ROLE } from '../store'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
-import { fmt } from '../lib/supabase'
+import { fmt, pCode } from '../lib/supabase'
+import { partnerConfig } from '../store'
 import { withApiError } from '../lib/apiError'
 import { sanitizeName } from '../lib/validators'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
+import { getProjects, saveProject, deleteProject } from '../lib/localData'
+import {
+  calculateProjectPartnerFinance,
+  equalPartnerShares,
+  isValidPartnerShares,
+  resolvePartnerShares,
+} from '../lib/projectFinance'
 import s from './Projects.module.css'
 
 const COLORS = ['#3a6652','#ea580c','#7c3aed','#0891b2','#e8920a','#dc2626','#16a34a','#9333ea']
@@ -14,9 +22,13 @@ const EMOJIS = ['📁','🏗️','🏠','🏢','🏭','🌿','⚡','🚧','🔑'
 
 export default function Projects() {
   const toast = useToast()
-  const { entries, incomes } = useStore()
+  const { entries, incomes, isDemo, role, projectIds } = useStore()
   const { activeCompany } = usePersistedStore()
   const queryClient = useQueryClient()
+  const partnerNames = partnerConfig(activeCompany).partners
+  const partnerCodes = partnerNames.map((_, index) => pCode(index))
+  const canManageProjects = ROLE.canEdit(role)
+  const canCreateProjects = canManageProjects && projectIds.length === 0
   const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
 
   const [projects, setProjects] = useState([])
@@ -29,7 +41,9 @@ export default function Projects() {
   const [budget, setBudget] = useState('')
   const [color,  setColor]  = useState(COLORS[0])
   const [emoji,  setEmoji]  = useState('📁')
+  const [partnerShares, setPartnerShares] = useState(() => equalPartnerShares(partnerCodes))
   const [saving, setSaving] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const projectDialogRef = useRef(null)
 
   useDialogAccessibility(showForm, projectDialogRef, () => setShowForm(false))
@@ -37,28 +51,61 @@ export default function Projects() {
   useEffect(() => { load() }, [activeCompany?.id])
 
   const load = async () => {
-    if (!activeCompany?.id) return
-    setLoading(true)
-    // Gracefully handle if table doesn't exist yet
-    const { data, error } = await supabase
-      .from('projects').select('*').eq('company_id', activeCompany.id).order('created_at', { ascending: false })
-      .catch(() => ({ data: null, error: { message: 'table missing' } }))
-    if (error) {
-      // Fall back to localStorage
-      const local = JSON.parse(localStorage.getItem(`wb_projects_${activeCompany.id}`) || '[]')
-      setProjects(local)
-    } else {
-      setProjects(data || [])
+    if (!activeCompany?.id) {
+      setProjects([])
+      setLoading(false)
+      return
     }
-    setLoading(false)
+    setLoading(true)
+    setLoadError('')
+    if (isDemo) {
+      setProjects(getProjects(activeCompany.id))
+      setLoading(false)
+      return
+    }
+    try {
+      const { data, error } = await supabase
+        .from('projects').select('*').eq('company_id', activeCompany.id).order('created_at', { ascending: false })
+      if (error) throw error
+      setProjects(data || [])
+    } catch (error) {
+      setProjects([])
+      setLoadError(error.code === '42P01' || error.code === 'PGRST205'
+        ? 'Project storage is not set up. Run supabase/project_access.sql in the Supabase SQL Editor.'
+        : error.message || 'Could not load projects.')
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const resetForm = () => { setName(''); setSite(''); setBudget(''); setColor(COLORS[0]); setEmoji('📁'); setEditing(null) }
-  const openNew  = () => { resetForm(); setShowForm(true) }
-  const openEdit = (p) => { setName(p.name); setSite(p.site||''); setBudget(p.budget||''); setColor(p.color||COLORS[0]); setEmoji(p.emoji||'📁'); setEditing(p); setShowForm(true) }
+  const resetForm = () => {
+    setName('')
+    setSite('')
+    setBudget('')
+    setColor(COLORS[0])
+    setEmoji('📁')
+    setPartnerShares(equalPartnerShares(partnerCodes))
+    setEditing(null)
+  }
+  const openNew = () => { resetForm(); setShowForm(true) }
+  const openEdit = p => {
+    setName(p.name)
+    setSite(p.site || '')
+    setBudget(p.budget || '')
+    setColor(p.color || COLORS[0])
+    setEmoji(p.emoji || '📁')
+    setPartnerShares(resolvePartnerShares(p.partner_shares, partnerCodes))
+    setEditing(p)
+    setShowForm(true)
+  }
 
   const save = async () => {
     if (!name.trim()) { toast('Enter a project name'); return }
+    if (!activeCompany?.id) { toast('Select a company before creating a project'); return }
+    if (partnerCodes.length > 1 && !isValidPartnerShares(partnerShares, partnerCodes)) {
+      toast('Project partner shares must be between 0 and 100 and total exactly 100%.')
+      return
+    }
     setSaving(true)
 
     const row = {
@@ -67,48 +114,59 @@ export default function Projects() {
       site: sanitizeName(site.trim()),
       budget: +budget || null,
       color,
-      emoji
+      emoji,
+      partner_shares: partnerCodes.length > 1
+        ? Object.fromEntries(partnerCodes.map(code => [code, Number(partnerShares[code])]))
+        : {},
     }
 
-    const result = editing
-      ? await withApiError(
-          () => supabase.from('projects').update(row).eq('id', editing.id).select(),
-          '[Projects] update'
-        )
-      : await withApiError(
-          () => supabase.from('projects').insert([row]).select(),
-          '[Projects] insert'
-        )
-
-    if (result.success) {
-      setProjects(
-        editing
-          ? projects.map(p => p.id === editing.id ? result.data[0] : p)
-          : [result.data[0], ...projects]
-      )
-      toast(editing ? '✓ Project updated' : '✓ Project created')
-      queryClient.invalidateQueries({ queryKey:['project-options', activeCompany.id] })
-    } else {
-      // localStorage fallback on error
-      const local = JSON.parse(localStorage.getItem(`wb_projects_${activeCompany.id}`) || '[]')
-      let saved
-      if (editing) {
-        saved = local.map(p => p.id === editing.id ? { ...p, ...row } : p)
+    try {
+      if (isDemo) {
+        const saved = saveProject(activeCompany.id, { ...row, id: editing?.id || null })
+        setProjects(saved)
+        toast(editing ? '✓ Project updated' : '✓ Project created')
       } else {
-        saved = [{ ...row, id: Date.now().toString() }, ...local]
+        const result = await withApiError(
+          () => editing
+            ? supabase.from('projects').update(row).eq('id', editing.id).select()
+            : supabase.from('projects').insert([row]).select(),
+          editing ? '[Projects] update' : '[Projects] insert'
+        )
+        if (!result.success) {
+          const error = result.error
+          toast(error.code === '42P01' || error.code === 'PGRST205'
+            ? 'Project storage is not set up. Run supabase/project_access.sql in the Supabase SQL Editor.'
+            : error.causeMessage || error.message)
+          return
+        }
+        if (!result.data?.[0]) {
+          toast('Project was not returned after saving. Check project table permissions and try again.')
+          return
+        }
+        setProjects(current => editing
+          ? current.map(project => project.id === editing.id ? result.data[0] : project)
+          : [result.data[0], ...current])
+        toast(editing ? '✓ Project updated' : '✓ Project created')
       }
-      localStorage.setItem(`wb_projects_${activeCompany.id}`, JSON.stringify(saved))
-      setProjects(saved)
-      toast(result.error.message)
+      queryClient.invalidateQueries({ queryKey: ['project-options', activeCompany.id] })
+      setShowForm(false)
+      resetForm()
+    } catch (error) {
+      toast(error.message || 'Could not save project.')
+    } finally {
+      setSaving(false)
     }
-
-    setShowForm(false)
-    resetForm()
-    setSaving(false)
   }
 
   const del = async (p) => {
     if (!confirm(`Delete "${p.name}"?`)) return
+
+    if (isDemo) {
+      setProjects(deleteProject(activeCompany.id, p.id))
+      queryClient.invalidateQueries({ queryKey: ['project-options', activeCompany.id] })
+      toast('Deleted')
+      return
+    }
 
     const result = await withApiError(
       () => supabase.from('projects').delete().eq('id', p.id),
@@ -116,17 +174,12 @@ export default function Projects() {
     )
 
     if (result.success) {
-      setProjects(projects.filter(x => x.id !== p.id))
+      setProjects(current => current.filter(x => x.id !== p.id))
       queryClient.invalidateQueries({ queryKey:['project-options', activeCompany.id] })
       toast('Deleted')
     } else {
-      toast(result.error.message)
+      toast(result.error.causeMessage || result.error.message)
     }
-
-    // Also remove from localStorage
-    const local = JSON.parse(localStorage.getItem(`wb_projects_${activeCompany.id}`) || '[]')
-    const next = local.filter(x => x.id !== p.id)
-    localStorage.setItem(`wb_projects_${activeCompany.id}`, JSON.stringify(next))
   }
 
   // Compute spend per project from entries
@@ -151,11 +204,13 @@ export default function Projects() {
     <div className={s.panel}>
       <div className={s.toolbar}>
         <h2 className={s.title}>Projects & Sites</h2>
-        <button className="btn-prim" onClick={openNew}>+ New Project</button>
+        {canCreateProjects && <button className="btn-prim" onClick={openNew}>+ New Project</button>}
       </div>
 
       {loading ? (
         <div className="empty-state"><div className="icon">⏳</div><p>Loading…</p></div>
+      ) : loadError ? (
+        <div className="empty-state"><div className="icon">⚠️</div><p>{loadError}</p></div>
       ) : projects.length === 0 ? (
         <div className="empty-state">
           <div className="icon">📁</div>
@@ -167,6 +222,15 @@ export default function Projects() {
             const spent  = spendMap[p.id] || 0
             const income = incomeMap[p.id] || { billed:0, received:0, pending:0, partial:0 }
             const net = income.received - spent
+            const partnerFinance = partnerCodes.length > 1
+              ? calculateProjectPartnerFinance({
+                  projectId: p.id,
+                  entries,
+                  incomes,
+                  partnerCodes,
+                  partnerShares: p.partner_shares,
+                })
+              : null
             const budget = p.budget || 0
             const pct    = budget > 0 ? Math.min(spent / budget * 100, 100) : 0
             const over   = budget > 0 && spent > budget
@@ -178,10 +242,12 @@ export default function Projects() {
                     <div className={s.cardName}>{p.name}</div>
                     {p.site && <div className={s.cardSite}>📍 {p.site}</div>}
                   </div>
-                  <div className={s.cardActions}>
-                    <button className={s.iconBtn} onClick={() => openEdit(p)}>✏️</button>
-                    <button className={s.iconBtn} onClick={() => del(p)}>🗑</button>
-                  </div>
+                  {canManageProjects && (
+                    <div className={s.cardActions}>
+                      <button className={s.iconBtn} onClick={() => openEdit(p)} aria-label={`Edit ${p.name}`}>✏️</button>
+                      <button className={s.iconBtn} onClick={() => del(p)} aria-label={`Delete ${p.name}`}>🗑</button>
+                    </div>
+                  )}
                 </div>
 
                 <div className={s.cardSpend}>
@@ -229,6 +295,53 @@ export default function Projects() {
                   )}
                 </div>
 
+                {partnerFinance && (
+                  <div className={s.partnerFinance}>
+                    <div className={s.partnerFinanceTitle}>Partner split & settlement</div>
+                    <div className={s.partnerFinanceHint}>
+                      Cost settlement uses approved spend; P&amp;L shares use recorded income less non-rejected expenses, excluding advances.
+                    </div>
+                    {partnerFinance.partners.map(partner => {
+                      const partnerName = partnerNames[partnerCodes.indexOf(partner.code)] || partner.code
+                      const costVariance = partner.costBalance
+                      return (
+                        <div key={partner.code} className={s.partnerFinanceRow}>
+                          <div className={s.partnerFinanceName}>
+                            <strong>{partnerName}</strong>
+                            <span>{partner.share.toFixed(2)}% share</span>
+                          </div>
+                          <div className={s.partnerFinanceValues}>
+                            <span>Paid {fmt(partner.paid, sym)} · Cost share {fmt(partner.allocatedCost, sym)}</span>
+                            <span className={partner.profitShare < 0 ? s.over : s.profitShare}>
+                              P&amp;L share {partner.profitShare < 0 ? '−' : ''}{fmt(Math.abs(partner.profitShare), sym)}
+                            </span>
+                            {Math.abs(costVariance) >= 0.01 && (
+                              <span className={costVariance > 0 ? s.profitShare : s.over}>
+                                {costVariance > 0 ? 'Overpaid' : 'Underpaid'} {fmt(Math.abs(costVariance), sym)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                    {partnerFinance.costTotal > 0 && partnerFinance.settlement?.even && (
+                      <div className={s.settlementMessage}>✓ Project costs are settled between partners.</div>
+                    )}
+                    {partnerFinance.costTotal > 0 && partnerFinance.settlement && !partnerFinance.settlement.even && (
+                      <div className={s.settlementMessage}>
+                        {partnerNames[partnerCodes.indexOf(partnerFinance.settlement.from)]} owes{' '}
+                        {partnerNames[partnerCodes.indexOf(partnerFinance.settlement.to)]}{' '}
+                        {fmt(partnerFinance.settlement.amount, sym)} for project costs.
+                      </div>
+                    )}
+                    {partnerFinance.unattributedCosts >= 0.01 && (
+                      <div className={s.unattributedMessage}>
+                        {fmt(partnerFinance.unattributedCosts, sym)} in approved costs have no partner assigned; settlement is incomplete.
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className={s.cardCount}>
                   {(entries.filter(e => e.project_id === p.id).length)} entries
                 </div>
@@ -266,6 +379,37 @@ export default function Projects() {
               <label className={s.lbl}>Budget <span style={{fontWeight:400,color:'var(--txt4)'}}>optional</span></label>
               <input className="inp" type="number" placeholder="Total budget amount" value={budget} onChange={e => setBudget(e.target.value)} />
             </div>
+            {partnerCodes.length > 1 && (
+              <div className={s.field}>
+                <label className={s.lbl}>Partner ownership shares</label>
+                {partnerCodes.map((code, index) => (
+                  <div key={code} className={s.shareInputRow}>
+                    <label htmlFor={`partner-share-${code}`}>{partnerNames[index]}</label>
+                    <div>
+                      <input
+                        id={`partner-share-${code}`}
+                        className="inp"
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        inputMode="decimal"
+                        value={partnerShares[code] ?? ''}
+                        onChange={event => setPartnerShares(current => ({
+                          ...current,
+                          [code]: event.target.value,
+                        }))}
+                      />
+                      <span>%</span>
+                    </div>
+                  </div>
+                ))}
+                <div className={s.shareTotal}>
+                  Total: {partnerCodes.reduce((total, code) => total + (Number(partnerShares[code]) || 0), 0).toFixed(2)}%
+                  {' '}— must equal 100%.
+                </div>
+              </div>
+            )}
             <div className={s.field}>
               <label className={s.lbl}>Colour</label>
               <div className={s.colorRow}>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { useIncome } from '../hooks/useIncome'
 import { useToast } from '../components/Toast'
@@ -28,7 +28,7 @@ const STATUSES = [
 
 export default function AddIncome() {
   const toast = useToast()
-  const { activeCompany } = usePersistedStore()
+  const { activeCompany, activeProjectId } = usePersistedStore()
   const { incomes, editingIncomeId, setEditingIncomeId, setPanel } = useStore()
   const { save, isSaving } = useIncome()
   const { projects, error: projectsError } = useProjectOptions()
@@ -51,10 +51,14 @@ export default function AddIncome() {
   const [billNo,     setBillNo]     = useState(editing?.bill_no      || '')
   const [description,setDescription]= useState(editing?.description  || '')
   const [amount,     setAmount]     = useState(editing ? String(editing.amount) : '')
-  const [projectId,  setProjectId]  = useState(editing?.project_id   || '')
+  const [projectId,  setProjectId]  = useState(editing?.project_id   || activeProjectId || '')
   const [status,     setStatus]     = useState(editing?.status       || 'received')
   const [payMode,    setPayMode]    = useState(editing?.pay_mode      || 'NEFT')
   const [notes,      setNotes]      = useState(editing?.notes        || '')
+
+  useEffect(() => {
+    if (!editingIncomeId) setProjectId(activeProjectId || '')
+  }, [activeProjectId, editingIncomeId])
 
   const selType = INCOME_TYPES.find(t => t.v === incomeType) || INCOME_TYPES[0]
   const canSave = client.trim() && amount && !isNaN(+amount) && +amount > 0
@@ -74,7 +78,7 @@ export default function AddIncome() {
     } else {
       // Reset form
       setClient(''); setBillNo(''); setDescription('')
-      setAmount(''); setProjectId(''); setNotes('')
+      setAmount(''); setProjectId(activeProjectId || ''); setNotes('')
       setDate(todayISO()); setStatus('received')
     }
   }

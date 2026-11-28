@@ -77,10 +77,22 @@
 
 .hdrActions { display: flex; align-items: center; gap: 6px; }
 
+.projectSelect {
+  max-width: 190px;
+  height: 34px;
+  padding: 0 9px;
+  border: 1.5px solid var(--border);
+  border-radius: 100px;
+  background: var(--surface);
+  color: var(--txt3);
+  font: 700 12px var(--ff);
+}
+
 /* On mobile, Sign Out lives in the More menu — hide it from header to avoid crowding */
 @media (max-width: 719px) {
   .signOutBtn { display: none; }
   .hdrActions { gap: 5px; }
+  .projectSelect { max-width: 140px; }
 }
 
 .demoBtn {
