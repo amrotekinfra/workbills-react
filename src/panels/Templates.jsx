@@ -156,7 +156,7 @@ export default function Templates() {
             </div>
             <label className={s.lbl}>{t('Category')}</label>
             <select className="inp" value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}>
-              {allCats.map(c=><option key={c.n} value={c.n}>{c.e} {c.n}</option>)}
+              {allCats.map(c=><option key={c.n} value={c.n}>{c.e} {t(c.n)}</option>)}
             </select>
             <label className={s.lbl}>{t('Notes')}</label>
             <input className="inp" placeholder={t('Optional notes')} value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))} />

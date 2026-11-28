@@ -241,7 +241,7 @@ export default function AppShell() {
           <div>
             <div className={s.coName}>{activeCompany?.name || 'WorkBills'}</div>
             <div className={s.coSub}>{partnerLine}</div>
-            {isDemo && <span className={s.demoBadge}>DEMO</span>}
+            {isDemo && <span className={s.demoBadge}>{t('Demo')}</span>}
           </div>
         </div>
         <div className={s.hdrActions}>
@@ -261,7 +261,7 @@ export default function AppShell() {
           )}
           {isDemo && (
             <button className={s.demoBtn} onClick={() => setShowWelcome(true)}>
-              <span className={s.liveDot}/>Demo
+              <span className={s.liveDot}/>{t('Demo')}
             </button>
           )}
           {!isDemo && <button className={s.switchBtn} onClick={() => nav('/login')}>⇄ {t('Switch')}</button>}
@@ -314,7 +314,7 @@ export default function AppShell() {
             </div>
           )}
           <div className={s.panelWrap}>
-            <Suspense fallback={<div style={{padding:24,textAlign:'center',color:'var(--txt3)'}}>Loading…</div>}>
+            <Suspense fallback={<div style={{padding:24,textAlign:'center',color:'var(--txt3)'}}>{t('Loading…')}</div>}>
               {renderPanel()}
             </Suspense>
           </div>
@@ -393,7 +393,7 @@ export default function AppShell() {
               {entries.filter(e=>e.date===todayStr&&e.status!=='rejected').map(e=>(
                 <div key={e.id} className={s.codRow}>
                   <span className={s.codPerson}>{e.person}</span>
-                  <span className={s.codCat}>{e.category}</span>
+                  <span className={s.codCat}>{t(e.category)}</span>
                   <span className={s.codAmt}>{sym}{formatNumber(e.amount || 0)}</span>
                 </div>
               ))}

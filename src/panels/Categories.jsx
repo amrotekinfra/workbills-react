@@ -88,7 +88,7 @@ export default function Categories() {
         {SYS_CATS.map(c => (
           <div key={c.n} className={s.catRow}>
             <div className={s.catIcon} style={{ background: c.c + '18' }}>{c.e}</div>
-            <div className={s.catName}>{c.n}</div>
+            <div className={s.catName}>{t(c.n)}</div>
             <div className={s.catLock}>🔒</div>
           </div>
         ))}

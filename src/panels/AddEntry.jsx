@@ -256,7 +256,7 @@ export default function AddEntry() {
         <div><label className='lbl'>{t('Category')}</label>
           <select className='inp' value={cat} onChange={e => setCat(e.target.value)}>
             <option value=''>{t('Select category…')}</option>
-            {allCats.map(c => <option key={c.n} value={c.n}>{c.e} {c.n}</option>)}
+            {allCats.map(c => <option key={c.n} value={c.n}>{c.e} {t(c.n)}</option>)}
           </select>
         </div>
 

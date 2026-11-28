@@ -341,7 +341,7 @@ export default function PnL() {
         ['Expenses', totalExpense],
         ['Gross Profit', grossProfit],
         ['Margin %', margin.toFixed(2)],
-        ...expByCat.map(([category, amount]) => [`Expense - ${category}`, amount]),
+        ...expByCat.map(([category, amount]) => [`Expense - ${t(category)}`, amount]),
       ])
   }
 

@@ -3,6 +3,7 @@ import { useStore, usePersistedStore, ROLE } from '../store'
 import { useToast } from '../components/Toast'
 import { supabase } from '../lib/supabase'
 import { fmt, getCatInfo } from '../lib/supabase'
+import { useI18n } from '../hooks/useI18n'
 import s from './ApprovalsPanel.module.css'
 
 export default function ApprovalsPanel() {
@@ -93,6 +94,7 @@ export default function ApprovalsPanel() {
 }
 
 function EntryCard({ e, sym, loading, onApprove, onReject, readOnly }) {
+  const { t } = useI18n()
   const info = getCatInfo(e.category)
   return (
     <div className={s.card}>
@@ -102,7 +104,7 @@ function EntryCard({ e, sym, loading, onApprove, onReject, readOnly }) {
           <div className={s.person}>{e.person}</div>
           <div className={s.desc}>{e.description}</div>
           <div className={s.meta}>
-            <span className={s.catBadge} style={{background:info.c+'18',color:info.c}}>{info.e} {e.category}</span>
+            <span className={s.catBadge} style={{background:info.c+'18',color:info.c}}>{info.e} {t(e.category)}</span>
             <span className={s.dateBadge}>{e.date}</span>
             {e.payMode && e.payMode !== 'UPI' && <span className={s.payBadge}>{e.payMode}</span>}
           </div>

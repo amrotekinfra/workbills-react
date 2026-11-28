@@ -251,8 +251,8 @@ export default function Workers() {
               </span>
             </div>
             <div className={s.ledgerMid}>
-              <div className={s.ledgerDesc}>{e.description||e.category}</div>
-              <div className={s.ledgerCat}>{e.category}</div>
+              <div className={s.ledgerDesc}>{e.description||t(e.category)}</div>
+              <div className={s.ledgerCat}>{t(e.category)}</div>
             </div>
             <div className={s.ledgerAmt + (e.category==='Advance / Hand Loan'?' '+s.red:'')}>
               <Money amount={e.amount} sym={sym} size='sm' />

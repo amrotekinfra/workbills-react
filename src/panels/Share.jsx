@@ -73,7 +73,7 @@ export default function SharePanel() {
     const catRows = byCat.map(([name, amt]) => {
       const info = getCatInfo(name, customCats)
       const pct  = total > 0 ? Math.round(amt/total*100) : 0
-      return `<tr><td>${info.e} ${name}</td><td>${sym}${amt.toLocaleString('en-IN')}</td><td>${pct}%</td></tr>`
+      return `<tr><td>${info.e} ${t(name)}</td><td>${sym}${amt.toLocaleString('en-IN')}</td><td>${pct}%</td></tr>`
     }).join('')
 
     const peopleRows = byPerson.slice(0, 20).map(([name, amt]) =>
@@ -81,7 +81,7 @@ export default function SharePanel() {
     ).join('')
 
     const entryRows = [...src].sort((a,b)=>parseDate(b.date)-parseDate(a.date)).map(e =>
-      `<tr><td>${e.date}</td><td>${e.person||''}</td><td>${e.description||''}</td><td>${e.category}</td><td style="text-align:right;font-weight:700">${sym}${(e.amount||0).toLocaleString('en-IN')}</td><td>${e.payMode||''}</td></tr>`
+      `<tr><td>${e.date}</td><td>${e.person||''}</td><td>${e.description||''}</td><td>${t(e.category)}</td><td style="text-align:right;font-weight:700">${sym}${(e.amount||0).toLocaleString('en-IN')}</td><td>${e.payMode||''}</td></tr>`
     ).join('')
 
     const settleHTML = settlement ? `
@@ -98,7 +98,7 @@ export default function SharePanel() {
       </div>` : ''
 
     const html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="${locale}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

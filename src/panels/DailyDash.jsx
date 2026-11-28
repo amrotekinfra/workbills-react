@@ -124,7 +124,7 @@ export default function DailyDash() {
                 {rows.map(e => (
                   <div key={e.id} className={s.eRow}>
                     <span className={s.ePerson}>{e.person}</span>
-                    <span className={s.eCat}>{e.category}</span>
+                    <span className={s.eCat}>{t(e.category)}</span>
                     <span className={s.eAmt}>{fmt(e.amount, sym)}</span>
                   </div>
                 ))}

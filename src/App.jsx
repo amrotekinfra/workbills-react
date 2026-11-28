@@ -49,7 +49,7 @@ export default function App() {
       </div>
 
       <ErrorBoundary t={t}>
-        <Suspense fallback={<div className="offline-bar visible">Loading WorkBills…</div>}>
+        <Suspense fallback={<div className="offline-bar visible">{t('Loading WorkBills…')}</div>}>
           <Routes>
             <Route path="/"         element={<LandingPage />} />
             <Route path="/login"    element={<LoginPage />} />

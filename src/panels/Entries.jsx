@@ -103,7 +103,7 @@ export default function Entries() {
           <select className="inp" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
             <option value="all">{t('All categories')}</option>
             {[...new Set(entries.map(e => e.category).filter(Boolean))].sort().map(cat =>
-              <option key={cat} value={cat}>{cat}</option>)}
+              <option key={cat} value={cat}>{t(cat)}</option>)}
           </select>
         </div>
       )}
@@ -233,7 +233,7 @@ function EntryRow({ entry, cfg, co, sym, customCats, canEdit, canDelete, bulkMod
           <div className={s.person}>{entry.person}</div>
           {entry.description && <div className={s.desc}>{entry.description}</div>}
           <div className={s.meta}>
-            <span className={s.catTag} style={{background:info.c+'18',color:info.c}}>{info.e} {entry.category}</span>
+            <span className={s.catTag} style={{background:info.c+'18',color:info.c}}>{info.e} {t(entry.category)}</span>
             {entry.payMode && entry.payMode!=='UPI' && <span className={s.payTag}>{entry.payMode}</span>}
             {entry.status==='pending'  && <span className={s.pend}>⏳</span>}
             {entry.status==='rejected' && <span className={s.rej}>✕</span>}

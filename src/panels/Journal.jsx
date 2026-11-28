@@ -370,7 +370,7 @@ export default function Journal() {
                 <div key={e.id} className={s.expRow}>
                   <div className={s.expMid}>
                     <div className={s.expPerson}>{e.person}</div>
-                    <div className={s.expCat}>{e.category}</div>
+                    <div className={s.expCat}>{t(e.category)}</div>
                   </div>
                   <div className={s.expAmt}>
                     <span className={s.expSym}>₹</span>

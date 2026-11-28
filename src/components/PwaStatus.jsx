@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useStore, usePersistedStore } from '../store'
 import { captureMessage } from '../lib/sentry'
+import { useI18n } from '../hooks/useI18n'
 import s from './PwaStatus.module.css'
 
 export default function PwaStatus() {
+  const { t } = useI18n()
   const [installPrompt, setInstallPrompt] = useState(null)
   const [showInstall, setShowInstall] = useState(false)
   const [showIosInstall, setShowIosInstall] = useState(false)
@@ -90,61 +92,65 @@ export default function PwaStatus() {
   return (
     <>
       {showInstall && (
-        <div className={s.banner} role="dialog" aria-label="Install WorkBills">
-          <span>Install WorkBills for quick access</span>
-          <button type="button" className={s.primary} onClick={install}>Install</button>
+        <div className={s.banner} role="dialog" aria-label={t('Install WorkBills')}>
+          <span>{t('Install WorkBills for quick access')}</span>
+          <button type="button" className={s.primary} onClick={install}>{t('Install')}</button>
           <button type="button" className={s.secondary} onClick={() => {
             localStorage.setItem('wb-install-dismissed', 'true')
             setShowInstall(false)
-          }} aria-label="Dismiss install prompt">Later</button>
+          }} aria-label={t('Dismiss install prompt')}>{t('Later')}</button>
         </div>
       )}
       {showIosInstall && (
-        <div className={s.banner} role="dialog" aria-label="Install WorkBills on iPhone">
-          <span>Tap Share, then “Add to Home Screen”</span>
+        <div className={s.banner} role="dialog" aria-label={t('Install WorkBills on iPhone')}>
+          <span>{t('Tap Share, then “Add to Home Screen”')}</span>
           <button type="button" className={s.secondary} onClick={() => {
             localStorage.setItem('wb-ios-install-dismissed', 'true')
             setShowIosInstall(false)
-          }} aria-label="Dismiss install instructions">Dismiss</button>
+          }} aria-label={t('Dismiss install instructions')}>{t('Dismiss')}</button>
         </div>
       )}
       {offlineQueue.length > 0 && (
         <div className={s.queueControl}>
           <button type="button" className={s.queueButton} onClick={() => setShowQueue(value => !value)}>
-            {offlineQueue.length} offline {offlineQueue.length === 1 ? 'entry' : 'entries'}
+            {offlineQueue.length === 1
+              ? t('{count} offline entry', { count: offlineQueue.length })
+              : t('{count} offline entries', { count: offlineQueue.length })}
           </button>
           {showQueue && (
-            <div className={s.queuePanel} role="dialog" aria-label="Offline queue">
+            <div className={s.queuePanel} role="dialog" aria-label={t('Offline queue')}>
               <div className={s.queueHeading}>
-                <strong>Offline queue</strong>
-                <button type="button" onClick={() => setShowQueue(false)} aria-label="Close offline queue">✕</button>
+                <strong>{t('Offline queue')}</strong>
+                <button type="button" onClick={() => setShowQueue(false)} aria-label={t('Close offline queue')}>✕</button>
               </div>
               {offlineQueue.map(row => (
                 <div className={s.queueRow} key={row.id}>
                   <div>
                     <strong>{row.person}</strong>
-                    <span>{row.retryCount ? `Retry ${row.retryCount} · ${row.lastError || 'Sync failed'}` : 'Waiting to sync'}</span>
+                    <span>{row.retryCount
+                      ? t('Retry {count} · {error}', { count: row.retryCount, error: row.lastError || t('Sync failed') })
+                      : t('Waiting to sync')}</span>
                   </div>
-                  <button type="button" onClick={() => removeOfflineQueueRow(row.id)}>Remove</button>
+                  <button type="button" onClick={() => removeOfflineQueueRow(row.id)}>{t('Remove')}</button>
                 </div>
               ))}
-              <button type="button" className={s.primary} onClick={resetOfflineQueueRetries}>Retry all</button>
+              <button type="button" className={s.primary} onClick={resetOfflineQueueRetries}>{t('Retry all')}</button>
             </div>
           )}
         </div>
       )}
       {needRefresh && (
-        <div className={s.banner} role="alert" aria-label="Application update available">
-          <span>{activeEditor ? 'Update ready — save or close your open form first' : 'A new WorkBills version is ready'}</span>
+        <div className={s.banner} role="alert" aria-label={t('Application update available')}>
+          <span>{activeEditor ? t('Update ready — save or close your open form first') : t('A new WorkBills version is ready')}</span>
           <button
             type="button"
             className={s.primary}
             disabled={activeEditor}
             onClick={() => updateServiceWorker(true)}
           >
-            Update now
+            {t('Update now')}
           </button>
-          <button type="button" className={s.secondary} onClick={() => setNeedRefresh(false)}>Later</button>
+          <button type="button" className={s.secondary} onClick={() => setNeedRefresh(false)}>{t('Later')}</button>
         </div>
       )}
     </>

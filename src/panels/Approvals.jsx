@@ -60,9 +60,9 @@ export default function Approvals() {
       <div className={s.cardTop}>
         <div className={s.cardLeft}>
           <div className={s.person}>{e.person}</div>
-          <div className={s.desc}>{e.description || e.category}</div>
+          <div className={s.desc}>{e.description || t(e.category)}</div>
           <div className={s.meta}>
-            <span className={s.tag}>{e.category}</span>
+            <span className={s.tag}>{t(e.category)}</span>
             <span className={s.tag}>{e.date}</span>
             {e.payMode && <span className={s.tag}>{e.payMode}</span>}
           </div>

@@ -591,7 +591,7 @@ export default function SummaryPanel() {
                 {pieData.slice(0, 4).map((d, i) => (
                   <div key={i} className={s.legendPill}>
                     <span className={s.legendDot} style={{ background: d.color }} />
-                    <span>{byCat[i]?.[0]?.split(' & ')[0]?.split('/')[0]?.trim()}</span>
+                    <span>{t(byCat[i]?.[0] || '')}</span>
                     <span className={s.legendPct}>{Math.round(d.pct * 100)}%</span>
                   </div>
                 ))}
@@ -617,7 +617,7 @@ export default function SummaryPanel() {
                     {ci?.e || '📦'}
                   </div>
                   <div className={s.catMid}>
-                    <div className={s.catName}>{cat}</div>
+                    <div className={s.catName}>{t(cat)}</div>
                     <div className={s.catBarWrap}>
                       <div className={s.catBarFill}
                         style={{ width: `${pct}%`, background: color }} />
@@ -728,7 +728,7 @@ export default function SummaryPanel() {
                     </div>
                     <div className={s.tlMeta}>
                       <span className={s.tlCat} style={{ background: color + '18', color }}>
-                        {e.category}
+                        {t(e.category)}
                       </span>
                       {e.pay_mode && <span className={s.tlMode}>{e.pay_mode}</span>}
                       {cfg.isMulti && e.partner && (
@@ -786,7 +786,7 @@ export default function SummaryPanel() {
                           </div>
                           <div className={s.dayEntryMid}>
                             <div className={s.dayEntryPerson}>{e.person}</div>
-                            <div className={s.dayEntryMeta}>{e.category}</div>
+                            <div className={s.dayEntryMeta}>{t(e.category)}</div>
                           </div>
                           {cfg.isMulti && e.partner && (
                             <span className={s.partnerBadge}

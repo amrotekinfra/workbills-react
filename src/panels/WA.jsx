@@ -159,7 +159,7 @@ Return ONLY the JSON object.`
                 <div className={s.previewRow}>
                   <span className={s.previewKey}>{t("Category")}</span>
                   <select className={s.previewInput} value={parsed.category} onChange={e => setParsed({...parsed, category: e.target.value})}>
-                    {allCats.map(c => <option key={c.n}>{c.n}</option>)}
+                    {allCats.map(c => <option key={c.n} value={c.n}>{t(c.n)}</option>)}
                   </select>
                 </div>
                 <div className={s.previewRow}>
@@ -168,7 +168,7 @@ Return ONLY the JSON object.`
                 </div>
                 <div className={s.previewRow}>
                   <span className={s.previewKey}>{t("Category match")}</span>
-                  <span className={s.catBadge} style={{ background: info?.c+'18', color: info?.c }}>{info?.e} {parsed.category}</span>
+                  <span className={s.catBadge} style={{ background: info?.c+'18', color: info?.c }}>{info?.e} {t(parsed.category)}</span>
                 </div>
               </div>
               <div className={s.previewActions}>

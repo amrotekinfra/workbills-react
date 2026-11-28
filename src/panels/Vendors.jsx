@@ -289,8 +289,8 @@ export default function Vendors() {
                     </span>
                   </div>
                   <div className={s.ledgerMid}>
-                    <div className={s.ledgerDesc}>{isExpense?(row.description||row.category):row.description}</div>
-                    {isExpense&&<div className={s.ledgerCat}>{ci?.e} {row.category}</div>}
+                    <div className={s.ledgerDesc}>{isExpense?(row.description||t(row.category)):row.description}</div>
+                    {isExpense&&<div className={s.ledgerCat}>{ci?.e} {t(row.category)}</div>}
                   </div>
                   <div className={s.ledgerRight}>
                     <div className={s.ledgerAmt+' '+(isPay?s.green:isCredit?s.amber:'')}>
@@ -371,9 +371,9 @@ export default function Vendors() {
                 <div className={s.vendorInfo}>
                   <div className={s.vendorName}>{v.name}</div>
                   <div className={s.vendorTags}>
-                    {ci&&<span className={s.tag}>{ci.e} {topCat[0].split(' & ')[0].trim()}</span>}
+                    {ci&&<span className={s.tag}>{ci.e} {t(topCat[0])}</span>}
                     {catCount>1&&<span className={s.tag}>+{catCount-1}</span>}
-                    {v.entries.length>0&&<span className={s.tag}>{v.entries.length} bills</span>}
+                    {v.entries.length>0&&<span className={s.tag}>{v.entries.length} {t('bills')}</span>}
                     {out>0&&<span className={s.tagOut}>⚠ <Money amount={out} sym={sym} size='sm' /></span>}
                   </div>
                 </div>

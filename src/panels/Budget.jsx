@@ -47,7 +47,7 @@ export default function Budget() {
       if (spent <= limit) continue
       const alertKey = `wb_budget_alert_${activeCompany?.id}_${category}_${now.toISOString().slice(0,7)}`
       if (!sessionStorage.getItem(alertKey)) {
-        toast(t('🔴 {category} is over budget by {amount}', { category, amount: fmt(spent-limit, sym) }))
+        toast(t('🔴 {category} is over budget by {amount}', { category: t(category), amount: fmt(spent-limit, sym) }))
         sessionStorage.setItem(alertKey, '1')
       }
     }
@@ -90,7 +90,7 @@ export default function Budget() {
         <div className={s.catIcon} style={{ background: info.c + '18' }}>{info.e}</div>
         <div className={s.catBody}>
           <div className={s.catHead}>
-            <span className={s.catName}>{cat.n}</span>
+            <span className={s.catName}>{t(cat.n)}</span>
             <span className={s.catSpent}>{spent > 0 ? fmt(spent, sym) : '—'}</span>
           </div>
           {limit > 0 ? (

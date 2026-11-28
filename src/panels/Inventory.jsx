@@ -256,7 +256,7 @@ export default function Inventory() {
             <label className="lbl">{t("Link to Category")}</label>
             <select className="inp" value={mCat} onChange={e => setMCat(e.target.value)}>
               <option value="">{t("None")}</option>
-              {SYS_CATS.map(c => <option key={c.n} value={c.n}>{c.e} {c.n}</option>)}
+              {SYS_CATS.map(c => <option key={c.n} value={c.n}>{c.e} {t(c.n)}</option>)}
             </select>
           </div>
         </div>
@@ -493,7 +493,7 @@ export default function Inventory() {
                   <div className={s.entryBadge}>{e.payMode || 'Cash'}</div>
                 </div>
                 <div className={s.movMid}>
-                  <div className={s.movDesc}>{e.description || e.category}</div>
+                  <div className={s.movDesc}>{e.description || t(e.category)}</div>
                   <div className={s.movProj}>{e.person}</div>
                 </div>
                 <div className={s.movRight}>
