@@ -32,6 +32,7 @@ import Journal    from '../panels/Journal'
 import GSTLedger        from '../panels/GSTLedger'
 import EquipmentTracker from '../panels/EquipmentTracker'
 import AuditLog from '../panels/AuditLog'
+import ComplianceDocuments from '../panels/ComplianceDocuments'
 import StubPanel  from '../panels/StubPanel'
 import s from './AppShell.module.css'
 
@@ -60,6 +61,7 @@ const NAV_ITEMS = [
   { id:'pnl',        icon:'📊', label:'P&L',            group:'income' },
   { id:'gst',        icon:'🧾', label:'GST Ledger',      group:'income' },
   { id:'audit',      icon:'🛡️', label:'Audit Log',       group:'tools' },
+  { id:'compliance', icon:'📑', label:'Compliance Docs', group:'tools' },
 ]
 
 const BOTTOM_NAV = [
@@ -171,6 +173,7 @@ export default function AppShell() {
       case 'gst':       return <GSTLedger />
       case 'equipment': return <EquipmentTracker />
       case 'audit':     return <AuditLog />
+      case 'compliance': return <ComplianceDocuments />
       default:          return <StubPanel id={panel} />
     }
   }
@@ -194,7 +197,7 @@ export default function AppShell() {
     { label:'', ids: ['add'] },
     { label:'Track', ids: ['entries','summary','dash','journal'] },
     { label:'Manage', ids: ['approvals','budget','templates','projects','subs','vendors','equipment','inventory','team','cats'] }, 
-    { label:'Tools', ids: ['ai','wa','share','invoice','audit'] },
+    { label:'Tools', ids: ['ai','wa','share','invoice','audit','compliance'] },
     { label:'Income', ids: ['addincome','income','pnl','gst'] },
   ]
 
@@ -240,6 +243,7 @@ export default function AppShell() {
                   if (id === 'dash'    && !ROLE.canSeeDash(role))    return null
                   if (id === 'gst'     && !ROLE.canManageGST(role)) return null
                   if (id === 'audit'   && !ROLE.canViewAudit(role)) return null
+                  if (id === 'compliance' && (!ROLE.canManageCompliance(role) || isDemo)) return null
                   return (
                     <button
                       key={id}
@@ -298,6 +302,7 @@ export default function AppShell() {
               {NAV_ITEMS.filter(n=>!['add','entries','summary','dash'].includes(n.id))
                 .filter(n => n.id !== 'gst' || ROLE.canManageGST(role))
                 .filter(n => n.id !== 'audit' || ROLE.canViewAudit(role))
+                .filter(n => n.id !== 'compliance' || (ROLE.canManageCompliance(role) && !isDemo))
                 .map(item=>(
                 <button key={item.id} className={s.moreItem} onClick={()=>go(item.id)}>
                   <span className={s.moreIcon}>{item.icon}</span>

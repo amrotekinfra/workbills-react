@@ -11,6 +11,7 @@ export const ROLE = {
   canApprove:     r => ['owner', 'partner'].includes(r),
   canManageTeam:  r => r === 'owner',
   canManageGST:   r => r === 'owner',
+  canManageCompliance: r => ['owner', 'partner'].includes(r),
   canViewAudit:   r => r === 'owner',
 }
 
