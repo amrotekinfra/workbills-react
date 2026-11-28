@@ -6,7 +6,9 @@ export default {
     try {
       const asset = await env.ASSETS.fetch(request)
       if (asset.status !== 404) return asset
-    } catch {}
+    } catch (error) {
+      console.warn('[Worker] Asset lookup failed:', error?.message || 'unknown error')
+    }
 
     // For any path not found, serve index.html (SPA fallback)
     const indexRequest = new Request(new URL('/index.html', url.origin), request)

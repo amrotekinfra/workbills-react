@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore, usePersistedStore, ROLE } from '../store'
 import { useEntries } from '../hooks/useEntries'
@@ -19,20 +19,20 @@ import Projects   from '../panels/Projects'
 import Team       from '../panels/Team'
 import Workers    from '../panels/Workers'
 import Templates  from '../panels/Templates'
-import AI         from '../panels/AI'
 import WA         from '../panels/WA'
 import SharePanel from '../panels/Share'
 import Vendors    from '../panels/Vendors'
-import Invoice    from '../panels/Invoice'
-import Inventory from '../panels/Inventory' 
+const Invoice = lazy(() => import('../panels/Invoice'))
+const Inventory = lazy(() => import('../panels/Inventory'))
 import AddIncome  from '../panels/AddIncome'
 import IncomeLedger from '../panels/IncomeLedger'
 import PnL        from '../panels/PnL'
 import Journal    from '../panels/Journal'
-import GSTLedger        from '../panels/GSTLedger'
-import EquipmentTracker from '../panels/EquipmentTracker'
+const GSTLedger = lazy(() => import('../panels/GSTLedger'))
+const EquipmentTracker = lazy(() => import('../panels/EquipmentTracker'))
 import AuditLog from '../panels/AuditLog'
-import ComplianceDocuments from '../panels/ComplianceDocuments'
+const AI = lazy(() => import('../panels/AI'))
+const ComplianceDocuments = lazy(() => import('../panels/ComplianceDocuments'))
 import StubPanel  from '../panels/StubPanel'
 import { useProjectOptions } from '../hooks/useProjectOptions'
 import { useI18n } from '../hooks/useI18n'
@@ -140,6 +140,14 @@ export default function AppShell() {
 
   useEffect(() => {
     if (offlineQueue.length > 0 && navigator.onLine) syncOfflineQueue()
+  }, [offlineQueue.length, syncOfflineQueue])
+
+  useEffect(() => {
+    const syncFromBrowser = () => {
+      if (navigator.onLine && offlineQueue.length > 0) syncOfflineQueue()
+    }
+    window.addEventListener('wb-offline-sync', syncFromBrowser)
+    return () => window.removeEventListener('wb-offline-sync', syncFromBrowser)
   }, [offlineQueue.length, syncOfflineQueue])
 
   useEffect(() => {
@@ -300,7 +308,9 @@ export default function AppShell() {
             </div>
           )}
           <div className={s.panelWrap}>
-            {renderPanel()}
+            <Suspense fallback={<div style={{padding:24,textAlign:'center',color:'var(--txt3)'}}>Loading…</div>}>
+              {renderPanel()}
+            </Suspense>
           </div>
         </main>
       </div>

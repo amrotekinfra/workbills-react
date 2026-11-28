@@ -1,0 +1,152 @@
+import { useEffect, useState } from 'react'
+import { useRegisterSW } from 'virtual:pwa-register/react'
+import { useStore, usePersistedStore } from '../store'
+import { captureMessage } from '../lib/sentry'
+import s from './PwaStatus.module.css'
+
+export default function PwaStatus() {
+  const [installPrompt, setInstallPrompt] = useState(null)
+  const [showInstall, setShowInstall] = useState(false)
+  const [showIosInstall, setShowIosInstall] = useState(false)
+  const [showQueue, setShowQueue] = useState(false)
+  const { editingId, editingIncomeId } = useStore()
+  const offlineQueue = usePersistedStore(state => state.offlineQueue)
+  const removeOfflineQueueRow = usePersistedStore(state => state.removeFromOfflineQueue)
+  const resetOfflineQueueRetries = usePersistedStore(state => state.resetOfflineQueueRetries)
+
+  const {
+    needRefresh: [needRefresh, setNeedRefresh],
+    updateServiceWorker,
+  } = useRegisterSW({
+    onRegisteredSW(swUrl, registration) {
+      if (!registration) return
+      const registerBackgroundSync = () => {
+        if ('sync' in registration) {
+          registration.sync.register('workbills-offline-sync').catch(() => {})
+        }
+      }
+      if (offlineQueue.length > 0) registerBackgroundSync()
+      window.addEventListener('online', registerBackgroundSync)
+    },
+  })
+
+  useEffect(() => {
+    const media = window.matchMedia('(display-mode: standalone)')
+    if (media.matches) return
+
+    const onInstallPrompt = event => {
+      event.preventDefault()
+      if (localStorage.getItem('wb-install-dismissed') === 'true') return
+      setInstallPrompt(event)
+      setShowInstall(true)
+    }
+    const onInstalled = () => {
+      setInstallPrompt(null)
+      setShowInstall(false)
+      setShowIosInstall(false)
+    }
+
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    const isSafari = /safari/i.test(navigator.userAgent) && !/chrome|crios|fxios/i.test(navigator.userAgent)
+    if (isIos && isSafari && localStorage.getItem('wb-ios-install-dismissed') !== 'true') setShowIosInstall(true)
+
+    window.addEventListener('beforeinstallprompt', onInstallPrompt)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onInstallPrompt)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onMessage = event => {
+      if (event.data?.type === 'WB_OFFLINE_SYNC') {
+        window.dispatchEvent(new Event('wb-offline-sync'))
+      }
+    }
+    navigator.serviceWorker.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage)
+  }, [])
+
+  useEffect(() => {
+    if (!offlineQueue.length || !navigator.serviceWorker || !('SyncManager' in window)) return
+    navigator.serviceWorker.ready
+      .then(registration => registration.sync?.register('workbills-offline-sync'))
+      .catch(() => {})
+  }, [offlineQueue.length])
+
+  const install = async () => {
+    if (!installPrompt) return
+    await installPrompt.prompt()
+    await installPrompt.userChoice
+    captureMessage('PWA install prompt completed')
+    setInstallPrompt(null)
+    setShowInstall(false)
+  }
+
+  const activeEditor = Boolean(editingId || editingIncomeId)
+
+  return (
+    <>
+      {showInstall && (
+        <div className={s.banner} role="dialog" aria-label="Install WorkBills">
+          <span>Install WorkBills for quick access</span>
+          <button type="button" className={s.primary} onClick={install}>Install</button>
+          <button type="button" className={s.secondary} onClick={() => {
+            localStorage.setItem('wb-install-dismissed', 'true')
+            setShowInstall(false)
+          }} aria-label="Dismiss install prompt">Later</button>
+        </div>
+      )}
+      {showIosInstall && (
+        <div className={s.banner} role="dialog" aria-label="Install WorkBills on iPhone">
+          <span>Tap Share, then “Add to Home Screen”</span>
+          <button type="button" className={s.secondary} onClick={() => {
+            localStorage.setItem('wb-ios-install-dismissed', 'true')
+            setShowIosInstall(false)
+          }} aria-label="Dismiss install instructions">Dismiss</button>
+        </div>
+      )}
+      {offlineQueue.length > 0 && (
+        <div className={s.queueControl}>
+          <button type="button" className={s.queueButton} onClick={() => setShowQueue(value => !value)}>
+            {offlineQueue.length} offline {offlineQueue.length === 1 ? 'entry' : 'entries'}
+          </button>
+          {showQueue && (
+            <div className={s.queuePanel} role="dialog" aria-label="Offline queue">
+              <div className={s.queueHeading}>
+                <strong>Offline queue</strong>
+                <button type="button" onClick={() => setShowQueue(false)} aria-label="Close offline queue">✕</button>
+              </div>
+              {offlineQueue.map(row => (
+                <div className={s.queueRow} key={row.id}>
+                  <div>
+                    <strong>{row.person}</strong>
+                    <span>{row.retryCount ? `Retry ${row.retryCount} · ${row.lastError || 'Sync failed'}` : 'Waiting to sync'}</span>
+                  </div>
+                  <button type="button" onClick={() => removeOfflineQueueRow(row.id)}>Remove</button>
+                </div>
+              ))}
+              <button type="button" className={s.primary} onClick={resetOfflineQueueRetries}>Retry all</button>
+            </div>
+          )}
+        </div>
+      )}
+      {needRefresh && (
+        <div className={s.banner} role="alert" aria-label="Application update available">
+          <span>{activeEditor ? 'Update ready — save or close your open form first' : 'A new WorkBills version is ready'}</span>
+          <button
+            type="button"
+            className={s.primary}
+            disabled={activeEditor}
+            onClick={() => updateServiceWorker(true)}
+          >
+            Update now
+          </button>
+          <button type="button" className={s.secondary} onClick={() => setNeedRefresh(false)}>Later</button>
+        </div>
+      )}
+    </>
+  )
+}

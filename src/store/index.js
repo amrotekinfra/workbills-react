@@ -40,8 +40,18 @@ export const usePersistedStore = create(
       setActiveProjectId: id => set({ activeProjectId: id || null }),
       setLocale: locale => set({ locale: isSupportedLocale(locale) ? locale : 'en' }),
       clearActiveCompany:  ()  => set({ activeCompany: null, activeProjectId: null }),
-      addToOfflineQueue:   row => set(s => ({ offlineQueue: [...s.offlineQueue, row] })),
+      addToOfflineQueue: row => set(s => ({
+        offlineQueue: s.offlineQueue.some(existing => existing.id === row.id)
+          ? s.offlineQueue
+          : [...s.offlineQueue, { retryCount: 0, nextRetryAt: 0, ...row }],
+      })),
       removeFromOfflineQueue: id => set(s => ({ offlineQueue: s.offlineQueue.filter(row => row.id !== id) })),
+      updateOfflineQueueRow: (id, patch) => set(s => ({
+        offlineQueue: s.offlineQueue.map(row => row.id === id ? { ...row, ...patch } : row),
+      })),
+      resetOfflineQueueRetries: () => set(s => ({
+        offlineQueue: s.offlineQueue.map(row => ({ ...row, retryCount: 0, nextRetryAt: 0, lastError: null })),
+      })),
       clearOfflineQueue:   ()  => set({ offlineQueue: [] }),
     }),
     { name: 'wb-store' }

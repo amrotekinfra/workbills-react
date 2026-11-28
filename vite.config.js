@@ -6,7 +6,13 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 
 export default defineConfig({
   plugins: [react(), VitePWA({
-    registerType: 'autoUpdate',
+    registerType: 'prompt',
+    strategies: 'injectManifest',
+    srcDir: 'src',
+    filename: 'sw.js',
+    injectManifest: {
+      globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
+    },
     manifest: {
       name: 'WorkBills',
       short_name: 'WorkBills',
@@ -14,13 +20,24 @@ export default defineConfig({
       theme_color: '#3a6652',
       background_color: '#f5f2ec',
       display: 'standalone',
+      id: '/',
       orientation: 'portrait',
       start_url: '/',
       scope: '/',
+      screenshots: [
+        { src: '/screenshot-mobile.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow', label: 'WorkBills mobile dashboard' },
+        { src: '/screenshot-wide.png', sizes: '1280x720', type: 'image/png', form_factor: 'wide', label: 'WorkBills desktop dashboard' }
+      ],
       icons: [
-        { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-        { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+        { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
       ]
+    },
+    workbox: {
+      navigateFallback: '/index.html',
+      navigateFallbackAllowlist: [/^\/(app|admin|login|register)?\/?$/],
     }
   }), cloudflare()]
 })

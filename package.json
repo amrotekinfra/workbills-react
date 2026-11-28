@@ -11,6 +11,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
+    "test:pwa": "npm run build && lhci autorun",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
@@ -21,6 +22,11 @@
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-router-dom": "^7.15.0",
+    "workbox-core": "^7.4.1",
+    "workbox-expiration": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1",
+    "workbox-strategies": "^7.4.1",
     "zustand": "^5.0.13"
   },
   "devDependencies": {
@@ -28,6 +34,7 @@
     "@babel/preset-react": "^7.28.5",
     "@cloudflare/vite-plugin": "^1.39.0",
     "@eslint/js": "^10.0.1",
+    "@lhci/cli": "^0.16.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.2.14",

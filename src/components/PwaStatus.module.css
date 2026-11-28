@@ -1,0 +1,124 @@
+.banner {
+  position: fixed;
+  left: 50%;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 1200;
+  width: min(520px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--txt);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.banner span {
+  flex: 1;
+  min-width: 0;
+}
+
+.primary,
+.secondary {
+  min-height: 36px;
+  border-radius: 9px;
+  padding: 7px 11px;
+  font: 800 12px var(--ff);
+  cursor: pointer;
+}
+
+.primary {
+  border: 1px solid var(--brand);
+  background: var(--brand);
+  color: white;
+}
+
+.primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.secondary {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--txt3);
+}
+
+.queueControl {
+  position: fixed;
+  right: 12px;
+  top: 74px;
+  z-index: 1190;
+}
+
+.queueButton {
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  background: var(--surface);
+  color: var(--txt);
+  padding: 7px 12px;
+  font: 800 12px var(--ff);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.queuePanel {
+  position: absolute;
+  right: 0;
+  top: 44px;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(420px, calc(100dvh - 130px));
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  padding: 10px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
+}
+
+.queueHeading,
+.queueRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.queueHeading {
+  margin-bottom: 8px;
+}
+
+.queueHeading button,
+.queueRow button {
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--txt3);
+  font: 700 11px var(--ff);
+}
+
+.queueRow {
+  border-top: 1px solid var(--border-2);
+  padding: 8px 0;
+}
+
+.queueRow div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.queueRow span {
+  color: var(--txt3);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}

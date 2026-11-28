@@ -6,6 +6,7 @@ import { SYS_CATS, pCode, pColor, pBg, fmt, todayISO } from '../lib/supabase'
 import { sanitizeName, sanitizeDescription, validateAmount } from '../lib/validators'
 import { useProjectOptions } from '../hooks/useProjectOptions'
 import { useI18n } from '../hooks/useI18n'
+import { compressImage } from '../lib/imageCompression'
 import s from './AddEntry.module.css'
 
 const PAY_MODES = ['UPI','Cash','Bank Transfer','Cheque']
@@ -96,12 +97,20 @@ export default function AddEntry() {
     setSelPayMode('UPI'); setEditingId(null)
   }
 
-  const handlePhoto = f => {
+  const handlePhoto = async f => {
     if (!f) return
-    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
-    const url = URL.createObjectURL(f)
-    previewUrlRef.current = url
-    setPhoto(f); setPreview(url)
+    try {
+      const compressed = await compressImage(f)
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+      const url = URL.createObjectURL(compressed.blob)
+      previewUrlRef.current = url
+      setPhoto(compressed.blob)
+      setPreview(url)
+      setExistingPhotoUrl(compressed.dataUrl)
+      toast(t('✓ Screenshot attached'))
+    } catch (error) {
+      toast(error.message)
+    }
   }
 
   const clearPhoto = () => {

@@ -1,17 +1,18 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { useAuth } from './hooks/useAuth'
 import { useStore, usePersistedStore } from './store'
 import { registerToast } from './hooks/useEntries'
 import { useToast, Toast } from './components/Toast'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useI18n } from './hooks/useI18n'
+import PwaStatus from './components/PwaStatus'
 
-import LandingPage  from './pages/LandingPage'
-import LoginPage    from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import AppShell     from './pages/AppShell'
-import AdminPage    from './pages/AdminPage'
+const LandingPage  = lazy(() => import('./pages/LandingPage'))
+const LoginPage    = lazy(() => import('./pages/LoginPage'))
+const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const AppShell     = lazy(() => import('./pages/AppShell'))
+const AdminPage    = lazy(() => import('./pages/AdminPage'))
 
 export default function App() {
   const { initAuth } = useAuth()
@@ -48,16 +49,19 @@ export default function App() {
       </div>
 
       <ErrorBoundary t={t}>
-        <Routes>
-          <Route path="/"         element={<LandingPage />} />
-          <Route path="/login"    element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/app"      element={<AppShell />} />
-          <Route path="/admin"    element={<AdminPage />} />
-          <Route path="*"         element={<Navigate to="/" replace />} />
-        </Routes>
+        <Suspense fallback={<div className="offline-bar visible">Loading WorkBills…</div>}>
+          <Routes>
+            <Route path="/"         element={<LandingPage />} />
+            <Route path="/login"    element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/app"      element={<AppShell />} />
+            <Route path="/admin"    element={<AdminPage />} />
+            <Route path="*"         element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </ErrorBoundary>
 
+      <PwaStatus />
       <Toast />
     </>
   )

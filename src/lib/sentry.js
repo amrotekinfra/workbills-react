@@ -9,16 +9,12 @@ let sentryInitialized = false
  * Initialize Sentry for error tracking
  * Call this in main.jsx before ReactDOM.render()
  */
-export const initSentry = () => {
+export const initSentry = async () => {
   if (sentryInitialized) return
   if (!import.meta.env.VITE_SENTRY_DSN) return
 
   try {
-    const Sentry = window.__SENTRY_IMPORT__
-    if (!Sentry) {
-      console.warn('[Sentry] Module not loaded. Install @sentry/react.')
-      return
-    }
+    const Sentry = await import('@sentry/react')
 
     Sentry.init({
       dsn: import.meta.env.VITE_SENTRY_DSN,

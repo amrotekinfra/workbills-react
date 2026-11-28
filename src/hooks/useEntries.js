@@ -1,6 +1,6 @@
 
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation } from '@tanstack/react-query'
 import { supabase, decodeEntry, encodeDesc, fmtDate } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 import { addAuditEvent } from '../lib/businessTools'
@@ -10,9 +10,8 @@ export const registerToast = fn => { toastFn = fn }
 const toast = msg => toastFn?.(msg)
 
 export function useEntries() {
-  const qc = useQueryClient()
   const { user, role, projectIds, setEntries, setCustomCats, addEntry, patchEntry, dropEntry, setSyncStatus } = useStore()
-  const { activeCompany, offlineQueue, addToOfflineQueue, removeFromOfflineQueue } = usePersistedStore()
+  const { activeCompany, offlineQueue, addToOfflineQueue, removeFromOfflineQueue, updateOfflineQueueRow } = usePersistedStore()
   const companyId = activeCompany?.id
 
   // ── Load entries + categories ──────────────────────────────
@@ -59,10 +58,18 @@ export function useEntries() {
       }
 
       if (!navigator.onLine) {
+        let photoData = null
+        if (existingPhotoUrl?.startsWith('data:image/')) {
+          photoData = existingPhotoUrl
+        }
+        const queuedId = globalThis.crypto?.randomUUID
+          ? `offline-${globalThis.crypto.randomUUID()}`
+          : `offline-${Date.now()}-${Math.random().toString(36).slice(2)}`
         const queued = {
-          id: `offline-${Date.now()}`,
+          id: queuedId,
           date, person, description, amount, category, notes, payMode,
           existingPhotoUrl, partnerCode, editingId,
+          photoData,
           projectId,
           queuedAt: new Date().toISOString(),
         }
@@ -179,6 +186,11 @@ export function useEntries() {
     if (!navigator.onLine || offlineQueue.length === 0) return 0
     let synced = 0
     for (const row of [...offlineQueue]) {
+      if ((row.retryCount || 0) >= 10) {
+        toast('An offline entry has exceeded retries. Open the offline queue to retry or remove it.')
+        continue
+      }
+      if (row.nextRetryAt && Date.now() < row.nextRetryAt) continue
       if (projectIds.length && !projectIds.includes(String(row.projectId || ''))) {
         toast('An offline entry is outside your assigned project and was not synced.')
         continue
@@ -197,16 +209,49 @@ export function useEntries() {
         status: role === 'employee' ? 'pending' : 'approved',
         approval_required: role === 'employee',
       }
-      const { error } = await supabase.from('expenses').insert([dbRow])
-      if (!error) {
+      let resultError = null
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (row.photoData && !dbRow.photo_url) {
+          const response = await fetch(row.photoData)
+          const blob = await response.blob()
+          const ext = blob.type === 'image/png' ? 'png' : 'jpg'
+          const fn = `${Date.now()}-${row.id}.${ext}`
+          const { error: upErr } = await supabase.storage.from('receipts').upload(fn, blob)
+          if (upErr) {
+            resultError = upErr
+          } else {
+            dbRow.photo_url = supabase.storage.from('receipts').getPublicUrl(fn).data.publicUrl
+          }
+        }
+        if (resultError) {
+          await new Promise(resolve => setTimeout(resolve, 150 * (2 ** attempt)))
+          continue
+        }
+        const result = row.editingId
+          ? await supabase.from('expenses').update(dbRow).eq('id', row.editingId)
+          : await supabase.from('expenses').insert([dbRow])
+        resultError = result.error
+        if (!resultError) break
+        if (attempt < 2) {
+          await new Promise(resolve => setTimeout(resolve, 150 * (2 ** attempt)))
+        }
+      }
+      if (!resultError) {
         synced++
         removeFromOfflineQueue(row.id)
+      } else {
+        const retryCount = (row.retryCount || 0) + 1
+        updateOfflineQueueRow(row.id, {
+          retryCount,
+          nextRetryAt: Date.now() + Math.min(60_000, 1000 * (2 ** Math.min(retryCount, 6))),
+          lastError: resultError.message || 'Sync failed',
+        })
       }
     }
     if (synced) {
       setSyncStatus('live')
       toast(`✓ Synced ${synced} offline entry${synced === 1 ? '' : 'ies'}`)
-      refetch()
+      query.refetch()
     }
     return synced
   }

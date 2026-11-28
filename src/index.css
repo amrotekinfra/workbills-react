@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
 
 :root{
 --space-xs:8px;
@@ -9,6 +10,10 @@
 *,*::before,*::after{box-sizing:border-box;}
 html,body,#root{width:100%;max-width:100%;overflow-x:hidden;}
 img,svg,canvas,video{max-width:100%;height:auto;display:block;}
+:focus-visible {
+  outline: 3px solid rgba(232,146,10,.72);
+  outline-offset: 3px;
+}
 /* Touch-target floor is set per component where needed, NOT globally,
    to avoid inflating chips, icon buttons, and small toolbar buttons. */
 
@@ -16,8 +21,6 @@ img,svg,canvas,video{max-width:100%;height:auto;display:block;}
    WorkBills · Global Design System v2
    Fonts: Syne (display) + Plus Jakarta Sans (body)
 ───────────────────────────────────────────────────────────────────────────── */
-
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
 
 :root {
   /* ── Brand ── */
