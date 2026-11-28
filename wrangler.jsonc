@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "workbills-react",
   "compatibility_date": "2026-06-01",
+  "main": "public/_worker.js",
   "observability": {
     "enabled": true
   },
@@ -10,5 +11,8 @@
   },
   "compatibility_flags": [
     "nodejs_compat"
-  ]
+  ],
+  "vars": {
+    "AI_MODEL": "claude-sonnet-4-20250514"
+  }
 }

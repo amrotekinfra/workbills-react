@@ -10,7 +10,18 @@ export function useAuth() {
   const { setActiveCompany, clearActiveCompany } = usePersistedStore()
 
   // ── Find company for this user ─────────────────────────────
-  const findCompany = useCallback(async (user) => {
+  const getPreferredSlug = () => {
+    const next = new URLSearchParams(window.location.search).get('next')
+    if (next) {
+      const nextSegment = next.split('/').filter(Boolean)[0]
+      if (nextSegment && !['app', 'admin', 'login', 'register', 'api'].includes(nextSegment)) return nextSegment
+    }
+    const segment = window.location.pathname.split('/').filter(Boolean)[0]
+    if (!segment || ['app', 'admin', 'login', 'register', 'api'].includes(segment)) return null
+    return segment
+  }
+
+  const findCompany = useCallback(async (user, preferredSlug = null) => {
     try {
       // 1. Look up users table — company_id is a UUID FK
       const { data: rows, error: ue } = await supabase
@@ -30,17 +41,24 @@ export function useAuth() {
           .from('companies').select('*').eq('id', company_id).maybeSingle()
 
         if (ce) console.error('[findCompany] fetch error (safe)')
-        if (co) return normalizeCompany(co)
+        if (co) {
+          if (preferredSlug && co.slug !== preferredSlug) return null
+          return normalizeCompany(co)
+        }
       }
 
-      // 2. Fallback: find by slug (in case user registered from old code)
-      const { data: coBySlug } = await supabase
-        .from('companies').select('*').eq('slug', user.email.toLowerCase()).maybeSingle()
+      // 2. If a company URL was requested, verify the company slug exists.
+      if (preferredSlug) {
+        const { data: coBySlug } = await supabase
+          .from('companies').select('*').eq('slug', preferredSlug).maybeSingle()
+        if (coBySlug) return null
+      }
 
       // 3. Fallback: localStorage
       const local = JSON.parse(localStorage.getItem('wb_companies') || '[]')
       const match = local.find(c =>
         c.ownerEmail?.toLowerCase() === user.email.toLowerCase()
+        && (!preferredSlug || c.slug === preferredSlug)
       )
       if (match) {
         setProjectIds([])
@@ -86,11 +104,12 @@ export function useAuth() {
       return
     }
 
-    const co = await findCompany(user)
+    const preferredSlug = getPreferredSlug()
+    const co = await findCompany(user, preferredSlug)
     if (!co) { navigate('/register', { replace: true }); return }
 
     setActiveCompany(co)
-    navigate('/app', { replace: true })
+    navigate(preferredSlug ? `/${preferredSlug}` : '/app', { replace: true })
   }, [setUser, setProjectIds, setIsDemo, findCompany, setActiveCompany, navigate])
 
   // ── Init on mount ──────────────────────────────────────────
@@ -120,10 +139,11 @@ export function useAuth() {
     }
 
     try {
+      const preferredSlug = getPreferredSlug()
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/app`,
+          redirectTo: `${window.location.origin}${preferredSlug ? `/${preferredSlug}` : '/app'}`,
           queryParams: { prompt: 'select_account' }
         }
       })

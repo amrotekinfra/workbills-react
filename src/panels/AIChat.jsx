@@ -4,8 +4,14 @@ import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { SYS_CATS, fmt, parseDate, pCode, pName, pColor } from '../lib/supabase'
 import { LOCALE_NAMES } from '../i18n/locales'
 import s from './AIChat.module.css'
+import { askAI } from '../lib/aiClient'
 
 const QUICK = [
+  'Create a daily management briefing',
+  'Forecast next month\'s spending',
+  'Find unusual or duplicate expenses',
+  'Review project profitability',
+  'Check category budget risks',
   'What is my total spend this month?',
   'Which category has the highest spend?',
   'Who are my top 5 payees?',
@@ -120,18 +126,12 @@ export default function AIChat() {
     setLoading(true)
 
     try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514',
-          max_tokens: 1000,
-          system: systemContext,
-          messages: history.map(m => ({ role: m.role, content: m.content })),
-        }),
-      })
-      const data = await res.json()
-      const reply = data.content?.[0]?.text || t('Sorry, I could not get a response.')
+      const reply = await askAI({
+        system: systemContext,
+        messages: history.map(m => ({ role: m.role, content: m.content })),
+        maxTokens: 1000,
+        temperature: 0.2,
+      }) || t('Sorry, I could not get a response.')
       setMessages(prev => [...prev, { role: 'assistant', content: reply }])
     } catch (err) {
       setMessages(prev => [...prev, { role: 'assistant', content: t('⚠️ Connection error. Check your internet and try again.') }])

@@ -16,6 +16,7 @@ const CURRENCIES = [
   { v:'AED', l:'د.إ AED — UAE Dirham'  },
 ]
 const EMOJIS = ['🏗️','🏢','🏠','🏭','🌿','⚡','🚀','💼','🔑','📐','🛠️','🌊']
+const RESERVED_SLUGS = new Set(['app', 'admin', 'login', 'register', 'api', 'manifest', 'sw', 'demo'])
 
 export default function RegisterPage() {
   const toast = useToast()
@@ -45,6 +46,10 @@ export default function RegisterPage() {
 
   const checkSlug = async val => {
     if (!val || val.length < 3) { setSlugMsg({ ok:false, msg:t('Min 3 characters') }); return false }
+    if (RESERVED_SLUGS.has(val)) {
+      setSlugMsg({ ok:false, msg:t('This URL is reserved — choose another name') })
+      return false
+    }
     if (!/^[a-z0-9][a-z0-9-]+[a-z0-9]$/.test(val)) {
       setSlugMsg({ ok:false, msg:t('Lowercase letters, numbers and hyphens only') }); return false
     }
@@ -142,7 +147,7 @@ export default function RegisterPage() {
 
       devLog.info('[RegisterPage] registration complete')
       resetRateLimit(email)
-      setDone({ url: `workbills.app/${slug}` })
+      setDone({ url: `${window.location.host}/${slug}`, origin: window.location.origin })
 
     } catch (e) {
       devLog.error('[RegisterPage] fatal error')
@@ -163,9 +168,9 @@ export default function RegisterPage() {
         <p>{t('Sign in with Google to get started. Share your URL with your team.')}</p>
         <div className={s.urlBox}>
           <span>{done.url}</span>
-          <button onClick={() => { navigator.clipboard?.writeText('https://'+done.url); toast(t('Copied!')) }}>{t('Copy')}</button>
+          <button onClick={() => { navigator.clipboard?.writeText(`${done.origin || window.location.origin}/${slug}`); toast(t('Copied!')) }}>{t('Copy')}</button>
         </div>
-        <button className={s.submitBtn} onClick={() => nav('/login')}>{t('Sign in now →')}</button>
+        <button className={s.submitBtn} onClick={() => nav(`/${slug}`)}>{t('Sign in now →')}</button>
       </div>
     </div>
   )
@@ -208,7 +213,11 @@ export default function RegisterPage() {
             <div className={s.slugRow}>
               <span className={s.pre}>workbills.app/</span>
               <input className={s.slugIn} value={slug}
-                onChange={e => { setSlug(e.target.value); checkSlug(e.target.value) }} />
+                onChange={e => {
+                  const normalized = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-')
+                  setSlug(normalized)
+                  checkSlug(normalized)
+                }} />
             </div>
             {slugMsg.msg && (
               <div className={s.slugMsg + ' ' + (slugMsg.ok ? s.ok : s.bad)}>{slugMsg.msg}</div>

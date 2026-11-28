@@ -2,8 +2,14 @@ import { useState, useRef, useEffect } from 'react'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { fmt, parseDate, SYS_CATS, pName } from '../lib/supabase'
 import s from './AIAssistant.module.css'
+import { askAI } from '../lib/aiClient'
 
 const SUGGESTIONS = [
+  'Create a daily management briefing',
+  'Forecast next month\'s expenses',
+  'Detect duplicate or unusual expenses',
+  'Review project profitability',
+  'Compare spending to budgets',
   'What did I spend the most on this month?',
   'Who received the highest total payments?',
   'Compare partner spending this month',
@@ -75,21 +81,12 @@ export default function AIAssistant() {
         .filter(m => !m.thinking)
         .map(m => ({ role: m.role, content: m.content }))
 
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514',
-          max_tokens: 1000,
-          system: systemPrompt,
-          messages: history,
-        })
-      })
-
-      const data = await res.json()
-      const reply = data.content?.find(b => b.type === 'text')?.text
-        || data.error?.message
-        || 'Sorry, I couldn\'t get a response. Please try again.'
+      const reply = await askAI({
+        system: systemPrompt,
+        messages: history,
+        maxTokens: 1000,
+        temperature: 0.2,
+      }) || 'Sorry, I couldn\'t get a response. Please try again.'
 
       setMessages(prev => [
         ...prev.filter(m => !m.thinking),

@@ -56,6 +56,7 @@ export default function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/app"      element={<AppShell />} />
             <Route path="/admin"    element={<AdminPage />} />
+            <Route path="/:slug/*"  element={<AppShell />} />
             <Route path="*"         element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

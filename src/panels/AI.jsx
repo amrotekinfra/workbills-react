@@ -3,20 +3,25 @@ import { useState, useRef, useEffect, useMemo } from 'react'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { fmt, parseDate, pName, SYS_CATS } from '../lib/supabase'
 import { LOCALE_NAMES } from '../i18n/locales'
+import { askAI } from '../lib/aiClient'
 import s from './AI.module.css'
 
 const QUICK = [
   'Summarise this month\'s spending',
+  'Give me a daily management briefing',
+  'Forecast next month\'s spending',
+  'Detect unusual or duplicate expenses',
+  'Which projects are most profitable?',
+  'Compare category spend against budgets',
   'Who received the most payments?',
   'Which category is costing the most?',
   'Show me the advance/loan balance',
   'How much did each partner spend this month?',
   'What are my top 5 payees overall?',
-  'Any unusual or large expenses?',
   'Compare this month vs last month',
 ]
 
-function buildContext(entries, activeCompany, languageName) {
+function buildContext(entries, incomes, activeCompany, languageName) {
   const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
   const cfg  = partnerConfig(activeCompany)
   const now  = new Date()
@@ -64,6 +69,60 @@ function buildContext(entries, activeCompany, languageName) {
   const advances = approved.filter(e => e.category === 'Advance / Hand Loan')
   const advTotal  = advances.reduce((s, e) => s + (e.amount || 0), 0)
 
+  const monthCount = {}
+  approved.forEach(entry => {
+    const date = parseDate(entry.date)
+    if (Number.isNaN(date.getTime())) return
+    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+    monthCount[key] = (monthCount[key] || 0) + (entry.amount || 0)
+  })
+  const monthlyTrend = Object.entries(monthCount).sort(([a],[b]) => a.localeCompare(b)).slice(-6)
+    .map(([month, amount]) => `  ${month}: ${sym}${amount.toLocaleString('en-IN')}`).join('\n')
+
+  const duplicateCandidates = []
+  const seen = new Map()
+  approved.forEach(entry => {
+    const key = `${entry.date}|${entry.person}|${entry.amount}|${entry.category}`
+    if (seen.has(key)) duplicateCandidates.push(entry)
+    seen.set(key, entry)
+  })
+  const duplicateSummary = duplicateCandidates.slice(0, 10)
+    .map(entry => `  ${entry.date} | ${entry.person} | ${entry.category} | ${sym}${entry.amount}`).join('\n')
+
+  const incomeRows = (incomes || []).filter(row => row.status !== 'rejected')
+  const incomeTotal = incomeRows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)
+  const thisMonthIncome = incomeRows.filter(row => {
+    const date = parseDate(row.date)
+    return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear()
+  }).reduce((sum, row) => sum + (Number(row.amount) || 0), 0)
+  const projectTotals = {}
+  incomeRows.forEach(row => {
+    if (!row.project_id) return
+    const key = String(row.project_id)
+    projectTotals[key] = projectTotals[key] || { income: 0, cost: 0 }
+    projectTotals[key].income += Number(row.amount) || 0
+  })
+  approved.forEach(entry => {
+    if (!entry.project_id) return
+    const key = String(entry.project_id)
+    projectTotals[key] = projectTotals[key] || { income: 0, cost: 0 }
+    projectTotals[key].cost += Number(entry.amount) || 0
+  })
+  const projectSummary = Object.entries(projectTotals)
+    .map(([projectId, totals]) => `  Project ${projectId}: income ${sym}${totals.income.toLocaleString('en-IN')}, cost ${sym}${totals.cost.toLocaleString('en-IN')}, margin ${sym}${(totals.income - totals.cost).toLocaleString('en-IN')}`)
+    .join('\n')
+
+  let budgets = {}
+  try {
+    budgets = JSON.parse(localStorage.getItem(`wb_budgets_${activeCompany?.id}`) || '{}')
+  } catch {
+    budgets = {}
+  }
+  const budgetSummary = Object.entries(budgets).map(([category, limit]) => {
+    const actual = thisMonth.filter(e => e.category === category).reduce((sum, e) => sum + (e.amount || 0), 0)
+    return `  ${category}: spent ${sym}${actual.toLocaleString('en-IN')} of ${sym}${Number(limit).toLocaleString('en-IN')}`
+  }).join('\n')
+
   return `You are a helpful construction finance assistant for WorkBills.
 Company: ${activeCompany?.name || 'Unknown'} (${activeCompany?.currency || 'INR'})
 Partners: ${cfg.partners.join(', ') || 'Solo'}
@@ -90,12 +149,32 @@ ${thisMonthEntries || '  No entries this month'}
 === RECENT 20 ENTRIES ===
 ${recent || '  No entries'}
 
-Answer questions about the company's construction expenses concisely. Use ${sym} for amounts. If asked to summarise, give a short paragraph then bullet points. Be direct. Answer in ${languageName} by default, even if the user writes in another language.`
+=== MONTHLY TREND (latest 6 months) ===
+${monthlyTrend || '  No monthly data'}
+
+=== INCOME AND PROJECT HEALTH ===
+All-time income: ${sym}${incomeTotal.toLocaleString('en-IN')}
+This month income: ${sym}${thisMonthIncome.toLocaleString('en-IN')}
+${projectSummary || '  No project-level income/cost data'}
+
+=== BUDGET LIMITS ===
+${budgetSummary || '  No budgets configured'}
+
+=== POSSIBLE DUPLICATES ===
+${duplicateSummary || '  No obvious duplicates found'}
+
+For forecasting, use the monthly trend and clearly state assumptions and confidence. For anomaly checks, compare duplicate keys and unusually large values. For project health, calculate income minus costs and identify low margins. For briefings, provide:
+1. headline
+2. spending trend
+3. budget risks
+4. project risks
+5. 3 concrete actions
+Be concise and evidence-based. Use ${sym} for amounts. Answer in ${languageName} by default, even if the user writes in another language.`
 }
 
 export default function AIPanel() {
   const { t, locale } = useI18n()
-  const { entries } = useStore()
+  const { entries, incomes } = useStore()
   const { activeCompany } = usePersistedStore()
   const welcomeText = t('👋 Hi! I’m your WorkBills AI assistant. I can analyse {count} expense entries for **{company}**. Ask me anything — spending trends, top payees, monthly summaries, advance balances, or anything else.', { count: entries.length, company: activeCompany?.name || 'your company' })
 
@@ -104,10 +183,11 @@ export default function AIPanel() {
   ])
   const [input,   setInput]   = useState('')
   const [loading, setLoading] = useState(false)
+  const [listening, setListening] = useState(false)
   const bottomRef = useRef(null)
   const inputRef  = useRef(null)
 
-  const context = useMemo(() => buildContext(entries, activeCompany, LOCALE_NAMES[locale]), [entries, activeCompany, locale])
+  const context = useMemo(() => buildContext(entries, incomes, activeCompany, LOCALE_NAMES[locale]), [entries, incomes, activeCompany, locale])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -135,19 +215,12 @@ export default function AIPanel() {
       .map(m => ({ role: m.role, content: m.text }))
 
     try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514',
-          max_tokens: 1000,
-          system: context,
-          messages: history,
-        })
-      })
-
-      const data = await res.json()
-      const reply = data.content?.find(b => b.type === 'text')?.text || t('Sorry, I could not get a response. Please try again.')
+      const reply = await askAI({
+        system: context,
+        messages: history,
+        maxTokens: 1000,
+        temperature: 0.2,
+      }) || t('Sorry, I could not get a response. Please try again.')
       setMessages(prev => [...prev, { role: 'assistant', text: reply }])
     } catch (err) {
       setMessages(prev => [...prev, { role: 'assistant', text: t('⚠️ Connection error. Please check your internet and try again.') }])
@@ -161,6 +234,32 @@ export default function AIPanel() {
     role: 'assistant',
     text: t('👋 Conversation cleared. I still have access to all **{count} entries** for {company}. Ask me anything!', { count: entries.length, company: activeCompany?.name })
   }])
+
+  const startVoice = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SpeechRecognition) {
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        text: t('Voice input is not available in this browser. You can still type your question.')
+      }])
+      return
+    }
+
+    const recognition = new SpeechRecognition()
+    recognition.lang = LOCALE_NAMES[locale]?.startsWith('Hindi') ? 'hi-IN'
+      : LOCALE_NAMES[locale]?.startsWith('Telugu') ? 'te-IN'
+      : 'en-IN'
+    recognition.interimResults = false
+    recognition.maxAlternatives = 1
+    recognition.onstart = () => setListening(true)
+    recognition.onresult = event => {
+      const transcript = event.results?.[0]?.[0]?.transcript || ''
+      if (transcript) setInput(transcript)
+    }
+    recognition.onerror = () => setListening(false)
+    recognition.onend = () => setListening(false)
+    recognition.start()
+  }
 
   return (
     <div className={s.panel}>
@@ -208,6 +307,16 @@ export default function AIPanel() {
 
       {/* Input */}
       <div className={s.inputBar}>
+        <button
+          type="button"
+          className={s.voiceBtn + (listening ? ' ' + s.voiceActive : '')}
+          onClick={startVoice}
+          disabled={loading}
+          aria-label={listening ? t('Listening') : t('Voice input')}
+          title={t('Voice input')}
+        >
+          {listening ? '●' : '🎙'}
+        </button>
         <input
           ref={inputRef}
           className={s.input}

@@ -110,10 +110,16 @@ export default function AppShell() {
     let active = true
     supabase.auth.getSession()
       .then(({ data: { session } }) => {
-        if (active && !session && !isDemo) nav('/', { replace: true })
+        if (active && !session && !isDemo) {
+          const next = window.location.pathname
+          nav(next === '/app' ? '/login' : `/login?next=${encodeURIComponent(next)}`, { replace: true })
+        }
       })
       .catch(() => {
-        if (active && !isDemo) nav('/login', { replace: true })
+        if (active && !isDemo) {
+          const next = window.location.pathname
+          nav(next === '/app' ? '/login' : `/login?next=${encodeURIComponent(next)}`, { replace: true })
+        }
       })
       .finally(() => {
         if (active) setAuthLoading(false)

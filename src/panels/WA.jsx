@@ -4,6 +4,7 @@ import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { SYS_CATS, getCatInfo, todayISO, pCode } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import s from './WA.module.css'
+import { askAI } from '../lib/aiClient'
 
 const EXAMPLES = [
   'Guravaiah 8500 cement bags 50',
@@ -71,17 +72,11 @@ Rules:
 Return ONLY the JSON object.`
 
     try {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514',
-          max_tokens: 300,
-          messages: [{ role: 'user', content: prompt }]
-        })
+      const raw = await askAI({
+        messages: [{ role: 'user', content: prompt }],
+        maxTokens: 300,
+        temperature: 0,
       })
-      const data = await res.json()
-      const raw  = data.content?.find(b => b.type === 'text')?.text || ''
       const cleaned = raw.replace(/```json|```/g, '').trim()
       const parsed  = JSON.parse(cleaned)
       setParsed(parsed)

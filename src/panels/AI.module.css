@@ -45,6 +45,9 @@
 .sendBtn { width:42px; height:42px; border-radius:50%; background:linear-gradient(135deg,#7c3aed,#9333ea); color:white; border:none; font-size:20px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 2px 8px rgba(124,58,237,.3); transition:transform .1s; }
 .sendBtn:hover:not(.sendDisabled) { transform:scale(1.05); }
 .sendDisabled { opacity:.4; cursor:default; }
+.voiceBtn { width:42px; height:42px; border-radius:50%; border:1.5px solid var(--border); background:var(--bg); color:var(--txt2); font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.voiceActive { color:#dc2626; border-color:#dc2626; background:#fef2f2; animation:voicePulse 1.2s infinite; }
+@keyframes voicePulse { 50% { transform:scale(.92); } }
 
 /* Alias for message bot row */
 .msgBot { }
