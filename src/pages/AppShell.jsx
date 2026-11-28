@@ -35,6 +35,8 @@ import AuditLog from '../panels/AuditLog'
 import ComplianceDocuments from '../panels/ComplianceDocuments'
 import StubPanel  from '../panels/StubPanel'
 import { useProjectOptions } from '../hooks/useProjectOptions'
+import { useI18n } from '../hooks/useI18n'
+import LanguageSelect from '../components/LanguageSelect'
 import s from './AppShell.module.css'
 
 const NAV_ITEMS = [
@@ -75,6 +77,7 @@ const BOTTOM_NAV = [
 export default function AppShell() {
   const nav   = useNavigate()
   const toast = useToast()
+  const { t, formatNumber } = useI18n()
   const { logout } = useAuth()
   const { user, role, isDemo, projectIds, panel, setPanel, entries } = useStore()
   const [authLoading, setAuthLoading] = useState(true)
@@ -231,12 +234,12 @@ export default function AppShell() {
           {projects.length > 0 && (
             <select
               className={s.projectSelect}
-              aria-label="Default project for new entries"
+              aria-label={t('Default project for new entries')}
               value={activeProjectId || ''}
               onChange={event => setActiveProjectId(event.target.value)}
               disabled={projectsLoading}
             >
-              {!projectIds.length && <option value="">All projects</option>}
+              {!projectIds.length && <option value="">{t('All projects')}</option>}
               {projects.map(project => (
                 <option key={project.id} value={project.id}>{project.emoji || '📁'} {project.name}</option>
               ))}
@@ -247,9 +250,10 @@ export default function AppShell() {
               <span className={s.liveDot}/>Demo
             </button>
           )}
-          {!isDemo && <button className={s.switchBtn} onClick={() => nav('/login')}>⇄ Switch</button>}
-          <button className={s.helpBtn} onClick={() => setMoreOpen(v=>!v)}>?</button>
-          <button className={s.signOutBtn} onClick={logout}>Sign out</button>
+          {!isDemo && <button className={s.switchBtn} onClick={() => nav('/login')}>⇄ {t('Switch')}</button>}
+          <LanguageSelect />
+          <button className={s.helpBtn} aria-label={t('Help')} onClick={() => setMoreOpen(v=>!v)}>?</button>
+          <button className={s.signOutBtn} onClick={logout}>{t('Sign out')}</button>
         </div>
       </header>
 
@@ -261,7 +265,7 @@ export default function AppShell() {
           <nav className={s.sideNav}>
             {groups.map(g => (
               <div key={g.label} className={s.navGroup}>
-                {g.label && <div className={s.navGroupLbl}>{g.label}</div>}
+                {g.label && <div className={s.navGroupLbl}>{t(g.label)}</div>}
                 {g.ids.map(id => {
                   const item = NAV_ITEMS.find(n => n.id === id)
                   if (!item) return null
@@ -277,22 +281,22 @@ export default function AppShell() {
                       onClick={() => go(id)}
                     >
                       <span className={s.sideIcon}>{item.icon}</span>
-                      <span className={s.sideLbl}>{item.label}</span>
+                      <span className={s.sideLbl}>{t(item.label)}</span>
                     </button>
                   )
                 })}
               </div>
             ))}
           </nav>
-          <button className={s.sideSignOut} onClick={logout}>Sign out</button>
+          <button className={s.sideSignOut} onClick={logout}>{t('Sign out')}</button>
         </aside>
 
         {/* Main content */}
         <main ref={mainRef} className={s.main}>
           {role && role !== 'owner' && (
             <div className={s.roleBanner}>
-              <span className={s.rolePill}>{role.toUpperCase()}</span>
-              {role==='employee' ? 'View-only — entries need approval.' : 'Partner access — full dashboard.'}
+              <span className={s.rolePill}>{t(role.toUpperCase())}</span>
+              {role==='employee' ? t('View-only — entries need approval.') : t('Partner access — full dashboard.')}
             </div>
           )}
           <div className={s.panelWrap}>
@@ -309,13 +313,13 @@ export default function AppShell() {
           return (
             <button key={item.id} className={s.nBtn+(panel===item.id?' '+s.nActive:'')} onClick={()=>go(item.id)}>
               {item.id==='add' ? <span className={s.addCircle}>＋</span> : <span className={s.nIcon}>{item.icon}</span>}
-              <span className={s.nLbl}>{item.label}</span>
+              <span className={s.nLbl}>{t(item.label)}</span>
             </button>
           )
         })}
         <button className={s.nBtn+(moreOpen?' '+s.nActive:'')} onClick={()=>setMoreOpen(v=>!v)}>
           <span className={s.nIcon}>⋯</span>
-          <span className={s.nLbl}>More</span>
+          <span className={s.nLbl}>{t('More')}</span>
         </button>
       </nav>
 
@@ -332,12 +336,12 @@ export default function AppShell() {
                 .map(item=>(
                 <button key={item.id} className={s.moreItem} onClick={()=>go(item.id)}>
                   <span className={s.moreIcon}>{item.icon}</span>
-                  <span className={s.moreLbl}>{item.label}</span>
+                  <span className={s.moreLbl}>{t(item.label)}</span>
                 </button>
               ))}
             </div>
             <div className={s.moreDivider}/>
-            <button className={s.signOutMenu} onClick={logout}>Sign out</button>
+            <button className={s.signOutMenu} onClick={logout}>{t('Sign out')}</button>
           </div>
         </>
       )}
@@ -346,17 +350,17 @@ export default function AppShell() {
       {isDemo && (
         <div className={s.demoBanner}>
           <div className={s.demoBannerLeft}>
-            <div className={s.demoBannerTitle}>Demo Mode</div>
-            <div className={s.demoBannerSub}>Exploring sample data from {activeCompany?.name}</div>
+            <div className={s.demoBannerTitle}>{t('Demo Mode')}</div>
+            <div className={s.demoBannerSub}>{t('Exploring sample data from {name}', { name: activeCompany?.name })}</div>
           </div>
-          <button className={s.getStartedBtn} onClick={()=>nav('/register')}>Get started →</button>
+          <button className={s.getStartedBtn} onClick={()=>nav('/register')}>{t('Get started')} →</button>
           <button className={s.demoBannerX} onClick={()=>{}}>✕</button>
         </div>
       )}
 
       {/* Close of Day FAB */}
       {todayTotal > 0 && !isDemo && panel !== 'add' && (
-        <button className={s.codFab} onClick={()=>setShowCod(true)}>📋 Close of Day</button>
+        <button className={s.codFab} onClick={()=>setShowCod(true)}>📋 {t('Close of Day')}</button>
       )}
 
       {showCod && (
@@ -364,21 +368,21 @@ export default function AppShell() {
           <div ref={codDialogRef} className={s.codSheet} role="dialog" aria-modal="true" aria-labelledby="cod-title" tabIndex={-1} onClick={e=>e.stopPropagation()}>
             <div className={s.codDrag}/>
             <div className={s.codIcon}>📋</div>
-            <h3 id="cod-title" className={s.codTitle}>Today's Summary</h3>
+            <h3 id="cod-title" className={s.codTitle}>{t("Today's Summary")}</h3>
             <div className={s.codTotal}>
-              <span className={s.codLbl}>Total today</span>
-              <span className={s.codVal}>{sym}{todayTotal.toLocaleString('en-IN')}</span>
+              <span className={s.codLbl}>{t('Total today')}</span>
+              <span className={s.codVal}>{sym}{formatNumber(todayTotal)}</span>
             </div>
             <div className={s.codEntries}>
               {entries.filter(e=>e.date===todayStr&&e.status!=='rejected').map(e=>(
                 <div key={e.id} className={s.codRow}>
                   <span className={s.codPerson}>{e.person}</span>
                   <span className={s.codCat}>{e.category}</span>
-                  <span className={s.codAmt}>{sym}{(e.amount||0).toLocaleString('en-IN')}</span>
+                  <span className={s.codAmt}>{sym}{formatNumber(e.amount || 0)}</span>
                 </div>
               ))}
             </div>
-            <button className={`btn-secondary ${s.codClose}`} onClick={()=>setShowCod(false)}>Close</button>
+            <button className={`btn-secondary ${s.codClose}`} onClick={()=>setShowCod(false)}>{t('Close')}</button>
           </div>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { useI18n } from '../hooks/useI18n'
 import { useMemo, useRef, useState } from 'react'
 import { useComplianceDocuments } from '../hooks/useComplianceDocuments'
 import { useToast } from '../components/Toast'
@@ -31,18 +32,20 @@ const formatSize = bytes => bytes < 1024 * 1024
   ? `${Math.max(1, Math.round(bytes / 1024))} KB`
   : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 
-const formatDate = date => date
-  ? new Date(`${date}T00:00:00`).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })
-  : 'No expiry'
+const formatDate = (date, locale, t) => date
+  ? new Date(`${date}T00:00:00`).toLocaleDateString(`${locale}-IN`, { day:'numeric', month:'short', year:'numeric' })
+  : t('No expiry')
 
-const statusInfo = status => ({
-  expired: { label:'Expired', cls:s.expired },
-  expiring: { label:'Due within 30 days', cls:s.expiring },
-  valid: { label:'Valid', cls:s.valid },
-  'no-expiry': { label:'No expiry date', cls:s.noExpiry },
-}[status] || { label:'Check date', cls:s.expired })
+const statusInfo = (status, t) => ({
+  expired: { label:t('Expired'), cls:s.expired },
+  expiring: { label:t('Due within 30 days'), cls:s.expiring },
+  valid: { label:t('Valid'), cls:s.valid },
+  'no-expiry': { label:t('No expiry date'), cls:s.noExpiry },
+}[status] || { label:t('Check date'), cls:s.expired })
 
 export default function ComplianceDocuments() {
+  const { t } = useI18n()
+  const { locale } = useI18n()
   const toast = useToast()
   const fileInput = useRef(null)
   const [form, setForm] = useState(EMPTY_FORM)
@@ -78,15 +81,15 @@ export default function ComplianceDocuments() {
 
   const submit = async event => {
     event.preventDefault()
-    if (!file) { toast('Choose a file to upload'); return }
+    if (!file) { toast(t('Choose a file to upload')); return }
     try {
       await upload({ ...form, file })
       setForm(EMPTY_FORM)
       setFile(null)
       if (fileInput.current) fileInput.current.value = ''
-      toast('✓ Compliance document uploaded securely')
+      toast(t('✓ Compliance document uploaded securely'))
     } catch (uploadError) {
-      toast(`Upload failed: ${uploadError.message}`, 4500)
+      toast(t('Upload failed: {message}', { message: uploadError.message }), 4500)
     }
   }
 
@@ -105,22 +108,22 @@ export default function ComplianceDocuments() {
       }
     } catch (downloadError) {
       popup?.close()
-      toast(`Could not open document: ${downloadError.message}`, 4500)
+      toast(t('Could not open document: {message}', { message: downloadError.message }), 4500)
     }
   }
 
   const deleteDocument = async document => {
-    if (!window.confirm(`Delete "${document.title}" and its stored file?`)) return
+    if (!window.confirm(t('Delete "{title}" and its stored file?', { title: document.title }))) return
     try {
       await remove(document)
-      toast('Compliance document deleted')
+      toast(t('Compliance document deleted'))
     } catch (deleteError) {
-      toast(`Delete failed: ${deleteError.message}`, 4500)
+      toast(t('Delete failed: {message}', { message: deleteError.message }), 4500)
     }
   }
 
   if (!canManage) {
-    return <div className={s.empty}><div className={s.emptyIcon}>🔒</div><h2>Restricted area</h2><p>Only company owners and partners can access compliance documents.</p></div>
+    return <div className={s.empty}><div className={s.emptyIcon}>🔒</div><h2>{t("Restricted area")}</h2><p>{t("Only company owners and partners can access compliance documents.")}</p></div>
   }
 
   const missingSetup = error && (
@@ -133,61 +136,61 @@ export default function ComplianceDocuments() {
     <div className={s.panel}>
       <header className={s.header}>
         <div>
-          <div className={s.eyebrow}>Company records</div>
-          <h1 className={s.title}>Compliance Documents</h1>
-          <p className={s.subtitle}>Keep certificates, filings, and renewals together. Files are private and access-controlled.</p>
+          <div className={s.eyebrow}>{t("Company records")}</div>
+          <h1 className={s.title}>{t("Compliance Documents")}</h1>
+          <p className={s.subtitle}>{t("Keep certificates, filings, and renewals together. Files are private and access-controlled.")}</p>
         </div>
-        <button className={s.refresh} onClick={() => refetch()} disabled={isLoading} aria-label="Refresh documents">↻</button>
+        <button className={s.refresh} onClick={() => refetch()} disabled={isLoading} aria-label={t("Refresh documents")}>↻</button>
       </header>
 
       <div className={s.stats}>
-        <div className={s.stat}><strong>{documents.length}</strong><span>Documents</span></div>
-        <div className={s.stat + (counts.expiring ? ` ${s.statWarn}` : '')}><strong>{counts.expiring}</strong><span>Expiring soon</span></div>
-        <div className={s.stat + (counts.expired ? ` ${s.statBad}` : '')}><strong>{counts.expired}</strong><span>Expired</span></div>
+        <div className={s.stat}><strong>{documents.length}</strong><span>{t("Documents")}</span></div>
+        <div className={s.stat + (counts.expiring ? ` ${s.statWarn}` : '')}><strong>{counts.expiring}</strong><span>{t("Expiring soon")}</span></div>
+        <div className={s.stat + (counts.expired ? ` ${s.statBad}` : '')}><strong>{counts.expired}</strong><span>{t("Expired")}</span></div>
       </div>
 
       {error && (
         <div className={s.error} role="alert">
-          <strong>{missingSetup ? 'Supabase setup required' : 'Could not load compliance documents'}</strong>
+          <strong>{missingSetup ? t('Supabase setup required') : t('Could not load compliance documents')}</strong>
           <p>{missingSetup
-            ? 'Run supabase/compliance_documents.sql in the Supabase SQL Editor, then refresh this page.'
+            ? t('Run supabase/compliance_documents.sql in the Supabase SQL Editor, then refresh this page.')
             : error.message}</p>
         </div>
       )}
 
       <form className={s.form} onSubmit={submit}>
-        <h2>＋ Upload a document</h2>
+        <h2>{t("＋ Upload a document")}</h2>
         <div className={s.formGrid}>
           <label>
-            <span>Document type *</span>
+            <span>{t("Document type *")}</span>
             <select name="document_type" value={form.document_type} onChange={updateForm} required>
-              <option value="">Choose type</option>
+              <option value="">{t("Choose type")}</option>
               {DOCUMENT_TYPES.map(type => <option key={type}>{type}</option>)}
             </select>
           </label>
           <label>
-            <span>Document title *</span>
-            <input name="title" value={form.title} onChange={updateForm} maxLength={160} placeholder="e.g. GST Registration Certificate" required />
+            <span>{t("Document title *")}</span>
+            <input name="title" value={form.title} onChange={updateForm} maxLength={160} placeholder={t("e.g. GST Registration Certificate")} required />
           </label>
           <label>
-            <span>Issuing authority</span>
-            <input name="authority" value={form.authority} onChange={updateForm} maxLength={160} placeholder="Department or authority" />
+            <span>{t("Issuing authority")}</span>
+            <input name="authority" value={form.authority} onChange={updateForm} maxLength={160} placeholder={t("Department or authority")} />
           </label>
           <label>
-            <span>Reference / certificate number</span>
+            <span>{t("Reference / certificate number")}</span>
             <input name="reference_number" value={form.reference_number} onChange={updateForm} maxLength={120} />
           </label>
           <label>
-            <span>Issue date</span>
+            <span>{t("Issue date")}</span>
             <input name="issue_date" type="date" value={form.issue_date} onChange={updateForm} />
           </label>
           <label>
-            <span>Renewal / due date</span>
+            <span>{t("Renewal / due date")}</span>
             <input name="due_date" type="date" value={form.due_date} onChange={updateForm} />
           </label>
           <label className={s.fullWidth}>
-            <span>Notes</span>
-            <textarea name="notes" value={form.notes} onChange={updateForm} maxLength={1000} rows={2} placeholder="Optional notes or reminders" />
+            <span>{t("Notes")}</span>
+            <textarea name="notes" value={form.notes} onChange={updateForm} maxLength={1000} rows={2} placeholder={t("Optional notes or reminders")} />
           </label>
         </div>
         <div className={s.fileRow}>
@@ -198,39 +201,39 @@ export default function ComplianceDocuments() {
               accept="application/pdf,image/jpeg,image/png,image/webp"
               onChange={event => chooseFile(event.target.files?.[0])}
             />
-            <span>📎 Choose PDF or image</span>
+            <span>{t("📎 Choose PDF or image")}</span>
           </label>
-          <span className={s.fileHint}>{file ? `${file.name} · ${formatSize(file.size)}` : 'PDF, JPG, PNG, or WebP · up to 15 MB'}</span>
+          <span className={s.fileHint}>{file ? `${file.name} · ${formatSize(file.size)}` : t('PDF, JPG, PNG, or WebP · up to 15 MB')}</span>
           <button className={s.uploadButton} type="submit" disabled={isUploading}>
-            {isUploading ? 'Uploading…' : 'Upload securely'}
+            {isUploading ? t('Uploading…') : t('Upload securely')}
           </button>
         </div>
       </form>
 
       <section className={s.documents}>
         <div className={s.listHeader}>
-          <h2>Documents</h2>
-          <span>{filteredDocuments.length} shown</span>
+          <h2>{t("Documents")}</h2>
+          <span>{filteredDocuments.length}{' '}{t("shown")}</span>
         </div>
         <div className={s.filters}>
-          <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search title, authority, reference…" aria-label="Search compliance documents" />
-          <select value={typeFilter} onChange={event => setTypeFilter(event.target.value)} aria-label="Filter by document type">
-            <option value="all">All types</option>
+          <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={t("Search title, authority, reference…")} aria-label={t("Search compliance documents")} />
+          <select value={typeFilter} onChange={event => setTypeFilter(event.target.value)} aria-label={t("Filter by document type")}>
+            <option value="all">{t("All types")}</option>
             {DOCUMENT_TYPES.map(type => <option key={type}>{type}</option>)}
           </select>
         </div>
         {isLoading ? (
-          <div className={s.empty}>Loading documents…</div>
+          <div className={s.empty}>{t("Loading documents…")}</div>
         ) : filteredDocuments.length === 0 ? (
           <div className={s.empty}>
             <span>📁</span>
-            <strong>{documents.length ? 'No matching documents' : 'No documents uploaded yet'}</strong>
-            <p>Upload an official document above to keep a private company copy.</p>
+            <strong>{documents.length ? t('No matching documents') : t('No documents uploaded yet')}</strong>
+            <p>{t("Upload an official document above to keep a private company copy.")}</p>
           </div>
         ) : (
           <div className={s.list}>
             {filteredDocuments.map(document => {
-              const status = statusInfo(getComplianceExpiry(document.due_date))
+              const status = statusInfo(getComplianceExpiry(document.due_date), t)
               return (
                 <article className={s.document} key={document.id}>
                   <div className={s.documentIcon}>{document.mime_type === 'application/pdf' ? '📄' : '🖼️'}</div>
@@ -243,14 +246,14 @@ export default function ComplianceDocuments() {
                     </div>
                     <div className={s.documentMeta}>
                       {document.file_name} · {formatSize(document.file_size)}
-                      {document.due_date && ` · Due ${formatDate(document.due_date)}`}
+                      {document.due_date && ` · ${t('Due {date}', { date: formatDate(document.due_date, locale, t) })}`}
                     </div>
                     {document.notes && <p className={s.notes}>{document.notes}</p>}
                   </div>
                   <div className={s.documentActions}>
                     <span className={`${s.badge} ${status.cls}`}>{status.label}</span>
-                    <button className={s.download} onClick={() => download(document)}>Open</button>
-                    <button className={s.delete} onClick={() => deleteDocument(document)} disabled={isRemoving} aria-label={`Delete ${document.title}`}>Delete</button>
+                    <button className={s.download} onClick={() => download(document)}>{t("Open")}</button>
+                    <button className={s.delete} onClick={() => deleteDocument(document)} disabled={isRemoving} aria-label={t('Delete {title}', { title: document.title })}>{t("Delete")}</button>
                   </div>
                 </article>
               )
@@ -258,8 +261,8 @@ export default function ComplianceDocuments() {
           </div>
         )}
       </section>
-      <p className={s.securityNote}>Secure links expire after one minute. Only owners and partners in this company can view these files.</p>
-      <span className={s.limitNote}>Maximum file size: {formatSize(COMPLIANCE_FILE_LIMIT)}</span>
+      <p className={s.securityNote}>{t("Secure links expire after one minute. Only owners and partners in this company can view these files.")}</p>
+      <span className={s.limitNote}>{t("Maximum file size:")}{' '}{formatSize(COMPLIANCE_FILE_LIMIT)}</span>
     </div>
   )
 }

@@ -5,11 +5,13 @@ import { useToast } from '../components/Toast'
 import { SYS_CATS, pCode, pColor, pBg, fmt, todayISO } from '../lib/supabase'
 import { sanitizeName, sanitizeDescription, validateAmount } from '../lib/validators'
 import { useProjectOptions } from '../hooks/useProjectOptions'
+import { useI18n } from '../hooks/useI18n'
 import s from './AddEntry.module.css'
 
 const PAY_MODES = ['UPI','Cash','Bank Transfer','Cheque']
 
 export default function AddEntry() {
+  const { t } = useI18n()
   const toast  = useToast()
   const { activeCompany, activeProjectId } = usePersistedStore()
   const { user, role, entries, selPartner, selPayMode, editingId, customCats,
@@ -110,7 +112,7 @@ export default function AddEntry() {
 
   const pastePhoto = async () => {
     if (!navigator.clipboard?.read) {
-      toast('Image paste is not available here. Please choose the screenshot from Gallery.')
+      toast(t('Image paste is not available here. Please choose the screenshot from Gallery.'))
       return
     }
 
@@ -122,22 +124,22 @@ export default function AddEntry() {
         const blob = await item.getType(type)
         const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1]
         handlePhoto(new File([blob], `pasted-screenshot-${Date.now()}.${ext}`, { type }))
-        toast('✓ Screenshot attached — save the entry to upload it')
+        toast(t('✓ Screenshot attached — save the entry to upload it'))
         return
       }
-      toast('No image found in clipboard. Copy the screenshot from WhatsApp first.')
+      toast(t('No image found in clipboard. Copy the screenshot from WhatsApp first.'))
     } catch (error) {
-      toast(`Could not read clipboard: ${error.message || 'permission denied'}. Use Gallery instead.`)
+      toast(t('Could not read clipboard: {error}. Use Gallery instead.', { error: error.message || t('permission denied') }))
     }
   }
 
   const submit = async () => {
-    if (!date)             { toast('Pick a date'); return }
-    if (!person.trim())    { toast('Enter a person'); return }
-    if (!desc.trim())      { toast('Enter a description'); return }
+    if (!date)             { toast(t('Pick a date')); return }
+    if (!person.trim())    { toast(t('Enter a person')); return }
+    if (!desc.trim())      { toast(t('Enter a description')); return }
     const amount = validateAmount(amt.replace(/,/g, ''))
-    if (!amount) { toast('Enter a valid amount'); return }
-    if (!cat)              { toast('Select a category'); return }
+    if (!amount) { toast(t('Enter a valid amount')); return }
+    if (!cat)              { toast(t('Select a category')); return }
     try {
       await save({
         date,
@@ -156,7 +158,7 @@ export default function AddEntry() {
       resetForm()
       setPanel('entries')
     } catch (err) {
-      toast('Error: ' + (err?.message || 'Save failed'))
+      toast(t('Error: {message}', { message: err?.message || t('Save failed') }))
     }
   }
 
@@ -170,20 +172,20 @@ export default function AddEntry() {
     <div className={s.panel}>
       {editingId && (
         <div className={s.editBanner}>
-          ✏️ Editing entry
-          <button onClick={() => { resetForm(); setEditingId(null) }}>✕ Cancel</button>
+          {t('✏️ Editing entry')}
+          <button onClick={() => { resetForm(); setEditingId(null) }}>✕ {t('Cancel')}</button>
         </div>
       )}
-      {isEmp && <div className={s.empNotice}>📤 Your entries will need owner approval before appearing in reports.</div>}
+      {isEmp && <div className={s.empNotice}>{t('📤 Your entries will need owner approval before appearing in reports.')}</div>}
 
       <div className={s.form}>
         {/* Date */}
-        <div><label className='lbl'>Date</label>
+        <div><label className='lbl'>{t('Date')}</label>
           <input className='inp' type='date' value={date} onChange={e => setDate(e.target.value)} /></div>
 
         {/* Partner buttons */}
         {cfg.isMulti && !isEmp && (
-          <div><label className='lbl'>Partner</label>
+          <div><label className='lbl'>{t('Partner')}</label>
             <div className={s.pGrid} style={{ gridTemplateColumns: `repeat(${Math.min(cfg.count, 4)}, 1fr)` }}>
               {cfg.partners.map((name, i) => {
                 const code = pCode(i), sel = selPartner === code
@@ -192,7 +194,7 @@ export default function AddEntry() {
                     style={sel ? { borderColor: pColor(code), background: pBg(code), color: pColor(code) } : {}}
                     onClick={() => setSelPartner(code)}>
                     <span className={s.pName}>{name}</span>
-                    <span className={s.pSub}>Partner {i + 1}</span>
+                    <span className={s.pSub}>{t('Partner {number}', { number: i + 1 })}</span>
                   </button>
                 )
               })}
@@ -202,8 +204,8 @@ export default function AddEntry() {
 
         {/* Person with autocomplete */}
         <div style={{ position: 'relative' }}>
-          <label className='lbl'>Person / Company</label>
-          <input className='inp' placeholder='e.g. Sai Mestri, Raju Lorry' value={person}
+          <label className='lbl'>{t('Person / Company')}</label>
+          <input className='inp' placeholder={t('e.g. Sai Mestri, Raju Lorry')} value={person}
             onChange={e => { setPerson(e.target.value); setShowSug(true) }}
             onBlur={() => setTimeout(() => setShowSug(false), 150)}
             onFocus={() => setShowSug(true)} autoComplete='off' />
@@ -217,13 +219,13 @@ export default function AddEntry() {
         </div>
 
         {/* Description */}
-        <div><label className='lbl'>Description</label>
-          <input className='inp' placeholder='e.g. 50 bags OPC cement' value={desc} onChange={e => setDesc(e.target.value)} /></div>
+        <div><label className='lbl'>{t('Description')}</label>
+          <input className='inp' placeholder={t('e.g. 50 bags OPC cement')} value={desc} onChange={e => setDesc(e.target.value)} /></div>
 
         {/* Amount */}
         <div>
-          <label className='lbl'>Amount ({sym})</label>
-          <input className='inp' type='text' inputMode='numeric' placeholder='0' value={amt}
+          <label className='lbl'>{t('Amount ({currency})', { currency: sym })}</label>
+          <input className='inp' type='text' inputMode='numeric' placeholder={t('0')} value={amt}
             onChange={e => setAmt(e.target.value.replace(/[^0-9,]/g, ''))}
             style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-.5px' }} />
           {amt && !isNaN(parseFloat(amt.replace(/,/g, ''))) && (
@@ -233,64 +235,64 @@ export default function AddEntry() {
 
         {/* Pay mode */}
         <div>
-          <label className='lbl'>Payment mode</label>
+          <label className='lbl'>{t('Payment mode')}</label>
           <div className={s.chips}>
             {PAY_MODES.map(m => (
-              <button key={m} className={s.chip + (selPayMode === m ? ' ' + s.chipSel : '')} onClick={() => setSelPayMode(m)}>{m}</button>
+              <button key={m} className={s.chip + (selPayMode === m ? ' ' + s.chipSel : '')} onClick={() => setSelPayMode(m)}>{t(m)}</button>
             ))}
           </div>
         </div>
 
         {/* Category */}
-        <div><label className='lbl'>Category</label>
+        <div><label className='lbl'>{t('Category')}</label>
           <select className='inp' value={cat} onChange={e => setCat(e.target.value)}>
-            <option value=''>Select category…</option>
+            <option value=''>{t('Select category…')}</option>
             {allCats.map(c => <option key={c.n} value={c.n}>{c.e} {c.n}</option>)}
           </select>
         </div>
 
         <div>
-          <label className="lbl">Project / Site <span style={{fontWeight:400,color:'var(--txt4)'}}>optional</span></label>
+          <label className="lbl">{t('Project / Site')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
           <select className="inp" value={projectId} onChange={e => setProjectId(e.target.value)}>
-            <option value="">Company-wide / Unassigned</option>
+            <option value="">{t('Company-wide / Unassigned')}</option>
             {projects.map(project => (
               <option key={project.id} value={project.id}>{project.emoji || '📁'} {project.name}</option>
             ))}
           </select>
-          {projectsError && <div style={{fontSize:11,color:'var(--red)',marginTop:4}}>Could not load projects: {projectsError.message}</div>}
+          {projectsError && <div style={{fontSize:11,color:'var(--red)',marginTop:4}}>{t('Could not load projects: {error}', { error: projectsError.message })}</div>}
         </div>
 
         {/* Notes */}
-        <div><label className='lbl'>Notes <span style={{fontWeight:400,color:'var(--txt4)'}}>optional</span></label>
-          <input className='inp' placeholder='Any extra details' value={notes} onChange={e => setNotes(e.target.value)} /></div>
+        <div><label className='lbl'>{t('Notes')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
+          <input className='inp' placeholder={t('Any extra details')} value={notes} onChange={e => setNotes(e.target.value)} /></div>
 
         {/* Photo */}
         <div>
-          <label className='lbl'>Receipt photo <span style={{fontWeight:400,color:'var(--txt4)'}}>optional</span></label>
+          <label className='lbl'>{t('Receipt photo')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
           {preview ? (
             <div className={s.photoWrap}>
-              <img src={preview} alt='receipt' className={s.photoImg} />
-              <button className={s.clearPhoto} onClick={clearPhoto}>✕ Remove</button>
+              <img src={preview} alt={t('receipt')} className={s.photoImg} />
+              <button className={s.clearPhoto} onClick={clearPhoto}>✕ {t('Remove')}</button>
             </div>
           ) : (
             <div className={s.photoBtns}>
-              <label className={s.photoBtn}>📷 Camera
+              <label className={s.photoBtn}>📷 {t('Camera')}
                 <input ref={camRef} type='file' accept='image/*' capture='environment' style={{display:'none'}} onChange={e => handlePhoto(e.target.files[0])} />
               </label>
-              <label className={s.photoBtn}>🖼️ Gallery
+              <label className={s.photoBtn}>🖼️ {t('Gallery')}
                 <input ref={galRef} type='file' accept='image/*' style={{display:'none'}} onChange={e => handlePhoto(e.target.files[0])} />
               </label>
-              <button type="button" className={s.photoBtn} onClick={pastePhoto}>📋 Paste Screenshot</button>
+              <button type="button" className={s.photoBtn} onClick={pastePhoto}>📋 {t('Paste Screenshot')}</button>
             </div>
           )}
         </div>
 
         {/* Save */}
         <button className='btn-amber' onClick={submit} disabled={isSaving} style={{marginTop:8}}>
-          {isSaving ? 'Saving…' : isEmp ? '📤 Submit for Approval' : editingId ? '✓ Update Entry' : '💾 Save Entry'}
+          {isSaving ? t('Saving…') : isEmp ? t('📤 Submit for Approval') : editingId ? t('✓ Update Entry') : t('💾 Save Entry')}
         </button>
         {editingId && (
-          <button className='btn-ghost' onClick={() => { resetForm(); setEditingId(null) }} style={{marginTop:8}}>Cancel</button>
+          <button className='btn-ghost' onClick={() => { resetForm(); setEditingId(null) }} style={{marginTop:8}}>{t('Cancel')}</button>
         )}
       </div>
     </div>

@@ -6,8 +6,10 @@ import { fmt, parseDate, getCatInfo, pCode, pName, pColor, pBg } from '../lib/su
 import s from './Entries.module.css'
 import Money from '../components/Money'
 import { csvDownload } from '../lib/businessTools'
+import { useI18n } from '../hooks/useI18n'
 
 export default function Entries() {
+  const { t, locale } = useI18n()
   const toast = useToast()
   const { activeCompany } = usePersistedStore()
   const { entries, role, customCats, filterPartner, filterMonth, searchQ,
@@ -29,7 +31,7 @@ export default function Entries() {
       const p = e.date?.split('/')
       if (!p || p.length !== 3) return
       const key = `${p[2]}-${p[1]}`
-      if (!m[key]) m[key] = { key, label: new Date(+p[2], +p[1]-1, 1).toLocaleString('en-IN', { month:'short', year:'2-digit' }) }
+      if (!m[key]) m[key] = { key, label: new Date(+p[2], +p[1]-1, 1).toLocaleString(locale === 'hi' ? 'hi-IN' : locale === 'te' ? 'te-IN' : 'en-IN', { month:'short', year:'2-digit' }) }
     })
     return Object.values(m).slice(0, 12)
   })()
@@ -59,11 +61,11 @@ export default function Entries() {
     const p = str?.split('/')
     if (!p || p.length !== 3) return str
     const d = new Date(+p[2], +p[1]-1, +p[0]); d.setHours(0,0,0,0)
-    const t = new Date(); t.setHours(0,0,0,0)
-    const y = new Date(t); y.setDate(t.getDate()-1)
-    if (d.getTime()===t.getTime()) return 'Today'
-    if (d.getTime()===y.getTime()) return 'Yesterday'
-    return d.toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short' })
+    const today = new Date(); today.setHours(0,0,0,0)
+    const y = new Date(today); y.setDate(today.getDate()-1)
+    if (d.getTime()===today.getTime()) return t('Today')
+    if (d.getTime()===y.getTime()) return t('Yesterday')
+    return d.toLocaleDateString(locale === 'hi' ? 'hi-IN' : locale === 'te' ? 'te-IN' : 'en-IN', { weekday:'short', day:'numeric', month:'short' })
   }
 
   const toggleBulk = id => { setSelected(prev => { const n=new Set(prev); n.has(id)?n.delete(id):n.add(id); return n }) }
@@ -72,9 +74,9 @@ export default function Entries() {
   const csvExport = () => {
     const source = bulkMode ? entries.filter(e => selected.has(e.id)) : filtered
     csvDownload(`WorkBills_entries_${new Date().toISOString().slice(0,10)}.csv`,
-      ['Date','Partner','Person','Description','Amount','Category','Payment mode','Status','Notes'],
+      ['Date','Partner','Person','Description','Amount','Category','Payment mode','Status','Notes'].map(source => t(source)),
       source.map(e => [e.date, pName(e.partner, activeCompany), e.person, e.description, e.amount, e.category, e.payMode, e.status || 'approved', e.notes]))
-    toast(`⬇ ${source.length} entries exported`)
+    toast(t('⬇ {count} entries exported', { count: source.length }))
     if (bulkMode) exitBulk()
   }
 
@@ -83,23 +85,23 @@ export default function Entries() {
       {/* Search */}
       <div className={s.search}>
         <span>🔍</span>
-        <input className={s.searchIn} type='search' placeholder='Search entries…' value={searchQ} onChange={e => setSearchQ(e.target.value)} />
+        <input className={s.searchIn} type='search' placeholder={t('Search entries…')} value={searchQ} onChange={e => setSearchQ(e.target.value)} />
         {searchQ && <button className={s.clr} onClick={() => setSearchQ('')}>✕</button>}
         <button className={s.refBtn} onClick={() => refetch()}>{isFetching ? '⏳' : '↻'}</button>
-        <button className={s.refBtn} title="Advanced filters" onClick={() => setShowAdvanced(v => !v)}>☷</button>
-        <button className={s.refBtn} title="Export filtered entries" onClick={csvExport}>⬇</button>
+        <button className={s.refBtn} title={t('Advanced filters')} onClick={() => setShowAdvanced(v => !v)}>☷</button>
+        <button className={s.refBtn} title={t('Export filtered entries')} onClick={csvExport}>⬇</button>
       </div>
 
       {showAdvanced && (
         <div className="card" style={{ margin:'0 14px 12px', padding:12, display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
           <select className="inp" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-            <option value="all">All statuses</option>
-            <option value="approved">Approved</option>
-            <option value="pending">Pending</option>
-            <option value="rejected">Rejected</option>
+            <option value="all">{t('All statuses')}</option>
+            <option value="approved">{t('Approved')}</option>
+            <option value="pending">{t('Pending')}</option>
+            <option value="rejected">{t('Rejected')}</option>
           </select>
           <select className="inp" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
-            <option value="all">All categories</option>
+            <option value="all">{t('All categories')}</option>
             {[...new Set(entries.map(e => e.category).filter(Boolean))].sort().map(cat =>
               <option key={cat} value={cat}>{cat}</option>)}
           </select>
@@ -109,7 +111,7 @@ export default function Entries() {
       {/* Month chips */}
       {months.length > 1 && (
         <div className={s.chips}>
-          <button className={s.chip+(filterMonth===null?' '+s.chipOn:'')} onClick={() => setFilterMonth(null)}>All</button>
+          <button className={s.chip+(filterMonth===null?' '+s.chipOn:'')} onClick={() => setFilterMonth(null)}>{t('All')}</button>
           {months.map(m => (
             <button key={m.key} className={s.chip+(filterMonth===m.key?' '+s.chipOn:'')}
               onClick={() => setFilterMonth(filterMonth===m.key?null:m.key)}>{m.label}</button>
@@ -120,7 +122,7 @@ export default function Entries() {
       {/* Partner tabs */}
       {cfg.isMulti && (
         <div className={s.pTabs}>
-          <button className={s.pTab+(filterPartner==='all'?' '+s.pTabOn:'')} onClick={() => setFilterPartner('all')}>All</button>
+          <button className={s.pTab+(filterPartner==='all'?' '+s.pTabOn:'')} onClick={() => setFilterPartner('all')}>{t('All')}</button>
           {cfg.partners.map((name, i) => {
             const code = pCode(i)
             return (
@@ -135,7 +137,7 @@ export default function Entries() {
       {/* Summary strip */}
       {filtered.length > 0 && (
         <div className={s.strip}>
-          <span className={s.stripCt}>{filtered.length} entries</span>
+          <span className={s.stripCt}>{t('{count} entries', { count: filtered.length })}</span>
           <span className={s.stripTot}><Money amount={total} sym={sym} size='md' /></span>
         </div>
       )}
@@ -144,15 +146,15 @@ export default function Entries() {
       {bulkMode && (
         <div className={s.bulkBar}>
           <button className={s.bClose} onClick={exitBulk}>✕</button>
-          <span className={s.bCt}>{selected.size} selected</span>
-          <button className={s.bBtn} onClick={csvExport}>⬇ Export</button>
-          <button className={s.bBtn+' '+s.bDel} onClick={async()=>{ if(!confirm(`Delete ${selected.size}?`))return; await bulkDelete([...selected]); exitBulk() }}>🗑 Delete</button>
+          <span className={s.bCt}>{t('{count} selected', { count: selected.size })}</span>
+          <button className={s.bBtn} onClick={csvExport}>⬇ {t('Export')}</button>
+          <button className={s.bBtn+' '+s.bDel} onClick={async()=>{ if(!confirm(t('Delete {count}?', { count: selected.size })))return; await bulkDelete([...selected]); exitBulk() }}>🗑 {t('Delete')}</button>
         </div>
       )}
 
       {/* List */}
       {filtered.length === 0 ? (
-        <div className='empty'><div className='icon'>{searchQ?'🔍':'📋'}</div><p>{searchQ?'No results':'No entries yet'}</p></div>
+        <div className='empty'><div className='icon'>{searchQ?'🔍':'📋'}</div><p>{searchQ?t('No results'):t('No entries yet')}</p></div>
       ) : (
         <div>
           {dates.map(dk => {
@@ -172,7 +174,7 @@ export default function Entries() {
                       onTap={() => bulkMode && toggleBulk(e.id)}
                       onLongPress={() => { setBulkMode(true); setSelected(new Set([e.id])) }}
                       onEdit={() => { setEditingId(e.id); setPanel('add') }}
-                      onDelete={async() => { if(confirm('Delete?')) await remove(e.id) }}
+                      onDelete={async() => { if(confirm(t('Delete?'))) await remove(e.id) }}
                     />
                   ))}
                 </div>
@@ -187,6 +189,7 @@ export default function Entries() {
 
 // ── Single row ────────────────────────────────────────────────
 function EntryRow({ entry, cfg, co, sym, customCats, canEdit, canDelete, bulkMode, selected, onTap, onLongPress, onEdit, onDelete }) {
+  const { t } = useI18n()
   const rowRef = useRef()
   const startX = useRef(0)
   const lpRef  = useRef()
@@ -218,8 +221,8 @@ function EntryRow({ entry, cfg, co, sym, customCats, canEdit, canDelete, bulkMod
     <div className={s.rowWrap} onClick={close}>
       {/* Actions behind */}
       <div className={s.swipe}>
-        {canEdit  && <button className={s.aEdit} onClick={e=>{e.stopPropagation();close();onEdit()}}>✏️<br/><span>Edit</span></button>}
-        {canDelete && <button className={s.aDel} onClick={e=>{e.stopPropagation();close();onDelete()}}>🗑<br/><span>Del</span></button>}
+        {canEdit  && <button className={s.aEdit} onClick={e=>{e.stopPropagation();close();onEdit()}}>✏️<br/><span>{t('Edit')}</span></button>}
+        {canDelete && <button className={s.aDel} onClick={e=>{e.stopPropagation();close();onDelete()}}>🗑<br/><span>{t('Del')}</span></button>}
       </div>
       {/* Row */}
       <div ref={rowRef} className={s.row+(selected?' '+s.rowSel:'')+(bulkMode?' '+s.rowBulk:'')}

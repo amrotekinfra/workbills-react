@@ -1,3 +1,4 @@
+import { useI18n } from '../hooks/useI18n'
 import { useState, useMemo } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { useIncome } from '../hooks/useIncome'
@@ -20,15 +21,16 @@ const INCOME_TYPES = [
 
 const typeInfo = v => INCOME_TYPES.find(t => t.v === v) || { e: '💰', l: v }
 
-const statusBadge = st => {
-  if (st === 'pending') return { label: 'Pending',  cls: 'pending'  }
-  if (st === 'partial') return { label: 'Partial',  cls: 'partial'  }
-  return                       { label: 'Received', cls: 'received' }
+const statusBadge = (st, t) => {
+  if (st === 'pending') return { label: t('Pending'),  cls: 'pending'  }
+  if (st === 'partial') return { label: t('Partial'),  cls: 'partial'  }
+  return                       { label: t('Received'), cls: 'received' }
 }
 
 // ── Component ────────────────────────────────────────────────────────────────
 
 export default function IncomeLedger() {
+  const { t } = useI18n()
   const toast  = useToast()
   const { incomes, setPanel, setEditingIncomeId } = useStore()
   const { activeCompany } = usePersistedStore()
@@ -95,7 +97,7 @@ export default function IncomeLedger() {
     csvDownload(`Income_${new Date().toISOString().slice(0,10)}.csv`,
       ['Date','Client','Bill No','Description','Amount','Type','Status','Payment Mode','Project','Notes'],
       filtered.map(i => [i.date,i.client,i.bill_no,i.description,i.amount,i.income_type,i.status,i.pay_mode,i.project_id,i.notes]))
-    toast(`⬇ ${filtered.length} income entries exported`)
+    toast(t('⬇ {count} income entries exported', { count: filtered.length }))
   }
 
   // ── Group by date ─────────────────────────────────────────────────────────
@@ -111,14 +113,14 @@ export default function IncomeLedger() {
   }, [filtered])
 
   // ── Format date label ─────────────────────────────────────────────────────
-  const fmtDayLabel = str => {
+  const fmtDayLabel = (str, translate) => {
     const p = str?.split('/')
     if (!p || p.length !== 3) return str
     const d = new Date(+p[2], +p[1]-1, +p[0]); d.setHours(0,0,0,0)
     const t = new Date(); t.setHours(0,0,0,0)
     const y = new Date(t); y.setDate(t.getDate()-1)
-    if (d.getTime() === t.getTime()) return 'Today'
-    if (d.getTime() === y.getTime()) return 'Yesterday'
+    if (d.getTime() === t.getTime()) return translate('Today')
+    if (d.getTime() === y.getTime()) return translate('Yesterday')
     return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
   }
 
@@ -128,7 +130,7 @@ export default function IncomeLedger() {
     setPanel('addincome')
   }
   const handleDelete = async id => {
-    if (!confirm('Delete this income record?')) return
+    if (!confirm(t('Delete this income record?'))) return
     await remove(id)
   }
 
@@ -147,11 +149,9 @@ export default function IncomeLedger() {
     <div className={s.panel}>
       <div className={s.empty}>
         <div className={s.emptyIcon}>💰</div>
-        <div className={s.emptyTitle}>No income recorded yet</div>
-        <p className={s.emptyHint}>Record your first RA bill, milestone, or client payment</p>
-        <button className="btn-amber" onClick={() => setPanel('addincome')}>
-          + Record Income
-        </button>
+        <div className={s.emptyTitle}>{t("No income recorded yet")}</div>
+        <p className={s.emptyHint}>{t("Record your first RA bill, milestone, or client payment")}</p>
+        <button className="btn-amber" onClick={() => setPanel('addincome')}>{' '}{t("+ Record Income")}{' '}</button>
       </div>
     </div>
   )
@@ -163,21 +163,21 @@ export default function IncomeLedger() {
       <div className={s.kpiStrip}>
         <div className={s.kpiCard}>
           <div className={s.kpiVal}><Money amount={totalReceived} sym={sym} size='sm' /></div>
-          <div className={s.kpiLbl}>Received</div>
+          <div className={s.kpiLbl}>{t("Received")}</div>
         </div>
         {totalPending > 0 && (
           <div className={s.kpiCard}>
             <div className={s.kpiVal + ' ' + s.kpiAmb}><Money amount={totalPending} sym={sym} size='sm' /></div>
-            <div className={s.kpiLbl}>Pending</div>
+            <div className={s.kpiLbl}>{t("Pending")}</div>
           </div>
         )}
         <div className={s.kpiCard}>
           <div className={s.kpiVal + ' ' + s.kpiGrn}><Money amount={grandTotal} sym={sym} size='sm' /></div>
-          <div className={s.kpiLbl}>Grand Total</div>
+          <div className={s.kpiLbl}>{t("Grand Total")}</div>
         </div>
         <div className={s.kpiCard}>
           <div className={s.kpiVal}>{filtered.length}</div>
-          <div className={s.kpiLbl}>Entries</div>
+          <div className={s.kpiLbl}>{t("Entries")}</div>
         </div>
       </div>
 
@@ -190,7 +190,7 @@ export default function IncomeLedger() {
               <div key={v} className={s.typeBreakChip}
                 onClick={() => setTypeFilter(typeFilter === v ? 'all' : v)}>
                 <span>{ti.e}</span>
-                <span className={s.tbLabel}>{ti.l}</span>
+                <span className={s.tbLabel}>{t(ti.l)}</span>
                 <span className={s.tbAmt}><Money amount={amt} sym={sym} size='sm' /></span>
               </div>
             )
@@ -203,7 +203,7 @@ export default function IncomeLedger() {
         <span>🔍</span>
         <input
           className={s.searchIn}
-          placeholder="Search client, bill no, description…"
+          placeholder={t("Search client, bill no, description…")}
           value={searchQ}
           onChange={e => setSearchQ(e.target.value)}
         />
@@ -220,7 +220,7 @@ export default function IncomeLedger() {
           <button
             className={s.chip + (!monthFilter ? ' ' + s.chipOn : '')}
             onClick={() => setMonthFilter(null)}
-          >All</button>
+          >{t("All")}</button>
           {months.map(m => (
             <button
               key={m.key}
@@ -233,43 +233,42 @@ export default function IncomeLedger() {
 
       {/* ── Type + status filters ─────────────────────────────────────────── */}
       {projectsError && (
-        <div role="alert" style={{ color: 'var(--red)', fontSize: 12, marginBottom: 8 }}>
-          Could not load projects: {projectsError.message}
+        <div role="alert" style={{ color: 'var(--red)', fontSize: 12, marginBottom: 8 }}>{t('Could not load projects: {message}', { message: projectsError.message })}
         </div>
       )}
       <div className={s.filterRow}>
         <div className={s.filterGroup}>
-          <span className={s.filterLabel}>Type</span>
+          <span className={s.filterLabel}>{t("Type")}</span>
           <div className={s.filterPills}>
             <button className={s.fp + (typeFilter === 'all' ? ' ' + s.fpOn : '')}
-              onClick={() => setTypeFilter('all')}>All</button>
-            {INCOME_TYPES.map(t => (
-              <button key={t.v}
-                className={s.fp + (typeFilter === t.v ? ' ' + s.fpOn : '')}
-                onClick={() => setTypeFilter(typeFilter === t.v ? 'all' : t.v)}>
-                {t.e} {t.l.split(' ')[0]}
+              onClick={() => setTypeFilter('all')}>{t("All")}</button>
+            {INCOME_TYPES.map(type => (
+              <button key={type.v}
+                className={s.fp + (typeFilter === type.v ? ' ' + s.fpOn : '')}
+                onClick={() => setTypeFilter(typeFilter === type.v ? 'all' : type.v)}>
+                {type.e} {t(type.l)}
               </button>
             ))}
           </div>
         </div>
         <div className={s.filterGroup}>
-          <span className={s.filterLabel}>Status</span>
+          <span className={s.filterLabel}>{t("Status")}</span>
           <div className={s.filterPills}>
             {['all','received','pending','partial'].map(st => (
               <button key={st}
                 className={s.fp + (statusFilter === st ? ' ' + s.fpOn : '')}
                 onClick={() => setStatusFilter(st)}>
-                {st === 'all' ? 'All' : st.charAt(0).toUpperCase() + st.slice(1)}
+                {st === 'all' ? t('All') : t(st.charAt(0).toUpperCase() + st.slice(1))}
               </button>
             ))}
           </div>
         </div>
         {projects.length > 0 && (
           <div className={s.filterGroup}>
-            <span className={s.filterLabel}>Project</span>
+            <span className={s.filterLabel}>{t("Project")}</span>
             <div className={s.filterPills}>
               <button className={s.fp + (projFilter === 'all' ? ' ' + s.fpOn : '')}
-                onClick={() => setProjFilter('all')}>All</button>
+                onClick={() => setProjFilter('all')}>{t("All")}</button>
               {projects.slice(0, 5).map(p => (
                 <button key={p.id}
                   className={s.fp + (projFilter === p.id ? ' ' + s.fpOn : '')}
@@ -284,33 +283,27 @@ export default function IncomeLedger() {
 
       {/* ── Add button ────────────────────────────────────────────────────── */}
       <div className={s.addBtnRow}>
-        <button className={s.addBtn} onClick={() => setPanel('addincome')}>
-          + Record Income
-        </button>
-        <button className={s.plBtn} onClick={() => setPanel('pnl')}>
-          📊 P&L View
-        </button>
+        <button className={s.addBtn} onClick={() => setPanel('addincome')}>{' '}{t("+ Record Income")}{' '}</button>
+        <button className={s.plBtn} onClick={() => setPanel('pnl')}>{' '}{t("📊 P&L View")}{' '}</button>
       </div>
 
       {/* ── Ledger ────────────────────────────────────────────────────────── */}
       {filtered.length === 0 ? (
-        <div className={s.noMatch}>
-          No entries match your filters
-        </div>
+        <div className={s.noMatch}>{' '}{t("No entries match your filters")}{' '}</div>
       ) : (
         grouped.map(([date, rows]) => {
           const dayTotal = rows.reduce((s, i) => s + i.amount, 0)
           return (
             <div key={date} className={s.dayGroup}>
               <div className={s.dayHdr}>
-                <span className={s.dayLabel}>{fmtDayLabel(date)}</span>
+                <span className={s.dayLabel}>{fmtDayLabel(date, t)}</span>
                 <span className={s.dayDate}>{date}</span>
                 <span className={s.dayTotal}><Money amount={dayTotal} sym={sym} size='sm' /></span>
               </div>
 
               {rows.map(inc => {
                 const ti  = typeInfo(inc.income_type)
-                const sb  = statusBadge(inc.status)
+                const sb  = statusBadge(inc.status, t)
                 const proj = inc.project_id ? projMap[inc.project_id] : null
                 return (
                   <div key={inc.id} className={s.incRow}>
@@ -320,7 +313,7 @@ export default function IncomeLedger() {
                     <div className={s.incMain}>
                       <div className={s.incClient}>{inc.client || '—'}</div>
                       <div className={s.incMeta}>
-                        <span className={s.incType}>{ti.l}</span>
+                        <span className={s.incType}>{t(ti.l)}</span>
                         {inc.bill_no && <span className={s.incBill}>#{inc.bill_no}</span>}
                         {proj && <span className={s.incProj}>📁 {proj.name}</span>}
                       </div>

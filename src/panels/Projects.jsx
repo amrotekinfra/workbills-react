@@ -8,6 +8,7 @@ import { partnerConfig } from '../store'
 import { withApiError } from '../lib/apiError'
 import { sanitizeName } from '../lib/validators'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
+import { useI18n } from '../hooks/useI18n'
 import { getProjects, saveProject, deleteProject } from '../lib/localData'
 import {
   calculateProjectPartnerFinance,
@@ -21,6 +22,7 @@ const COLORS = ['#3a6652','#ea580c','#7c3aed','#0891b2','#e8920a','#dc2626','#16
 const EMOJIS = ['📁','🏗️','🏠','🏢','🏭','🌿','⚡','🚧','🔑','📐']
 
 export default function Projects() {
+  const { t } = useI18n()
   const toast = useToast()
   const { entries, incomes, isDemo, role, projectIds } = useStore()
   const { activeCompany } = usePersistedStore()
@@ -71,8 +73,8 @@ export default function Projects() {
     } catch (error) {
       setProjects([])
       setLoadError(error.code === '42P01' || error.code === 'PGRST205'
-        ? 'Project storage is not set up. Run supabase/project_access.sql in the Supabase SQL Editor.'
-        : error.message || 'Could not load projects.')
+        ? t('Project storage is not set up. Run supabase/project_access.sql in the Supabase SQL Editor.')
+        : error.message || t('Could not load projects.'))
     } finally {
       setLoading(false)
     }
@@ -100,10 +102,10 @@ export default function Projects() {
   }
 
   const save = async () => {
-    if (!name.trim()) { toast('Enter a project name'); return }
-    if (!activeCompany?.id) { toast('Select a company before creating a project'); return }
+    if (!name.trim()) { toast(t('Enter a project name')); return }
+    if (!activeCompany?.id) { toast(t('Select a company before creating a project')); return }
     if (partnerCodes.length > 1 && !isValidPartnerShares(partnerShares, partnerCodes)) {
-      toast('Project partner shares must be between 0 and 100 and total exactly 100%.')
+      toast(t('Project partner shares must be between 0 and 100 and total exactly 100%.'))
       return
     }
     setSaving(true)
@@ -124,7 +126,7 @@ export default function Projects() {
       if (isDemo) {
         const saved = saveProject(activeCompany.id, { ...row, id: editing?.id || null })
         setProjects(saved)
-        toast(editing ? '✓ Project updated' : '✓ Project created')
+        toast(t(editing ? '✓ Project updated' : '✓ Project created'))
       } else {
         const result = await withApiError(
           () => editing
@@ -135,36 +137,36 @@ export default function Projects() {
         if (!result.success) {
           const error = result.error
           toast(error.code === '42P01' || error.code === 'PGRST205'
-            ? 'Project storage is not set up. Run supabase/project_access.sql in the Supabase SQL Editor.'
+            ? t('Project storage is not set up. Run supabase/project_access.sql in the Supabase SQL Editor.')
             : error.causeMessage || error.message)
           return
         }
         if (!result.data?.[0]) {
-          toast('Project was not returned after saving. Check project table permissions and try again.')
+          toast(t('Project was not returned after saving. Check project table permissions and try again.'))
           return
         }
         setProjects(current => editing
           ? current.map(project => project.id === editing.id ? result.data[0] : project)
           : [result.data[0], ...current])
-        toast(editing ? '✓ Project updated' : '✓ Project created')
+        toast(t(editing ? '✓ Project updated' : '✓ Project created'))
       }
       queryClient.invalidateQueries({ queryKey: ['project-options', activeCompany.id] })
       setShowForm(false)
       resetForm()
     } catch (error) {
-      toast(error.message || 'Could not save project.')
+      toast(error.message || t('Could not save project.'))
     } finally {
       setSaving(false)
     }
   }
 
   const del = async (p) => {
-    if (!confirm(`Delete "${p.name}"?`)) return
+    if (!confirm(t('Delete "{name}"?', { name: p.name }))) return
 
     if (isDemo) {
       setProjects(deleteProject(activeCompany.id, p.id))
       queryClient.invalidateQueries({ queryKey: ['project-options', activeCompany.id] })
-      toast('Deleted')
+      toast(t('Deleted'))
       return
     }
 
@@ -176,7 +178,7 @@ export default function Projects() {
     if (result.success) {
       setProjects(current => current.filter(x => x.id !== p.id))
       queryClient.invalidateQueries({ queryKey:['project-options', activeCompany.id] })
-      toast('Deleted')
+      toast(t('Deleted'))
     } else {
       toast(result.error.causeMessage || result.error.message)
     }
@@ -203,18 +205,18 @@ export default function Projects() {
   return (
     <div className={s.panel}>
       <div className={s.toolbar}>
-        <h2 className={s.title}>Projects & Sites</h2>
-        {canCreateProjects && <button className="btn-prim" onClick={openNew}>+ New Project</button>}
+        <h2 className={s.title}>{t('Projects & Sites')}</h2>
+        {canCreateProjects && <button className="btn-prim" onClick={openNew}>{t('+ New Project')}</button>}
       </div>
 
       {loading ? (
-        <div className="empty-state"><div className="icon">⏳</div><p>Loading…</p></div>
+        <div className="empty-state"><div className="icon">⏳</div><p>{t('Loading…')}</p></div>
       ) : loadError ? (
         <div className="empty-state"><div className="icon">⚠️</div><p>{loadError}</p></div>
       ) : projects.length === 0 ? (
         <div className="empty-state">
           <div className="icon">📁</div>
-          <p>No projects yet. Create one to tag expenses to a site.</p>
+          <p>{t('No projects yet. Create one to tag expenses to a site.')}</p>
         </div>
       ) : (
         <div className={s.grid}>
@@ -244,62 +246,62 @@ export default function Projects() {
                   </div>
                   {canManageProjects && (
                     <div className={s.cardActions}>
-                      <button className={s.iconBtn} onClick={() => openEdit(p)} aria-label={`Edit ${p.name}`}>✏️</button>
-                      <button className={s.iconBtn} onClick={() => del(p)} aria-label={`Delete ${p.name}`}>🗑</button>
+                      <button className={s.iconBtn} onClick={() => openEdit(p)} aria-label={t('Edit {name}', { name: p.name })}>✏️</button>
+                      <button className={s.iconBtn} onClick={() => del(p)} aria-label={t('Delete {name}', { name: p.name })}>🗑</button>
                     </div>
                   )}
                 </div>
 
                 <div className={s.cardSpend}>
                   <div className={s.spendRow}>
-                    <span className={s.spendLabel}>Approved costs</span>
+                    <span className={s.spendLabel}>{t('Approved costs')}</span>
                     <span className={s.spendAmt + (over ? ' '+s.over : '')}>{fmt(spent, sym)}</span>
                   </div>
                   {income.billed > 0 && (
                     <div className={s.spendRow}>
-                      <span className={s.spendLabel}>Income billed</span>
+                      <span className={s.spendLabel}>{t('Income billed')}</span>
                       <span className={s.spendAmt}>{fmt(income.billed, sym)}</span>
                     </div>
                   )}
                   <div className={s.spendRow}>
-                    <span className={s.spendLabel}>Income received</span>
+                    <span className={s.spendLabel}>{t('Income received')}</span>
                     <span className={s.spendAmt}>{fmt(income.received, sym)}</span>
                   </div>
                   <div className={s.spendRow}>
-                    <span className={s.spendLabel}>Received less costs</span>
+                    <span className={s.spendLabel}>{t('Received less costs')}</span>
                     <span className={s.spendAmt + (net < 0 ? ' '+s.over : '')}>{fmt(net, sym)}</span>
                   </div>
                   {income.pending > 0 && (
                     <div className={s.spendRow}>
-                      <span className={s.spendLabel}>Pending bills</span>
+                      <span className={s.spendLabel}>{t('Pending bills')}</span>
                       <span className={s.spendAmt}>{fmt(income.pending, sym)}</span>
                     </div>
                   )}
                   {income.partial > 0 && (
                     <div className={s.spendRow}>
-                      <span className={s.spendLabel}>Partial bills (full value)</span>
+                      <span className={s.spendLabel}>{t('Partial bills (full value)')}</span>
                       <span className={s.spendAmt}>{fmt(income.partial, sym)}</span>
                     </div>
                   )}
                   {budget > 0 && (
                     <>
                       <div className={s.spendRow}>
-                        <span className={s.spendLabel}>Budget</span>
+                        <span className={s.spendLabel}>{t('Budget')}</span>
                         <span className={s.spendAmt}>{fmt(budget, sym)}</span>
                       </div>
                       <div className={s.budgetBar}>
                         <div className={s.budgetFill + (over ? ' '+s.budgetOver : '')} style={{ width: pct+'%' }} />
                       </div>
-                      {over && <div className={s.overMsg}>⚠️ Over budget by {fmt(spent - budget, sym)}</div>}
+                      {over && <div className={s.overMsg}>{t('⚠️ Over budget by {amount}', { amount: fmt(spent - budget, sym) })}</div>}
                     </>
                   )}
                 </div>
 
                 {partnerFinance && (
                   <div className={s.partnerFinance}>
-                    <div className={s.partnerFinanceTitle}>Partner split & settlement</div>
+                    <div className={s.partnerFinanceTitle}>{t('Partner split & settlement')}</div>
                     <div className={s.partnerFinanceHint}>
-                      Cost settlement uses approved spend; P&amp;L shares use recorded income less non-rejected expenses, excluding advances.
+                      {t('Cost settlement uses approved spend; P&L shares use recorded income less non-rejected expenses, excluding advances.')}
                     </div>
                     {partnerFinance.partners.map(partner => {
                       const partnerName = partnerNames[partnerCodes.indexOf(partner.code)] || partner.code
@@ -308,16 +310,16 @@ export default function Projects() {
                         <div key={partner.code} className={s.partnerFinanceRow}>
                           <div className={s.partnerFinanceName}>
                             <strong>{partnerName}</strong>
-                            <span>{partner.share.toFixed(2)}% share</span>
+                            <span>{t('{share}% share', { share: partner.share.toFixed(2) })}</span>
                           </div>
                           <div className={s.partnerFinanceValues}>
-                            <span>Paid {fmt(partner.paid, sym)} · Cost share {fmt(partner.allocatedCost, sym)}</span>
+                            <span>{t('Paid {paid} · Cost share {share}', { paid: fmt(partner.paid, sym), share: fmt(partner.allocatedCost, sym) })}</span>
                             <span className={partner.profitShare < 0 ? s.over : s.profitShare}>
-                              P&amp;L share {partner.profitShare < 0 ? '−' : ''}{fmt(Math.abs(partner.profitShare), sym)}
+                              {t('P&L share {amount}', { amount: (partner.profitShare < 0 ? '−' : '') + fmt(Math.abs(partner.profitShare), sym) })}
                             </span>
                             {Math.abs(costVariance) >= 0.01 && (
                               <span className={costVariance > 0 ? s.profitShare : s.over}>
-                                {costVariance > 0 ? 'Overpaid' : 'Underpaid'} {fmt(Math.abs(costVariance), sym)}
+                                {t(costVariance > 0 ? 'Overpaid {amount}' : 'Underpaid {amount}', { amount: fmt(Math.abs(costVariance), sym) })}
                               </span>
                             )}
                           </div>
@@ -325,25 +327,27 @@ export default function Projects() {
                       )
                     })}
                     {partnerFinance.costTotal > 0 && partnerFinance.settlement?.even && (
-                      <div className={s.settlementMessage}>✓ Project costs are settled between partners.</div>
+                      <div className={s.settlementMessage}>{t('✓ Project costs are settled between partners.')}</div>
                     )}
                     {partnerFinance.costTotal > 0 && partnerFinance.settlement && !partnerFinance.settlement.even && (
                       <div className={s.settlementMessage}>
-                        {partnerNames[partnerCodes.indexOf(partnerFinance.settlement.from)]} owes{' '}
-                        {partnerNames[partnerCodes.indexOf(partnerFinance.settlement.to)]}{' '}
-                        {fmt(partnerFinance.settlement.amount, sym)} for project costs.
+                        {t('{from} owes {to} {amount} for project costs.', {
+                          from: partnerNames[partnerCodes.indexOf(partnerFinance.settlement.from)],
+                          to: partnerNames[partnerCodes.indexOf(partnerFinance.settlement.to)],
+                          amount: fmt(partnerFinance.settlement.amount, sym),
+                        })}
                       </div>
                     )}
                     {partnerFinance.unattributedCosts >= 0.01 && (
                       <div className={s.unattributedMessage}>
-                        {fmt(partnerFinance.unattributedCosts, sym)} in approved costs have no partner assigned; settlement is incomplete.
+                        {t('{amount} in approved costs have no partner assigned; settlement is incomplete.', { amount: fmt(partnerFinance.unattributedCosts, sym) })}
                       </div>
                     )}
                   </div>
                 )}
 
                 <div className={s.cardCount}>
-                  {(entries.filter(e => e.project_id === p.id).length)} entries
+                  {t('{count} entries', { count: entries.filter(e => e.project_id === p.id).length })}
                 </div>
               </div>
             )
@@ -357,8 +361,8 @@ export default function Projects() {
           <div className={s.overlay} onClick={() => setShowForm(false)} />
           <div ref={projectDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="project-form-title" tabIndex={-1}>
             <div className={s.modalHdr}>
-              <h3 id="project-form-title">{editing ? 'Edit Project' : 'New Project'}</h3>
-              <button className={s.closeBtn} aria-label="Close project dialog" onClick={() => setShowForm(false)}>✕</button>
+              <h3 id="project-form-title">{t(editing ? 'Edit Project' : 'New Project')}</h3>
+              <button className={s.closeBtn} aria-label={t('Close project dialog')} onClick={() => setShowForm(false)}>✕</button>
             </div>
 
             <div className={s.emojiRow}>
@@ -368,20 +372,20 @@ export default function Projects() {
             </div>
 
             <div className={s.field}>
-              <label className={s.lbl}>Project Name</label>
-              <input className="inp" placeholder="e.g. Block B Foundation" value={name} onChange={e => setName(e.target.value)} />
+              <label className={s.lbl}>{t('Project Name')}</label>
+              <input className="inp" placeholder={t('e.g. Block B Foundation')} value={name} onChange={e => setName(e.target.value)} />
             </div>
             <div className={s.field}>
-              <label className={s.lbl}>Site / Location <span style={{fontWeight:400,color:'var(--txt4)'}}>optional</span></label>
-              <input className="inp" placeholder="e.g. Jaggayyapet Ward 5" value={site} onChange={e => setSite(e.target.value)} />
+              <label className={s.lbl}>{t('Site / Location')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
+              <input className="inp" placeholder={t('e.g. Jaggayyapet Ward 5')} value={site} onChange={e => setSite(e.target.value)} />
             </div>
             <div className={s.field}>
-              <label className={s.lbl}>Budget <span style={{fontWeight:400,color:'var(--txt4)'}}>optional</span></label>
-              <input className="inp" type="number" placeholder="Total budget amount" value={budget} onChange={e => setBudget(e.target.value)} />
+              <label className={s.lbl}>{t('Budget')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
+              <input className="inp" type="number" placeholder={t('Total budget amount')} value={budget} onChange={e => setBudget(e.target.value)} />
             </div>
             {partnerCodes.length > 1 && (
               <div className={s.field}>
-                <label className={s.lbl}>Partner ownership shares</label>
+                <label className={s.lbl}>{t('Partner ownership shares')}</label>
                 {partnerCodes.map((code, index) => (
                   <div key={code} className={s.shareInputRow}>
                     <label htmlFor={`partner-share-${code}`}>{partnerNames[index]}</label>
@@ -405,20 +409,19 @@ export default function Projects() {
                   </div>
                 ))}
                 <div className={s.shareTotal}>
-                  Total: {partnerCodes.reduce((total, code) => total + (Number(partnerShares[code]) || 0), 0).toFixed(2)}%
-                  {' '}— must equal 100%.
+                  {t('Total: {total}% — must equal 100%.', { total: partnerCodes.reduce((total, code) => total + (Number(partnerShares[code]) || 0), 0).toFixed(2) })}
                 </div>
               </div>
             )}
             <div className={s.field}>
-              <label className={s.lbl}>Colour</label>
+              <label className={s.lbl}>{t('Colour')}</label>
               <div className={s.colorRow}>
                 {COLORS.map(c => (
                   <button key={c} className={s.colorDot + (color===c ? ' '+s.colorDotSel : '')} style={{ background: c }} onClick={() => setColor(c)} />
                 ))}
               </div>
             </div>
-            <button className="btn-prim" onClick={save} disabled={saving}>{saving ? 'Saving…' : editing ? 'Update' : 'Create Project'}</button>
+            <button className="btn-prim" onClick={save} disabled={saving}>{saving ? t('Saving…') : editing ? t('Update') : t('Create Project')}</button>
           </div>
         </>
       )}

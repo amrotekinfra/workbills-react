@@ -1,3 +1,4 @@
+import { useI18n } from '../hooks/useI18n'
 import { useMemo, useState } from 'react'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { pCode, pColor, pBg, getCatInfo, parseDate } from '../lib/supabase'
@@ -5,6 +6,7 @@ import s from './Summary.module.css'
 
 /* ─── Money ──────────────────────────────────────────────────────────────── */
 function Money({ amount, sym = '₹', size = 'md', className = '', style }) {
+  const { t } = useI18n()
   const n = Math.round(amount || 0).toLocaleString('en-IN')
   return (
     <span className={`${s.money} ${s['sz_' + size]} ${className}`} style={style}>
@@ -16,6 +18,7 @@ function Money({ amount, sym = '₹', size = 'md', className = '', style }) {
 
 /* ─── Sparkline ──────────────────────────────────────────────────────────── */
 function Sparkline({ values, color = '#4ade80', width = 90, height = 36 }) {
+  const { t } = useI18n()
   if (!values || values.length < 2) return null
   const max = Math.max(...values, 1)
   const pts = values.map((v, i) =>
@@ -43,6 +46,7 @@ function Sparkline({ values, color = '#4ade80', width = 90, height = 36 }) {
 
 /* ─── Trend area chart ───────────────────────────────────────────────────── */
 function TrendChart({ points, color = '#3a6652' }) {
+  const { t } = useI18n()
   if (!points || points.length < 2) return null
   const W = 280, H = 60
   const maxY = Math.max(...points.map(p => p.y), 1)
@@ -107,14 +111,14 @@ const PIE = ['#3a6652','#ea580c','#7c3aed','#0891b2',
              '#dc2626','#16a34a','#e8920a','#9333ea',
              '#2563eb','#ca8a04','#0f766e','#be185d']
 
-const fmtShort = str => {
+const fmtShort = (str, locale) => {
   if (!str) return ''
   const p = str.split('/')
   if (p.length !== 3) return str
   const d = new Date(+p[2], +p[1] - 1, +p[0])
-  return isNaN(d) ? str : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+  return isNaN(d) ? str : d.toLocaleDateString(`${locale}-IN`, { day: 'numeric', month: 'short' })
 }
-const fmtFull = str => {
+const fmtFull = (str, t, locale) => {
   if (!str) return ''
   const p = str.split('/')
   if (p.length !== 3) return str
@@ -123,9 +127,9 @@ const fmtFull = str => {
   const now = new Date(); now.setHours(0, 0, 0, 0)
   const dd = new Date(d); dd.setHours(0, 0, 0, 0)
   const diff = Math.round((now - dd) / 86400000)
-  if (diff === 0) return 'Today'
-  if (diff === 1) return 'Yesterday'
-  return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+  if (diff === 0) return t('Today')
+  if (diff === 1) return t('Yesterday')
+  return d.toLocaleDateString(`${locale}-IN`, { weekday: 'short', day: 'numeric', month: 'short' })
 }
 const shortAmt = n => {
   if (!n) return '₹0'
@@ -137,6 +141,7 @@ const shortAmt = n => {
 
 /* ─── Main ───────────────────────────────────────────────────────────────── */
 export default function SummaryPanel() {
+  const { t, locale } = useI18n()
   const { entries, customCats } = useStore()
   const { activeCompany }       = usePersistedStore()
   const cfg = partnerConfig(activeCompany)
@@ -210,9 +215,9 @@ export default function SummaryPanel() {
     let cum = 0
     return sorted.map(([date, amt]) => {
       cum += amt
-      return { y: cum, label: fmtShort(date), labelShort: shortAmt(cum) }
+      return { y: cum, label: fmtShort(date, locale), labelShort: shortAmt(cum) }
     })
-  }, [real])
+  }, [real, locale])
 
   /* ── Sparkline (daily totals for hero) ── */
   const sparkVals = useMemo(() => {
@@ -235,7 +240,7 @@ export default function SummaryPanel() {
           const ed = parseDate(e.date)
           return ed.getMonth() === d.getMonth() && ed.getFullYear() === d.getFullYear()
         }).reduce((sum, e) => sum + (e.amount || 0), 0)
-        return { label: d.toLocaleString('en-IN', { month: 'short' }), amt }
+        return { label: d.toLocaleString(`${locale}-IN`, { month: 'short' }), amt }
       })
       const cm = {}
       ent.forEach(e => { cm[e.category] = (cm[e.category] || 0) + (e.amount || 0) })
@@ -246,7 +251,7 @@ export default function SummaryPanel() {
         .sort((a, b) => parseDate(b[0]) - parseDate(a[0])).slice(0, 5)
       return { nm, c, t, pct: total > 0 ? (t / total) * 100 : 0, byMonth, topCat, dailyRows, count: ent.length }
     })
-  }, [real, cfg, total])
+  }, [real, cfg, total, locale])
 
   /* ── Settlement ── */
   const settle = useMemo(() => {
@@ -299,8 +304,8 @@ export default function SummaryPanel() {
   if (!entries.length) return (
     <div className={s.empty}>
       <div className={s.emptyIcon}>📊</div>
-      <h3 className={s.emptyTitle}>No data yet</h3>
-      <p className={s.emptySub}>Add your first expense to see your summary dashboard</p>
+      <h3 className={s.emptyTitle}>{t("No data yet")}</h3>
+      <p className={s.emptySub}>{t("Add your first expense to see your summary dashboard")}</p>
     </div>
   )
 
@@ -312,7 +317,7 @@ export default function SummaryPanel() {
         {PERIODS.map(p => (
           <button key={p.v}
             className={s.tab + (period === p.v ? ' ' + s.tabOn : '')}
-            onClick={() => setPeriod(p.v)}>{p.l}</button>
+            onClick={() => setPeriod(p.v)}>{t(p.l)}</button>
         ))}
       </div>
 
@@ -324,19 +329,19 @@ export default function SummaryPanel() {
         <div className={s.heroZ}>
           <div className={s.heroTop}>
             <div className={s.heroLeft}>
-              <div className={s.heroLbl}>Total Spend</div>
+              <div className={s.heroLbl}>{t("Total Spend")}</div>
               <Money amount={total} sym={sym} size="hero" className={s.heroAmt} />
               <div className={s.heroMeta}>
                 <div className={s.heroSub}>
-                  {real.length} {real.length === 1 ? 'entry' : 'entries'} ·{' '}
-                  {period === 'month' ? 'this month' : period === 'week' ? 'last 7 days' : 'all time'}
+                  {real.length} {t(real.length === 1 ? 'entry' : 'entries')} ·{' '}
+                  {t(period === 'month' ? 'this month' : period === 'week' ? 'last 7 days' : 'all time')}
                 </div>
               </div>
             </div>
             {sparkVals.length >= 2 && (
               <div className={s.heroSpark}>
                 <Sparkline values={sparkVals} color="#4ade80" width={88} height={36} />
-                <div className={s.heroSparkLbl}>spend trend</div>
+                <div className={s.heroSparkLbl}>{t("spend trend")}</div>
               </div>
             )}
           </div>
@@ -345,19 +350,19 @@ export default function SummaryPanel() {
           <div className={s.heroPills}>
             <div className={s.pill}>
               <div className={s.pillVal}>{byCat.length}</div>
-              <div className={s.pillLbl}>Categories</div>
+              <div className={s.pillLbl}>{t("Categories")}</div>
             </div>
             <div className={s.pill}>
               <div className={s.pillVal}>{days}</div>
-              <div className={s.pillLbl}>Active Days</div>
+              <div className={s.pillLbl}>{t("Active Days")}</div>
             </div>
             <div className={s.pill}>
               <div className={s.pillVal}>{real.length}</div>
-              <div className={s.pillLbl}>Entries</div>
+              <div className={s.pillLbl}>{t("Entries")}</div>
             </div>
             <div className={s.pill}>
               <Money amount={avgDay} sym={sym} size="sm" className={s.pillAmt} />
-              <div className={s.pillLbl}>Avg / Day</div>
+              <div className={s.pillLbl}>{t("Avg / Day")}</div>
             </div>
           </div>
         </div>
@@ -371,7 +376,7 @@ export default function SummaryPanel() {
           <div className={s.kpiBig}>
             <div className={s.kpiBigAccent} style={{ background: PIE[0] }} />
             <div className={s.kpiIcon}>{getCatInfo(byCat[0]?.[0], customCats)?.e || '📦'}</div>
-            <div className={s.kpiLbl}>Top Category</div>
+            <div className={s.kpiLbl}>{t("Top Category")}</div>
             <div className={s.kpiBigVal}>
               {byCat[0]?.[0]?.split(' & ')[0]?.split('/')[0]?.trim() || '—'}
             </div>
@@ -382,10 +387,10 @@ export default function SummaryPanel() {
           <div className={s.kpiBig}>
             <div className={s.kpiBigAccent} style={{ background: '#e8920a' }} />
             <div className={s.kpiIcon}>📅</div>
-            <div className={s.kpiLbl}>Busiest Day</div>
-            <div className={s.kpiBigVal}>{busiestDay ? fmtShort(busiestDay[0]) : '—'}</div>
+            <div className={s.kpiLbl}>{t("Busiest Day")}</div>
+            <div className={s.kpiBigVal}>{busiestDay ? fmtShort(busiestDay[0], locale) : '—'}</div>
             <div className={s.kpiSub}>
-              {busiestDay ? `${shortAmt(busiestDay[1])} · 1 day` : '—'}
+              {busiestDay ? `${shortAmt(busiestDay[1])} · ${t('{count} day', { count: 1 })}` : '—'}
             </div>
           </div>
         </div>
@@ -393,19 +398,19 @@ export default function SummaryPanel() {
         <div className={s.kpiSmRow}>
           <div className={s.kpiSm}>
             <div className={s.kpiIcon}>📋</div>
-            <div className={s.kpiLbl}>Avg / Entry</div>
+            <div className={s.kpiLbl}>{t("Avg / Entry")}</div>
             <Money amount={avgEnt} sym={sym} size="sm" className={s.kpiSmVal} />
-            <div className={s.kpiSub}>{real.length} entries</div>
+            <div className={s.kpiSub}>{real.length}{' '}{t("entries")}</div>
           </div>
           <div className={s.kpiSm}>
             <div className={s.kpiIcon}>💵</div>
-            <div className={s.kpiLbl}>Cash %</div>
+            <div className={s.kpiLbl}>{t("Cash %")}</div>
             <div className={s.kpiSmVal}>{cashPct}%</div>
-            <div className={s.kpiSub}>{cashCount} of {src.length}</div>
+            <div className={s.kpiSub}>{cashCount}{' '}{t("of")}{' '}{src.length}</div>
           </div>
           <div className={s.kpiSm}>
             <div className={s.kpiIcon}>🔥</div>
-            <div className={s.kpiLbl}>Highest Bill</div>
+            <div className={s.kpiLbl}>{t("Highest Bill")}</div>
             <Money amount={highest?.amount || 0} sym={sym} size="sm" className={s.kpiSmVal} />
             <div className={s.kpiSub}>{highest?.person || '—'}</div>
           </div>
@@ -418,8 +423,8 @@ export default function SummaryPanel() {
       {cfg.isMulti && partnerTotals.length > 0 && (
         <div className={s.section}>
           <div className={s.secHdr}>
-            <span className={s.secTitle}>Partner Breakdown</span>
-            <span className={s.secHint}>tap to expand monthly detail</span>
+            <span className={s.secTitle}>{t("Partner Breakdown")}</span>
+            <span className={s.secHint}>{t("tap to expand monthly detail")}</span>
           </div>
 
           <div className={s.partnerGrid}>
@@ -435,7 +440,7 @@ export default function SummaryPanel() {
                     </div>
                     <div className={s.pcardInfo}>
                       <div className={s.pcardName}>{pt.nm}</div>
-                      <div className={s.pcardMeta}>{pt.count} entries</div>
+                      <div className={s.pcardMeta}>{pt.count}{' '}{t("entries")}</div>
                     </div>
                     <div className={s.pcardPct} style={{ color: pColor(pt.c) }}>
                       {pt.pct.toFixed(1)}%
@@ -451,7 +456,7 @@ export default function SummaryPanel() {
 
                 {openPtnr === pt.c && (
                   <div className={s.pcardDrill}>
-                    <div className={s.drillLbl}>Monthly Totals</div>
+                    <div className={s.drillLbl}>{t("Monthly Totals")}</div>
                     <div className={s.monthCells}>
                       {pt.byMonth.map((m, i) => (
                         <div key={i} className={s.mcell}
@@ -464,10 +469,10 @@ export default function SummaryPanel() {
                     </div>
                     {pt.dailyRows.length > 0 && (
                       <>
-                        <div className={s.drillLbl} style={{ marginTop: 10 }}>Daily</div>
+                        <div className={s.drillLbl} style={{ marginTop: 10 }}>{t("Daily")}</div>
                         {pt.dailyRows.map(([date, amt]) => (
                           <div key={date} className={s.drillRow}>
-                            <span className={s.drillDate}>{fmtShort(date)}</span>
+                            <span className={s.drillDate}>{fmtShort(date, locale)}</span>
                             <div className={s.drillTrack}>
                               <div className={s.drillFill}
                                 style={{ width: `${(amt / (pt.t || 1)) * 100}%`, background: pColor(pt.c) }} />
@@ -495,15 +500,15 @@ export default function SummaryPanel() {
             <div className={s.settle + ' ' + (settle.even ? s.settleGreen : s.settleAmber)}>
               {settle.even ? (
                 <>
-                  <span>✅ All settled — both partners spent equally</span>
-                  <span className={s.settleZero}>₹0 due</span>
+                  <span>{t("✅ All settled — both partners spent equally")}</span>
+                  <span className={s.settleZero}>{t("₹0 due")}</span>
                 </>
               ) : (
                 <>
                   <div>
-                    <div className={s.settleLbl}>Settlement Required</div>
+                    <div className={s.settleLbl}>{t("Settlement Required")}</div>
                     <div className={s.settleMsg}>
-                      <strong>{settle.receiver}</strong> owes <strong>{settle.payer}</strong>
+                      <strong>{settle.receiver}</strong>{' '}{t("owes")}{' '}<strong>{settle.payer}</strong>
                     </div>
                   </div>
                   <Money amount={settle.amt} sym={sym} size="lg" className={s.settleAmt} />
@@ -514,17 +519,17 @@ export default function SummaryPanel() {
 
           {runBal.length > 0 && (
             <div className={s.runWrap}>
-              <div className={s.runHdr}>Running balance (last {Math.min(runBal.length, 8)} days)</div>
+              <div className={s.runHdr}>{t("Running balance (last")}{' '}{Math.min(runBal.length, 8)}{' '}{t("days)")}</div>
               <div className={s.runTable}>
                 <div className={s.runHead}>
-                  <span>Date</span>
+                  <span>{t("Date")}</span>
                   <span style={{ color: pColor(pCode(0)) }}>{cfg.partners[0]}</span>
                   <span style={{ color: pColor(pCode(1)) }}>{cfg.partners[1]}</span>
-                  <span>Balance</span>
+                  <span>{t("Balance")}</span>
                 </div>
                 {runBal.slice(-8).map(({ date, c0, c1, diff }) => (
                   <div key={date} className={s.runRow}>
-                    <span className={s.runDate}>{fmtShort(date)}</span>
+                    <span className={s.runDate}>{fmtShort(date, locale)}</span>
                     <span style={{ color: pColor(pCode(0)), fontWeight: 700, fontSize: 12, fontFamily: 'var(--ff-num)', fontVariantNumeric: 'tabular-nums' }}>{shortAmt(c0)}</span>
                     <span style={{ color: pColor(pCode(1)), fontWeight: 700, fontSize: 12, fontFamily: 'var(--ff-num)', fontVariantNumeric: 'tabular-nums' }}>{shortAmt(c1)}</span>
                     <span className={s.runDiff + ' ' + (diff === 0 ? s.runEven : diff > 0 ? s.runPos : s.runNeg)}>
@@ -546,8 +551,8 @@ export default function SummaryPanel() {
         {/* ── Category visual bars ── */}
         <div className={s.colLeft}>
           <div className={s.secHdr}>
-            <span className={s.secTitle}>Spend by Category</span>
-            <span className={s.secHint}>tap to expand</span>
+            <span className={s.secTitle}>{t("Spend by Category")}</span>
+            <span className={s.secHint}>{t("tap to expand")}</span>
           </div>
 
           {/* Mini donut */}
@@ -576,7 +581,7 @@ export default function SummaryPanel() {
                     </svg>
                     <div className={s.donutSmallMid}>
                       <Money amount={total} sym={sym} size="xs" />
-                      <div className={s.donutSmallLbl}>total</div>
+                      <div className={s.donutSmallLbl}>{t("total")}</div>
                     </div>
                   </div>
                 )
@@ -633,7 +638,7 @@ export default function SummaryPanel() {
                         <div className={s.catEntryMid}>
                           <div className={s.catEntryPerson}>{e.person}</div>
                           <div className={s.catEntryMeta}>
-                            {fmtShort(e.date)}
+                            {fmtShort(e.date, locale)}
                             {e.description ? ' · ' + e.description : ''}
                             {cfg.isMulti && e.partner && (
                               <span className={s.partnerBadge}
@@ -647,7 +652,7 @@ export default function SummaryPanel() {
                       </div>
                     ))}
                     <div className={s.catFoot}>
-                      <span>{catEnt.length} entries</span>
+                      <span>{catEnt.length}{' '}{t("entries")}</span>
                       <Money amount={amt} sym={sym} size="sm" />
                     </div>
                   </div>
@@ -661,12 +666,12 @@ export default function SummaryPanel() {
         <div className={s.colRight}>
 
           <div className={s.secHdr}>
-            <span className={s.secTitle}>Top Payees</span>
-            <span className={s.secHint}>by total spend</span>
+            <span className={s.secTitle}>{t("Top Payees")}</span>
+            <span className={s.secHint}>{t("by total spend")}</span>
           </div>
           <div className={s.payees}>
             {byPayee.length === 0
-              ? <div className={s.noData}>No entries yet</div>
+              ? <div className={s.noData}>{t("No entries yet")}</div>
               : byPayee.map(([person, amt], i) => (
                 <div key={person} className={s.payeeRow}>
                   <div className={s.payeeAv}
@@ -676,8 +681,7 @@ export default function SummaryPanel() {
                   <div className={s.payeeInfo}>
                     <div className={s.payeeName}>{person}</div>
                     <div className={s.payeeMeta}>
-                      {real.filter(e => e.person === person).length} entries
-                    </div>
+                      {real.filter(e => e.person === person).length}{' '}{t("entries")}{' '}</div>
                   </div>
                   <div className={s.payeeBarWrap}>
                     <div className={s.payeeBar}
@@ -693,8 +697,8 @@ export default function SummaryPanel() {
           {trendPoints.length >= 2 && (
             <>
               <div className={s.secHdr} style={{ marginTop: 8 }}>
-                <span className={s.secTitle}>Spend Trend</span>
-                <span className={s.secHint}>cumulative total</span>
+                <span className={s.secTitle}>{t("Spend Trend")}</span>
+                <span className={s.secHint}>{t("cumulative total")}</span>
               </div>
               <TrendChart points={trendPoints} color="#3a6652" />
             </>
@@ -702,8 +706,8 @@ export default function SummaryPanel() {
 
           {/* Recent Activity */}
           <div className={s.secHdr} style={{ marginTop: 8 }}>
-            <span className={s.secTitle}>Recent Activity</span>
-            <span className={s.secHint}>{recent.length} latest</span>
+            <span className={s.secTitle}>{t("Recent Activity")}</span>
+            <span className={s.secHint}>{recent.length}{' '}{t("latest")}</span>
           </div>
           <div className={s.timeline}>
             {recent.map((e, i) => {
@@ -733,7 +737,7 @@ export default function SummaryPanel() {
                           {e.partner}
                         </span>
                       )}
-                      <span className={s.tlDate}>{fmtShort(e.date)}</span>
+                      <span className={s.tlDate}>{fmtShort(e.date, locale)}</span>
                     </div>
                   </div>
                 </div>
@@ -749,8 +753,8 @@ export default function SummaryPanel() {
       ══════════════════════════════════════════ */}
       <div className={s.section} style={{ marginTop: 10 }}>
         <div className={s.secHdr}>
-          <span className={s.secTitle}>By Day</span>
-          <span className={s.secHint}>tap any card to expand</span>
+          <span className={s.secTitle}>{t("By Day")}</span>
+          <span className={s.secHint}>{t("tap any card to expand")}</span>
         </div>
         <div className={s.dayGrid}>
           {byDay.map(([date, dayEnt]) => {
@@ -761,8 +765,8 @@ export default function SummaryPanel() {
               <div key={date} className={s.dayCard + (isOpen ? ' ' + s.dayCardOpen : '')}>
                 <button className={s.dayCardBtn} onClick={() => setExpandDay(isOpen ? null : date)}>
                   <div className={s.dayCardTop}>
-                    <div className={s.dayDate}>{fmtFull(date)}</div>
-                    <div className={s.dayCt}>{dayEnt.length} {dayEnt.length === 1 ? 'entry' : 'entries'}</div>
+                    <div className={s.dayDate}>{fmtFull(date, t, locale)}</div>
+                    <div className={s.dayCt}>{dayEnt.length} {t(dayEnt.length === 1 ? 'entry' : 'entries')}</div>
                   </div>
                   <Money amount={dayTot} sym={sym} size="md" className={s.dayAmt} />
                   <div className={s.dayBarWrap}>
@@ -795,7 +799,7 @@ export default function SummaryPanel() {
                       )
                     })}
                     <div className={s.dayFoot}>
-                      <span>Day total</span>
+                      <span>{t("Day total")}</span>
                       <Money amount={dayTot} sym={sym} size="sm" />
                     </div>
                   </div>

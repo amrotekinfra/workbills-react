@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store'
+import { useI18n } from '../hooks/useI18n'
 import s from './DemoWelcome.module.css'
 
 const FEATURES = [
@@ -18,6 +19,7 @@ const TOUR = [
 
 export default function DemoWelcome({ onClose }) {
   const { setPanel } = useStore()
+  const { t } = useI18n()
   const [step, setStep]       = useState('welcome') // 'welcome' | 'tour'
   const [done, setDone]       = useState(new Set())
 
@@ -34,14 +36,14 @@ export default function DemoWelcome({ onClose }) {
       <div className={s.sheet}>
         <div className={s.drag} />
         <div className={s.icon}>👋</div>
-        <h2 className={s.title}>Welcome to WorkBills</h2>
-        <p className={s.sub}>Track project expenses, split costs with partners, and manage your team — all from your phone.</p>
+        <h2 className={s.title}>{t('Welcome to WorkBills')}</h2>
+        <p className={s.sub}>{t('Track project expenses, split costs with partners, and manage your team — all from your phone.')}</p>
 
         <div className={s.demoBadge}>
           <span className={s.demoDot} />
           <div>
-            <div className={s.demoTitle}>Demo mode is active</div>
-            <div className={s.demoSub}>Real data from a sample construction project. Safe to explore — nothing is saved.</div>
+            <div className={s.demoTitle}>{t('Demo mode is active')}</div>
+            <div className={s.demoSub}>{t('Real data from a sample construction project. Safe to explore — nothing is saved.')}</div>
           </div>
         </div>
 
@@ -49,18 +51,18 @@ export default function DemoWelcome({ onClose }) {
           {FEATURES.map(f => (
             <div key={f.label} className={s.featCard}>
               <div className={s.featIcon}>{f.icon}</div>
-              <div className={s.featLabel}>{f.label}</div>
+              <div className={s.featLabel}>{t(f.label)}</div>
             </div>
           ))}
         </div>
 
         <button className={s.primaryBtn} onClick={() => setStep('tour')}>
-          Explore the demo →
+          {t('Explore the demo →')}
         </button>
         <button className={s.ghostBtn} onClick={onClose}>
-          I already have an account — Sign in
+          {t('I already have an account — Sign in')}
         </button>
-        <p className={s.footnote}>No sign-up needed to explore. Real data requires a free account.</p>
+        <p className={s.footnote}>{t('No sign-up needed to explore. Real data requires a free account.')}</p>
       </div>
     </div>
   )
@@ -72,34 +74,34 @@ export default function DemoWelcome({ onClose }) {
       <div className={s.sheet}>
         <div className={s.drag} />
         <div className={s.icon}>🗺️</div>
-        <h2 className={s.title}>Here's your tour</h2>
-        <p className={s.sub}>Tap each step to see it in action. Takes less than 2 minutes.</p>
+        <h2 className={s.title}>{t("Here's your tour")}</h2>
+        <p className={s.sub}>{t('Tap each step to see it in action. Takes less than 2 minutes.')}</p>
 
         <div className={s.progress}>
           <div className={s.progressBar} style={{ width: (doneCount / TOUR.length * 100) + '%' }} />
         </div>
-        <div className={s.progressLbl}>{doneCount} of {TOUR.length} done</div>
+        <div className={s.progressLbl}>{t('{done} of {total} done', { done: doneCount, total: TOUR.length })}</div>
 
         <div className={s.tourList}>
-          {TOUR.map((t, i) => (
+          {TOUR.map((tourStep, i) => (
             <button
               key={i}
               className={s.tourItem + (done.has(i) ? ' ' + s.tourDone : '')}
-              onClick={() => goPanel(t.panel, i)}
+              onClick={() => goPanel(tourStep.panel, i)}
             >
               <span className={s.tourArrow}>{done.has(i) ? '✓' : '→'}</span>
-              <span className={s.tourLabel}>{t.label}</span>
+              <span className={s.tourLabel}>{t(tourStep.label)}</span>
             </button>
           ))}
         </div>
 
         <button className={s.primaryBtn} onClick={() => { onClose(); /* TODO: go to register */ }}>
-          Looks good — let's set it up →
+          {t("Looks good — let's set it up →")}
         </button>
         <button className={s.ghostBtn} onClick={onClose}>
-          Keep exploring on my own
+          {t('Keep exploring on my own')}
         </button>
-        <p className={s.footnote}>Demo data is sample only — your real data stays private and secure.</p>
+        <p className={s.footnote}>{t('Demo data is sample only — your real data stays private and secure.')}</p>
       </div>
     </div>
   )

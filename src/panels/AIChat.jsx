@@ -1,6 +1,8 @@
+import { useI18n } from '../hooks/useI18n'
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { SYS_CATS, fmt, parseDate, pCode, pName, pColor } from '../lib/supabase'
+import { LOCALE_NAMES } from '../i18n/locales'
 import s from './AIChat.module.css'
 
 const QUICK = [
@@ -14,7 +16,7 @@ const QUICK = [
   'Give me a closing summary for today',
 ]
 
-function buildContext(entries, company, customCats) {
+function buildContext(entries, company, customCats, languageName) {
   const sym = company?.currency === 'USD' ? '$' : company?.currency === 'EUR' ? '€' : '₹'
   const now  = new Date()
   const thisMonth = entries.filter(e => {
@@ -84,10 +86,11 @@ ${topPayees || '  No payees yet'}
 RECENT 50 ENTRIES (date | person | description | category | amount | partner):
 ${recent50 || '  No entries yet'}
 
-Answer questions about these expenses clearly and helpfully. Use ${sym} for amounts. Be concise. If asked for a summary, format it nicely with bullet points. Always answer in the same language the user writes in.`
+Answer questions about these expenses clearly and helpfully. Use ${sym} for amounts. Be concise. If asked for a summary, format it nicely with bullet points. Answer in ${languageName} by default, even if the user writes in another language.`
 }
 
 export default function AIChat() {
+  const { t, locale } = useI18n()
   const { entries, customCats } = useStore()
   const { activeCompany } = usePersistedStore()
   const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
@@ -99,8 +102,8 @@ export default function AIChat() {
   const inputRef  = useRef(null)
 
   const systemContext = useMemo(
-    () => buildContext(entries, activeCompany, customCats),
-    [entries, activeCompany, customCats]
+    () => buildContext(entries, activeCompany, customCats, LOCALE_NAMES[locale]),
+    [entries, activeCompany, customCats, locale]
   )
 
   useEffect(() => {
@@ -128,10 +131,10 @@ export default function AIChat() {
         }),
       })
       const data = await res.json()
-      const reply = data.content?.[0]?.text || 'Sorry, I could not get a response.'
+      const reply = data.content?.[0]?.text || t('Sorry, I could not get a response.')
       setMessages(prev => [...prev, { role: 'assistant', content: reply }])
     } catch (err) {
-      setMessages(prev => [...prev, { role: 'assistant', content: '⚠️ Connection error. Check your internet and try again.' }])
+      setMessages(prev => [...prev, { role: 'assistant', content: t('⚠️ Connection error. Check your internet and try again.') }])
     } finally {
       setLoading(false)
       inputRef.current?.focus()
@@ -148,12 +151,12 @@ export default function AIChat() {
         <div className={s.headerLeft}>
           <div className={s.aiAvatar}>🤖</div>
           <div>
-            <div className={s.aiName}>WorkBills AI</div>
-            <div className={s.aiSub}>Knows your {entries.length} entries · {activeCompany?.name}</div>
+            <div className={s.aiName}>{t("WorkBills AI")}</div>
+            <div className={s.aiSub}>{t("Knows your")}{' '}{entries.length}{' '}{t("entries ·")}{' '}{activeCompany?.name}</div>
           </div>
         </div>
         {messages.length > 0 && (
-          <button className={s.clearBtn} onClick={clearChat}>Clear</button>
+          <button className={s.clearBtn} onClick={clearChat}>{t("Clear")}</button>
         )}
       </div>
 
@@ -162,14 +165,11 @@ export default function AIChat() {
         {messages.length === 0 ? (
           <div className={s.welcome}>
             <div className={s.welcomeIcon}>💬</div>
-            <div className={s.welcomeTitle}>Ask anything about your expenses</div>
-            <div className={s.welcomeSub}>
-              I have full access to your {entries.length} entries and can answer questions,
-              calculate totals, find patterns, or give you a closing summary.
-            </div>
+            <div className={s.welcomeTitle}>{t("Ask anything about your expenses")}</div>
+            <div className={s.welcomeSub}>{' '}{t("I have full access to your")}{' '}{entries.length}{' '}{t("entries and can answer questions, calculate totals, find patterns, or give you a closing summary.")}{' '}</div>
             <div className={s.quickGrid}>
               {QUICK.map(q => (
-                <button key={q} className={s.quickBtn} onClick={() => send(q)}>{q}</button>
+                <button key={q} className={s.quickBtn} onClick={() => send(t(q))}>{t(q)}</button>
               ))}
             </div>
           </div>
@@ -203,7 +203,7 @@ export default function AIChat() {
       {messages.length > 0 && (
         <div className={s.chips}>
           {QUICK.slice(0, 4).map(q => (
-            <button key={q} className={s.chip} onClick={() => send(q)} disabled={loading}>{q}</button>
+            <button key={q} className={s.chip} onClick={() => send(t(q))} disabled={loading}>{t(q)}</button>
           ))}
         </div>
       )}
@@ -213,7 +213,7 @@ export default function AIChat() {
         <textarea
           ref={inputRef}
           className={s.inputBox}
-          placeholder="Ask about your expenses…"
+          placeholder={t("Ask about your expenses…")}
           value={input}
           rows={1}
           onChange={e => setInput(e.target.value)}

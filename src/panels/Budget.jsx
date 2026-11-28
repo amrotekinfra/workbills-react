@@ -1,3 +1,4 @@
+import { useI18n } from '../hooks/useI18n'
 import { useState, useMemo, useRef, useEffect } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { fmt, SYS_CATS, getCatInfo } from '../lib/supabase'
@@ -14,6 +15,7 @@ const loadBudgets = (id) => {
 const saveBudgets = (id, data) => localStorage.setItem(storageKey(id), JSON.stringify(data))
 
 export default function Budget() {
+  const { t } = useI18n()
   const toast = useToast()
   const { entries, customCats } = useStore()
   const { activeCompany } = usePersistedStore()
@@ -45,7 +47,7 @@ export default function Budget() {
       if (spent <= limit) continue
       const alertKey = `wb_budget_alert_${activeCompany?.id}_${category}_${now.toISOString().slice(0,7)}`
       if (!sessionStorage.getItem(alertKey)) {
-        toast(`🔴 ${category} is over budget by ${fmt(spent-limit, sym)}`)
+        toast(t('🔴 {category} is over budget by {amount}', { category, amount: fmt(spent-limit, sym) }))
         sessionStorage.setItem(alertKey, '1')
       }
     }
@@ -55,12 +57,12 @@ export default function Budget() {
 
   const saveLimit = () => {
     const val = parseFloat(draft)
-    if (isNaN(val) || val < 0) { toast('Enter a valid amount'); return }
+    if (isNaN(val) || val < 0) { toast(t('Enter a valid amount')); return }
     const next = { ...budgets, [editing]: val }
     setBudgets(next)
     saveBudgets(activeCompany?.id, next)
     setEditing(null); setDraft('')
-    toast('✓ Budget limit saved')
+    toast(t('✓ Budget limit saved'))
   }
 
   const clearLimit = (cat) => {
@@ -68,7 +70,7 @@ export default function Budget() {
     delete next[cat]
     setBudgets(next)
     saveBudgets(activeCompany?.id, next)
-    toast('Limit removed')
+    toast(t('Limit removed'))
   }
 
   // Separate: cats with a limit vs without
@@ -98,13 +100,13 @@ export default function Budget() {
               </div>
               <div className={s.catMeta}>
                 <span className={s['status_'+status]}>
-                  {status==='over' ? '🔴 Over budget' : status==='warn' ? '🟡 Getting close' : '🟢 On track'}
+                  {status==='over' ? t('🔴 Over budget') : status==='warn' ? t('🟡 Getting close') : t('🟢 On track')}
                 </span>
-                <span style={{ fontSize:11, color:'var(--txt3)' }}>Limit: <Money amount={limit} sym={sym} size='sm' /></span>
+                <span style={{ fontSize:11, color:'var(--txt3)' }}>{t("Limit:")}{' '}<Money amount={limit} sym={sym} size='sm' /></span>
               </div>
             </>
           ) : (
-            <div style={{ fontSize:11, color:'var(--txt4)', marginTop:2 }}>No limit set</div>
+            <div style={{ fontSize:11, color:'var(--txt4)', marginTop:2 }}>{t("No limit set")}</div>
           )}
         </div>
         <div className={s.catActions}>
@@ -120,20 +122,20 @@ export default function Budget() {
   return (
     <div className={s.panel}>
       <div className={s.toolbar}>
-        <h2 className={s.title}>Budget Limits</h2>
+        <h2 className={s.title}>{t("Budget Limits")}</h2>
         <span className={s.sub}>{monthName}</span>
       </div>
-      <p className={s.hint}>Set monthly spend limits per category. Saved on this device.</p>
+      <p className={s.hint}>{t("Set monthly spend limits per category. Saved on this device.")}</p>
 
       {withLimit.length > 0 && (
         <div className={s.section}>
-          <div className={s.sectionLbl}>With Limits ({withLimit.length})</div>
+          <div className={s.sectionLbl}>{t("With Limits (")}{withLimit.length})</div>
           <div className={s.sectionGrid}>{withLimit.map(c => <BudgetRow key={c.n} cat={c} />)}</div>
         </div>
       )}
 
       <div className={s.section}>
-        <div className={s.sectionLbl}>No Limit ({withoutLimit.length})</div>
+        <div className={s.sectionLbl}>{t("No Limit (")}{withoutLimit.length})</div>
         <div className={s.sectionGrid}>{withoutLimit.map(c => <BudgetRow key={c.n} cat={c} />)}</div>
       </div>
 
@@ -143,23 +145,22 @@ export default function Budget() {
           <div className={s.overlay} onClick={() => setEditing(null)} />
           <div ref={budgetDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="budget-limit-title" tabIndex={-1}>
             <div className={s.modalHdr}>
-              <h3 id="budget-limit-title">Set limit for {editing}</h3>
-              <button className={s.closeBtn} aria-label="Close budget limit dialog" onClick={() => setEditing(null)}>✕</button>
+              <h3 id="budget-limit-title">{t("Set limit for")}{' '}{editing}</h3>
+              <button className={s.closeBtn} aria-label={t("Close budget limit dialog")} onClick={() => setEditing(null)}>✕</button>
             </div>
-            <div style={{ fontSize:13, color:'var(--txt3)', marginBottom:12 }}>
-              Current spend this month: <strong><Money amount={monthTotals[editing]||0} sym={sym} size='sm' /></strong>
+            <div style={{ fontSize:13, color:'var(--txt3)', marginBottom:12 }}>{' '}{t("Current spend this month:")}{' '}<strong><Money amount={monthTotals[editing]||0} sym={sym} size='sm' /></strong>
             </div>
             <input
               className="inp"
               type="number"
-              placeholder={`Monthly limit in ${activeCompany?.currency || 'INR'}`}
+              placeholder={t('Monthly limit in {currency}', { currency: activeCompany?.currency || 'INR' })}
               value={draft}
               onChange={e => setDraft(e.target.value)}
               autoFocus
             />
             <div style={{ display:'flex', gap:8, marginTop:12 }}>
-              <button className="btn-ghost" onClick={() => setEditing(null)}>Cancel</button>
-              <button className="btn-amber" style={{ flex:1 }} onClick={saveLimit}>Save Limit</button>
+              <button className="btn-ghost" onClick={() => setEditing(null)}>{t("Cancel")}</button>
+              <button className="btn-amber" style={{ flex:1 }} onClick={saveLimit}>{t("Save Limit")}</button>
             </div>
           </div>
         </>

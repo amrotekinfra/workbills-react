@@ -6,6 +6,7 @@ import { withApiError } from '../lib/apiError'
 import { sanitizeName, validateEmail } from '../lib/validators'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import { useProjectOptions } from '../hooks/useProjectOptions'
+import { useI18n } from '../hooks/useI18n'
 import s from './Team.module.css'
 
 const ROLE_META = {
@@ -15,6 +16,7 @@ const ROLE_META = {
 }
 
 export default function Team() {
+  const { t } = useI18n()
   const toast = useToast()
   const { user, role } = useStore()
   const { activeCompany, activeProjectId } = usePersistedStore()
@@ -88,9 +90,9 @@ export default function Team() {
 
   const invite = async () => {
     const validEmail = validateEmail(email)
-    if (!validEmail) { toast('Enter a valid email'); return }
+    if (!validEmail) { toast(t('Enter a valid email')); return }
     if (!projects.some(project => project.id === invProjectId)) {
-      toast('Select a project before inviting a team member')
+      toast(t('Select a project before inviting a team member'))
       return
     }
 
@@ -111,7 +113,11 @@ export default function Team() {
         return
       }
 
-      toast(`✓ ${validEmail} invited as ${invRole} for ${projects.find(project => project.id === invProjectId)?.name}`)
+      toast(t('✓ {email} invited as {role} for {project}', {
+        email: validEmail,
+        role: t(ROLE_META[invRole]?.label || invRole),
+        project: projects.find(project => project.id === invProjectId)?.name,
+      }))
       loadRequest.current += 1
       setMembers(prev => [...prev, {
         id: Date.now(), email: validEmail, role: invRole,
@@ -129,7 +135,7 @@ export default function Team() {
   }
 
   const changeRole = async (id, newRole) => {
-    if (!isOwner) { toast('Only the owner can change roles'); return }
+    if (!isOwner) { toast(t('Only the owner can change roles')); return }
 
     const result = await withApiError(
       () => supabase.from('users').update({ role: newRole }).eq('id', id),
@@ -138,17 +144,17 @@ export default function Team() {
 
     if (result.success) {
       setMembers(prev => prev.map(m => m.id === id ? { ...m, role: newRole } : m))
-      toast('✓ Role updated')
+      toast(t('✓ Role updated'))
     } else {
       toast(result.error.message)
     }
   }
 
   const changeProjectAccess = async (member, projectId) => {
-    if (!isOwner) { toast('Only the owner can change project access'); return }
-    if (member.local) { toast('This local team member cannot be updated in Supabase'); return }
+    if (!isOwner) { toast(t('Only the owner can change project access')); return }
+    if (member.local) { toast(t('This local team member cannot be updated in Supabase')); return }
     if (projectId && !projects.some(project => String(project.id) === String(projectId))) {
-      toast('Select a valid project')
+      toast(t('Select a valid project'))
       return
     }
 
@@ -163,17 +169,20 @@ export default function Team() {
         item.id === member.id ? { ...item, project_ids: projectIds } : item
       ))
       toast(projectId
-        ? `✓ ${member.email} assigned to ${projects.find(project => String(project.id) === String(projectId))?.name}`
-        : `✓ ${member.email} now has unrestricted company data access`)
+        ? t('✓ {email} assigned to {project}', {
+          email: member.email,
+          project: projects.find(project => String(project.id) === String(projectId))?.name,
+        })
+        : t('✓ {email} now has unrestricted company data access', { email: member.email }))
     } else {
       toast(result.error.causeMessage || result.error.message)
     }
   }
 
   const remove = async (id, email) => {
-    if (!isOwner) { toast('Only the owner can remove members'); return }
-    if (email === user?.email) { toast("You can't remove yourself"); return }
-    if (!confirm(`Remove ${email}?`)) return
+    if (!isOwner) { toast(t('Only the owner can remove members')); return }
+    if (email === user?.email) { toast(t("You can't remove yourself")); return }
+    if (!confirm(t('Remove {email}?', { email }))) return
 
     const result = await withApiError(
       () => supabase.from('users').delete().eq('id', id),
@@ -182,7 +191,7 @@ export default function Team() {
 
     if (result.success) {
       setMembers(prev => prev.filter(m => m.id !== id))
-      toast('Member removed')
+      toast(t('Member removed'))
     } else {
       toast(result.error.message)
     }
@@ -191,10 +200,10 @@ export default function Team() {
   return (
     <div className={s.panel}>
       <div className={s.toolbar}>
-        <h2 className={s.title}>Team</h2>
+        <h2 className={s.title}>{t('Team')}</h2>
         {isOwner && (
           <button className="btn-prim" onClick={() => setShowInvite(true)} disabled={!projects.length || projectsLoading}>
-            + Invite
+            {t('+ Invite')}
           </button>
         )}
       </div>
@@ -205,8 +214,8 @@ export default function Team() {
           <div key={k} className={s.legendItem}>
             <span className={s.roleDot} style={{ background: m.color }} />
             <div>
-              <div style={{ fontSize:12, fontWeight:700 }}>{m.label}</div>
-              <div style={{ fontSize:11, color:'var(--txt3)' }}>{m.desc}</div>
+              <div style={{ fontSize:12, fontWeight:700 }}>{t(m.label)}</div>
+              <div style={{ fontSize:11, color:'var(--txt3)' }}>{t(m.desc)}</div>
             </div>
           </div>
         ))}
@@ -214,7 +223,7 @@ export default function Team() {
 
       {/* Member list */}
       {loading ? (
-        <div className="empty-state"><div className="icon">⏳</div><p>Loading…</p></div>
+        <div className="empty-state"><div className="icon">⏳</div><p>{t('Loading…')}</p></div>
       ) : (
         <div className={s.list}>
           {members.map(m => {
@@ -230,11 +239,11 @@ export default function Team() {
                   {(m.email||'?')[0].toUpperCase()}
                 </div>
                 <div className={s.memberInfo}>
-                  <div className={s.memberEmail}>{m.email} {isMe && <span className={s.youTag}>you</span>}</div>
+                  <div className={s.memberEmail}>{m.email} {isMe && <span className={s.youTag}>{t('you')}</span>}</div>
                   {m.name && <div className={s.memberName}>{m.name}</div>}
                   {(m.project_ids || []).length > 0 && (
                     <div className={s.memberName}>
-                      Project: {(m.project_ids || []).map(id => projects.find(project => String(project.id) === String(id))?.name || 'Assigned project').join(', ')}
+                      {t('Project: {projects}', { projects: (m.project_ids || []).map(id => projects.find(project => String(project.id) === String(id))?.name || t('Assigned project')).join(', ') })}
                     </div>
                   )}
                   <span className={s.roleBadge} style={{ background: rm.color + '18', color: rm.color }}>
@@ -246,13 +255,13 @@ export default function Team() {
                     {!m.local && projects.length > 0 && (
                       <select
                         className={s.roleSelect}
-                        aria-label={`Project access for ${m.email}`}
+                        aria-label={t('Project access for {email}', { email: m.email })}
                         value={projectAccessValue}
                         onChange={event => changeProjectAccess(m, event.target.value)}
                       >
-                        <option value="">All company data (unrestricted)</option>
+                        <option value="">{t('All company data (unrestricted)')}</option>
                         {projectAccessValue === '__multiple__' && (
-                          <option value="__multiple__" disabled>Multiple projects assigned</option>
+                          <option value="__multiple__" disabled>{t('Multiple projects assigned')}</option>
                         )}
                         {projects.map(project => (
                           <option key={project.id} value={project.id}>{project.name}</option>
@@ -264,9 +273,9 @@ export default function Team() {
                       value={m.role}
                       onChange={e => changeRole(m.id, e.target.value)}
                     >
-                      <option value="owner">Owner</option>
-                      <option value="partner">Partner</option>
-                      <option value="employee">Employee</option>
+                      <option value="owner">{t('Owner')}</option>
+                      <option value="partner">{t('Partner')}</option>
+                      <option value="employee">{t('Employee')}</option>
                     </select>
                     <button className={s.removeBtn} onClick={() => remove(m.id, m.email)}>✕</button>
                   </div>
@@ -277,15 +286,15 @@ export default function Team() {
         </div>
       )}
       {!projectsLoading && projects.length === 0 && isOwner && (
-        <div className="empty-state"><p>Create a project before inviting project-scoped team members.</p></div>
+        <div className="empty-state"><p>{t('Create a project before inviting project-scoped team members.')}</p></div>
       )}
 
       {/* Share link */}
       <div className="card" style={{ margin:'12px 14px' }}>
-        <div className="card-hdr">Invite Link</div>
+        <div className="card-hdr">{t('Invite Link')}</div>
         <div style={{ padding:'12px 14px' }}>
           <p style={{ fontSize:13, color:'var(--txt3)', marginBottom:10, lineHeight:1.6 }}>
-            Team members can sign in with Google using their invited email:
+            {t('Team members can sign in with Google using their invited email:')}
           </p>
           <div className={s.urlBox}>
             <a className={s.urlText} href={inviteUrl} target="_blank" rel="noreferrer">
@@ -294,11 +303,11 @@ export default function Team() {
             <button className={s.copyBtn} onClick={async () => {
               try {
                 await navigator.clipboard.writeText(inviteUrl)
-                toast('Copied!')
+                toast(t('Copied!'))
               } catch {
-                toast('Copy unavailable. Open the link and copy it from the address bar.')
+                toast(t('Copy unavailable. Open the link and copy it from the address bar.'))
               }
-            }}>Copy</button>
+            }}>{t('Copy')}</button>
           </div>
         </div>
       </div>
@@ -310,20 +319,20 @@ export default function Team() {
           <div ref={inviteDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="team-invite-title" tabIndex={-1}>
             <div className={s.modalContent}>
               <div className={s.modalHdr}>
-                <h3 id="team-invite-title">Invite Team Member</h3>
-                <button className={s.closeBtn} aria-label="Close invite dialog" onClick={() => setShowInvite(false)}>✕</button>
+                <h3 id="team-invite-title">{t('Invite Team Member')}</h3>
+                <button className={s.closeBtn} aria-label={t('Close invite dialog')} onClick={() => setShowInvite(false)}>✕</button>
               </div>
 
               <div className={s.field}>
-                <label className={s.lbl}>Email</label>
-                <input className="inp" type="email" placeholder="member@email.com" value={email} onChange={e => setEmail(e.target.value)} />
+                <label className={s.lbl}>{t('Email')}</label>
+                <input className="inp" type="email" placeholder={t('member@email.com')} value={email} onChange={e => setEmail(e.target.value)} />
               </div>
               <div className={s.field}>
-                <label className={s.lbl}>Name <span style={{fontWeight:400,color:'var(--txt4)'}}>optional</span></label>
-                <input className="inp" placeholder="Their name" value={invName} onChange={e => setInvName(e.target.value)} />
+                <label className={s.lbl}>{t('Name')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
+                <input className="inp" placeholder={t('Their name')} value={invName} onChange={e => setInvName(e.target.value)} />
               </div>
               <div className={s.field}>
-                <label className={s.lbl}>Role</label>
+                <label className={s.lbl}>{t('Role')}</label>
                 <div className={s.rolePicker}>
                   {Object.entries(ROLE_META).map(([k, m]) => (
                     <button
@@ -332,34 +341,34 @@ export default function Team() {
                       style={invRole === k ? { borderColor: m.color, background: m.color + '14', color: m.color } : {}}
                       onClick={() => setInvRole(k)}
                     >
-                      <div style={{ fontWeight:800, fontSize:13 }}>{m.label}</div>
-                      <div style={{ fontSize:11, color:'inherit', opacity:.75 }}>{m.desc}</div>
+                      <div style={{ fontWeight:800, fontSize:13 }}>{t(m.label)}</div>
+                      <div style={{ fontSize:11, color:'inherit', opacity:.75 }}>{t(m.desc)}</div>
                     </button>
                   ))}
                 </div>
               </div>
               <div className={s.field}>
-                <label className={s.lbl}>Project access</label>
+                <label className={s.lbl}>{t('Project access')}</label>
                 <select
                   className="inp"
                   value={invProjectId}
                   onChange={event => setInvProjectId(event.target.value)}
                   disabled={projectsLoading || !projects.length}
                 >
-                  <option value="">Select a project…</option>
+                  <option value="">{t('Select a project…')}</option>
                   {projects.map(project => (
                     <option key={project.id} value={project.id}>{project.emoji || '📁'} {project.name}</option>
                   ))}
                 </select>
                 <div style={{fontSize:11,color:'var(--txt3)',marginTop:5}}>
-                  This member will only be able to access the selected project.
+                  {t('This member will only be able to access the selected project.')}
                 </div>
               </div>
             </div>
             <div className={s.modalFooter}>
-              <button className={s.inviteSubmit} onClick={invite} disabled={saving}>{saving ? 'Inviting…' : 'Send Invite'}</button>
+              <button className={s.inviteSubmit} onClick={invite} disabled={saving}>{saving ? t('Inviting…') : t('Send Invite')}</button>
               <p style={{ fontSize:11, color:'var(--txt4)', marginTop:10, textAlign:'center' }}>
-                They'll only have access to the selected project after signing in with this email via Google.
+                {t("They'll only have access to the selected project after signing in with this email via Google.")}
               </p>
             </div>
           </div>

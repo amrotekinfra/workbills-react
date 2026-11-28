@@ -26,6 +26,10 @@
   transition: all var(--trans-fast);
 }
 .navLink:hover { opacity: 0.7; }
+@media (max-width: 520px) {
+  .nav { height:auto; min-height:64px; padding:8px 16px; flex-wrap:wrap; gap:8px 12px; }
+  .logo { flex:1 1 100%; }
+}
 
 /* ── Body ── */
 .body { flex:1; display:flex; align-items:center; justify-content:center; padding:48px 24px; }

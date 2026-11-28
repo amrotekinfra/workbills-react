@@ -5,11 +5,13 @@ import { useToast }                        from '../components/Toast'
 import { useEntries }                      from '../hooks/useEntries'
 import s from './Workers.module.css'
 import Money from '../components/Money'
+import { useI18n } from '../hooks/useI18n'
 
 const COLORS = ['#3a6652','#e8920a','#2563eb','#7c3aed','#0891b2','#dc2626','#16a34a','#9a3412']
 const avatarColor = n => COLORS[(n?.charCodeAt(0)||0) % COLORS.length]
 
 export default function Workers() {
+  const { t } = useI18n()
   const toast = useToast()
   const { entries, customCats } = useStore()
   const { activeCompany }       = usePersistedStore()
@@ -73,8 +75,8 @@ export default function Workers() {
   }
 
   const handleSave = async () => {
-    if (!fName.trim())                          { toast('Enter worker name'); return }
-    if (!fAmt || isNaN(+fAmt) || +fAmt <= 0)   { toast('Enter a valid amount'); return }
+    if (!fName.trim())                          { toast(t('Enter worker name')); return }
+    if (!fAmt || isNaN(+fAmt) || +fAmt <= 0)   { toast(t('Enter a valid amount')); return }
 
     const isoToDMY = iso => { const [y,m,d]=iso.split('-'); return `${d}/${m}/${y}` }
     await save({
@@ -86,7 +88,7 @@ export default function Workers() {
       payMode:     fMode,
       status:      'approved',
     })
-    toast('✅ Payment recorded')
+    toast(t('✅ Payment recorded'))
     setShowForm(false)
   }
 
@@ -94,17 +96,17 @@ export default function Workers() {
   if (showForm) return (
     <div className={s.panel}>
       <div className={s.detailHdr}>
-        <button className={s.backBtn} onClick={() => setShowForm(false)}>← Back</button>
-        <div className={s.detailName}>Record Payment</div>
+        <button className={s.backBtn} onClick={() => setShowForm(false)}>← {t('Back')}</button>
+        <div className={s.detailName}>{t('Record Payment')}</div>
       </div>
       <div className={s.form}>
         <div>
-          <label className="lbl">Worker / Payee Name</label>
+          <label className="lbl">{t('Worker / Payee Name')}</label>
           <div style={{ position:'relative' }}>
             <input className="inp" value={fName}
               onChange={e => { setFName(e.target.value); setFSug(true) }}
               onBlur={() => setTimeout(()=>setFSug(false),150)}
-              placeholder="e.g. Raju Mestri, Suresh Labour"
+              placeholder={t('e.g. Raju Mestri, Suresh Labour')}
               autoFocus
             />
             {suggestions.length > 0 && (
@@ -121,16 +123,16 @@ export default function Workers() {
         </div>
 
         <div>
-          <label className="lbl">Payment Type</label>
+          <label className="lbl">{t('Payment Type')}</label>
           <div className={s.typeRow}>
             {[
-              { v:'Labour & Wages',   l:'💪 Wages',   },
-              { v:'Advance / Hand Loan', l:'🤝 Advance', },
-            ].map(t => (
-              <button key={t.v}
-                className={s.typeBtn + (fCat===t.v ? ' '+s.typeBtnOn : '')}
-                onClick={() => setFCat(t.v)}>
-                {t.l}
+              { v:'Labour & Wages',   l:'Wages', e:'💪' },
+              { v:'Advance / Hand Loan', l:'Advance', e:'🤝' },
+            ].map(type => (
+              <button key={type.v}
+                className={s.typeBtn + (fCat===type.v ? ' '+s.typeBtnOn : '')}
+                onClick={() => setFCat(type.v)}>
+                {type.e} {t(type.l)}
               </button>
             ))}
           </div>
@@ -138,36 +140,36 @@ export default function Workers() {
 
         <div className={s.row2}>
           <div>
-            <label className="lbl">Amount ({sym})</label>
+            <label className="lbl">{t('Amount ({currency})', { currency: sym })}</label>
             <input className={'inp ' + s.bigAmt} type="number" inputMode="decimal"
-              value={fAmt} onChange={e=>setFAmt(e.target.value)} placeholder="0" />
+              value={fAmt} onChange={e=>setFAmt(e.target.value)} placeholder={t('0')} />
           </div>
           <div>
-            <label className="lbl">Date</label>
+            <label className="lbl">{t('Date')}</label>
             <input className="inp" type="date" value={fDate} onChange={e=>setFDate(e.target.value)} />
           </div>
         </div>
 
         <div>
-          <label className="lbl">Description <span className={s.opt}>(optional)</span></label>
+          <label className="lbl">{t('Description')} <span className={s.opt}>({t('optional')})</span></label>
           <input className="inp" value={fDesc} onChange={e=>setFDesc(e.target.value)}
-            placeholder="e.g. Foundation footing work, Day 3" />
+            placeholder={t('e.g. Foundation footing work, Day 3')} />
         </div>
 
         <div>
-          <label className="lbl">Pay Mode</label>
+          <label className="lbl">{t('Pay Mode')}</label>
           <div className={s.modeRow}>
             {['Cash','UPI','Bank','Cheque'].map(m => (
               <button key={m} className={s.modeBtn+(fMode===m?' '+s.modeBtnOn:'')}
-                onClick={() => setFMode(m)}>{m}</button>
+                onClick={() => setFMode(m)}>{t(m)}</button>
             ))}
           </div>
         </div>
 
         <button className="btn-amber" onClick={handleSave} disabled={isSaving}>
-          {isSaving ? 'Saving…' : '✅ Record Payment'}
+          {isSaving ? t('Saving…') : t('✅ Record Payment')}
         </button>
-        <button className="btn-ghost" style={{marginTop:8}} onClick={() => setShowForm(false)}>Cancel</button>
+        <button className="btn-ghost" style={{marginTop:8}} onClick={() => setShowForm(false)}>{t('Cancel')}</button>
       </div>
     </div>
   )
@@ -178,41 +180,41 @@ export default function Workers() {
     const next = { ...attendance, [todayKey]: { ...(attendance[todayKey] || {}), [selected]: status } }
     setAttendance(next)
     localStorage.setItem(attendanceKey, JSON.stringify(next))
-    toast(status === 'present' ? '✓ Marked present' : '✓ Marked absent')
+    toast(t(status === 'present' ? '✓ Marked present' : '✓ Marked absent'))
   }
 
   // ── DETAIL VIEW ───────────────────────────────────────────────────────────
   if (selected && sel) return (
     <div className={s.panel}>
       <div className={s.detailHdr}>
-        <button className={s.backBtn} onClick={() => setSelected(null)}>← Back</button>
+        <button className={s.backBtn} onClick={() => setSelected(null)}>← {t('Back')}</button>
         <h2 className={s.detailName}>{sel.name}</h2>
-        <button className={s.recordBtn} onClick={() => openForm(sel.name)}>+ Record</button>
+        <button className={s.recordBtn} onClick={() => openForm(sel.name)}>{t('+ Record')}</button>
       </div>
 
       <div className="card" style={{margin:'0 14px 12px',padding:12,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>
         <div>
-          <strong>Today's attendance</strong>
-          <div style={{fontSize:11,color:'var(--txt3)'}}>{attendance[todayKey]?.[sel.name] || 'Not marked'}</div>
+          <strong>{t("Today's attendance")}</strong>
+          <div style={{fontSize:11,color:'var(--txt3)'}}>{attendance[todayKey]?.[sel.name] ? t(attendance[todayKey][sel.name]) : t('Not marked')}</div>
         </div>
         <div style={{display:'flex',gap:6}}>
-          <button className="btn-prim" onClick={()=>markAttendance('present')}>✓ Present</button>
-          <button className="btn-ghost" onClick={()=>markAttendance('absent')}>Absent</button>
+          <button className="btn-prim" onClick={()=>markAttendance('present')}>✓ {t('Present')}</button>
+          <button className="btn-ghost" onClick={()=>markAttendance('absent')}>{t('Absent')}</button>
         </div>
       </div>
 
       <div className={s.detailKpis}>
         <div className={s.dKpi}>
           <div className={s.dKpiVal}><Money amount={sel.wages} sym={sym} size='sm' /></div>
-          <div className={s.dKpiLbl}>Wages Paid</div>
+          <div className={s.dKpiLbl}>{t('Wages Paid')}</div>
         </div>
         <div className={s.dKpi}>
           <div className={s.dKpiVal + ' ' + s.red}><Money amount={sel.advances} sym={sym} size='sm' /></div>
-          <div className={s.dKpiLbl}>Advances</div>
+          <div className={s.dKpiLbl}>{t('Advances')}</div>
         </div>
         <div className={s.dKpi}>
           <div className={s.dKpiVal + ' ' + s.accent}><Money amount={sel.total} sym={sym} size='sm' /></div>
-          <div className={s.dKpiLbl}>Total Paid</div>
+          <div className={s.dKpiLbl}>{t('Total Paid')}</div>
         </div>
       </div>
 
@@ -232,8 +234,8 @@ export default function Workers() {
 
       <div className={s.ledgerWrap}>
         <div className={s.ledgerHdr}>
-          <span className={s.ledgerHdrLbl}>Full Ledger</span>
-          <span className={s.ledgerHdrCount}>{ledger.length} entries</span>
+          <span className={s.ledgerHdrLbl}>{t('Full Ledger')}</span>
+          <span className={s.ledgerHdrCount}>{t('{count} entries', { count: ledger.length })}</span>
         </div>
         {ledger.map(e => (
           <div key={e.id} className={s.ledgerRow}>
@@ -266,17 +268,17 @@ export default function Workers() {
     <div className={s.panel}>
       <div className={s.toolbar}>
         <div>
-          <h2 className={s.title}>Workers & Payees</h2>
-          <div className={s.subtitle}>{workers.length} people</div>
+          <h2 className={s.title}>{t('Workers & Payees')}</h2>
+          <div className={s.subtitle}>{t('{count} people', { count: workers.length })}</div>
         </div>
         <button className={s.addBtn} onClick={() => openForm('')}>
-          ＋ Record Payment
+          ＋ {t('Record Payment')}
         </button>
       </div>
 
       <div className={s.searchBar}>
         <span className={s.searchIcon}>🔍</span>
-        <input className={s.searchInput} placeholder="Search name…"
+        <input className={s.searchInput} placeholder={t('Search name…')}
           value={search} onChange={e => setSearch(e.target.value)} />
         {search && <button className={s.searchClear} onClick={()=>setSearch('')}>✕</button>}
       </div>
@@ -284,9 +286,9 @@ export default function Workers() {
       {workers.length === 0 ? (
         <div className={s.empty}>
           <div className={s.emptyIcon}>👷</div>
-          <p>Add entries with a person name,<br/>or tap "Record Payment" above</p>
+          <p>{t('Add entries with a person name, or tap "Record Payment" above')}</p>
           <button className="btn-amber" style={{maxWidth:260,margin:'16px auto 0'}}
-            onClick={() => openForm('')}>＋ Record First Payment</button>
+            onClick={() => openForm('')}>＋ {t('Record First Payment')}</button>
         </div>
       ) : (
         <div className={s.list}>
@@ -298,9 +300,9 @@ export default function Workers() {
               <div className={s.workerInfo}>
                 <div className={s.workerName}>{w.name}</div>
                 <div className={s.workerMeta}>
-                  {w.advances > 0 && <span className={s.tag+' '+s.tagAdv}>Adv <Money amount={w.advances} sym={sym} size='sm' /></span>}
-                  {w.wages    > 0 && <span className={s.tag+' '+s.tagWage}>Wages <Money amount={w.wages} sym={sym} size='sm' /></span>}
-                  <span className={s.tag}>{w.entries.length} entries</span>
+                  {w.advances > 0 && <span className={s.tag+' '+s.tagAdv}>{t('Adv')} <Money amount={w.advances} sym={sym} size='sm' /></span>}
+                  {w.wages    > 0 && <span className={s.tag+' '+s.tagWage}>{t('Wages')} <Money amount={w.wages} sym={sym} size='sm' /></span>}
+                  <span className={s.tag}>{t('{count} entries', { count: w.entries.length })}</span>
                 </div>
               </div>
               <div className={s.workerRight}>

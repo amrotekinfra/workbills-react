@@ -1,9 +1,12 @@
+import { useI18n } from '../hooks/useI18n'
 import { useMemo, useState } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { fmt, parseDate, pName, pCode, pColor, pBg } from '../lib/supabase'
 import s from './DailyDash.module.css'
 
 export default function DailyDash() {
+  const { t } = useI18n()
+  const { locale } = useI18n()
   const { entries } = useStore()
   const { activeCompany } = usePersistedStore()
   const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
@@ -19,10 +22,10 @@ export default function DailyDash() {
       const p = e.date?.split('/')
       if (!p || p.length !== 3) return
       const k = `${p[2]}-${p[1].padStart(2,'0')}`
-      if (!m[k]) m[k] = new Date(+p[2], +p[1]-1, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' })
+      if (!m[k]) m[k] = new Date(+p[2], +p[1]-1, 1).toLocaleString(`${locale}-IN`, { month: 'long', year: 'numeric' })
     })
     return Object.entries(m).sort((a,b) => b[0].localeCompare(a[0]))
-  }, [entries])
+  }, [entries, locale])
 
   // Filter to selected month
   const monthEntries = useMemo(() => entries.filter(e => {
@@ -68,9 +71,9 @@ export default function DailyDash() {
     const d = new Date(+p[2], +p[1]-1, +p[0])
     const today = new Date(); today.setHours(0,0,0,0); d.setHours(0,0,0,0)
     const yesterday = new Date(today); yesterday.setDate(today.getDate()-1)
-    if (d.getTime() === today.getTime()) return 'Today'
-    if (d.getTime() === yesterday.getTime()) return 'Yesterday'
-    return d.toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short' })
+    if (d.getTime() === today.getTime()) return t('Today')
+    if (d.getTime() === yesterday.getTime()) return t('Yesterday')
+    return d.toLocaleDateString(`${locale}-IN`, { weekday:'short', day:'numeric', month:'short' })
   }
 
   return (
@@ -89,21 +92,21 @@ export default function DailyDash() {
       <div className={s.kpis}>
         <div className={s.kpi}>
           <div className={s.kpiVal}>{fmt(todayTotal, sym)}</div>
-          <div className={s.kpiLbl}>Today</div>
+          <div className={s.kpiLbl}>{t("Today")}</div>
         </div>
         <div className={s.kpi}>
           <div className={s.kpiVal}>{fmt(weekTotal, sym)}</div>
-          <div className={s.kpiLbl}>Last 7 days</div>
+          <div className={s.kpiLbl}>{t("Last 7 days")}</div>
         </div>
         <div className={s.kpi + ' '+s.kpiAccent}>
           <div className={s.kpiVal}>{fmt(monthTotal, sym)}</div>
-          <div className={s.kpiLbl}>Month total</div>
+          <div className={s.kpiLbl}>{t("Month total")}</div>
         </div>
       </div>
 
       {/* Day bars */}
       {byDate.length === 0 ? (
-        <div className="empty-state"><div className="icon">📅</div><p>No entries for this month</p></div>
+        <div className="empty-state"><div className="icon">📅</div><p>{t("No entries for this month")}</p></div>
       ) : (
         <div className={s.list}>
           {byDate.map(({ date, rows, total }) => (
@@ -134,7 +137,7 @@ export default function DailyDash() {
       {/* Running total chart (simple line) */}
       {runningData.length > 1 && (
         <div className="card" style={{ margin:'12px 14px' }}>
-          <div className="card-hdr">Running Total</div>
+          <div className="card-hdr">{t("Running Total")}</div>
           <RunningChart data={runningData} sym={sym} />
         </div>
       )}
@@ -143,6 +146,7 @@ export default function DailyDash() {
 }
 
 function RunningChart({ data, sym }) {
+  const { t } = useI18n()
   const max = data[data.length-1]?.running || 1
   const W = 320, H = 100, PAD = 16
   const pts = data.map((d, i) => {

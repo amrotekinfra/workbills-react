@@ -1,3 +1,4 @@
+import { useI18n } from '../hooks/useI18n'
 import { useState, useMemo } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { fmt, parseDate } from '../lib/supabase'
@@ -37,6 +38,7 @@ const periodFilter = (dateStr, period) => {
 // ── Sub-components ───────────────────────────────────────────────────────────
 
 function MarginBar({ pct, positive }) {
+  const { t } = useI18n()
   const clamped = Math.min(Math.abs(pct), 100)
   return (
     <div className={s.marginBarWrap}>
@@ -54,6 +56,7 @@ function MarginBar({ pct, positive }) {
 }
 
 function MiniDonut({ slices }) {
+  const { t } = useI18n()
   // slices: [{pct, color}]
   const R = 36, CX = 40, CY = 40, SW = 12
   let ang = 0
@@ -82,6 +85,7 @@ function MiniDonut({ slices }) {
 // ── Main component ───────────────────────────────────────────────────────────
 
 export default function PnL() {
+  const { t } = useI18n()
   const { entries, incomes, setPanel } = useStore()
   const { activeCompany }             = usePersistedStore()
   const sym  = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
@@ -183,13 +187,9 @@ export default function PnL() {
     <div className={s.panel}>
       <div className={s.empty}>
         <div className={s.emptyIcon}>📊</div>
-        <div className={s.emptyTitle}>P&L needs income data</div>
-        <p className={s.emptyHint}>
-          Record your first client payment to unlock profit & loss analysis
-        </p>
-        <button className="btn-amber" onClick={() => setPanel('addincome')}>
-          💰 Record First Income
-        </button>
+        <div className={s.emptyTitle}>{t("P&L needs income data")}</div>
+        <p className={s.emptyHint}>{' '}{t("Record your first client payment to unlock profit & loss analysis")}{' '}</p>
+        <button className="btn-amber" onClick={() => setPanel('addincome')}>{' '}{t("💰 Record First Income")}{' '}</button>
       </div>
     </div>
   )
@@ -200,11 +200,11 @@ export default function PnL() {
   if (view === 'detail' && selProj) {
     const projLabel = selProj.proj
       ? `${selProj.proj.emoji || '📁'} ${selProj.proj.name}`
-      : 'Unassigned Entries'
+      : t('Unassigned Entries')
     return (
       <div className={s.panel}>
         <div className={s.detailHdr}>
-          <button className={s.backBtn} onClick={() => setView('project')}>← Back</button>
+          <button className={s.backBtn} onClick={() => setView('project')}>{t("← Back")}</button>
           <h2 className={s.detailTitle}>{projLabel}</h2>
         </div>
 
@@ -212,30 +212,30 @@ export default function PnL() {
         <div className={s.detailKpis}>
           <div className={s.dKpi}>
             <div className={s.dKpiVal + ' ' + s.kpiGrn}><Money amount={selProj.income} sym={sym} size='sm' /></div>
-            <div className={s.dKpiLbl}>Income</div>
+            <div className={s.dKpiLbl}>{t("Income")}</div>
           </div>
           <div className={s.dKpi}>
             <div className={s.dKpiVal + ' ' + s.kpiRed}><Money amount={selProj.expense} sym={sym} size='sm' /></div>
-            <div className={s.dKpiLbl}>Expense</div>
+            <div className={s.dKpiLbl}>{t("Expense")}</div>
           </div>
           <div className={s.dKpi}>
             <div className={s.dKpiVal + ' ' + (selProj.profit >= 0 ? s.kpiGrn : s.kpiRed)}>
               {fmt(Math.abs(selProj.profit), sym)}
             </div>
-            <div className={s.dKpiLbl}>{selProj.profit >= 0 ? 'Profit' : 'Loss'}</div>
+            <div className={s.dKpiLbl}>{selProj.profit >= 0 ? t('Profit') : t('Loss')}</div>
           </div>
         </div>
 
         {selProj.margin !== null && (
           <div className={s.detailMarginCard}>
-            <span className={s.dmLabel}>Gross Margin</span>
+            <span className={s.dmLabel}>{t("Gross Margin")}</span>
             <MarginBar pct={selProj.margin} positive={selProj.margin >= 0} />
           </div>
         )}
 
         {/* Income breakdown */}
         <div className={s.detailSection}>
-          <div className={s.dSecHdr}>Income ({selProjIncome.length} entries)</div>
+          <div className={s.dSecHdr}>{t("Income (")}{selProjIncome.length}{' '}{t("entries)")}</div>
           {selProjIncome
             .sort((a, b) => parseDate(b.date) - parseDate(a.date))
             .map(i => (
@@ -257,7 +257,7 @@ export default function PnL() {
 
         {/* Expense breakdown by category */}
         <div className={s.detailSection}>
-          <div className={s.dSecHdr}>Expenses by Category</div>
+          <div className={s.dSecHdr}>{t("Expenses by Category")}</div>
           {selProjExpByCat.map(([cat, amt], i) => (
             <div key={cat} className={s.catDetailRow}>
               <div className={s.catDot} style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
@@ -269,7 +269,7 @@ export default function PnL() {
             </div>
           ))}
           {selProjExpByCat.length === 0 && (
-            <div className={s.detailEmpty}>No expense entries linked to this project</div>
+            <div className={s.detailEmpty}>{t("No expense entries linked to this project")}</div>
           )}
         </div>
       </div>
@@ -282,20 +282,18 @@ export default function PnL() {
   if (view === 'project') return (
     <div className={s.panel}>
       <div className={s.viewHdr}>
-        <button className={s.backBtn} onClick={() => setView('summary')}>← Summary</button>
-        <h2 className={s.viewTitle}>Project P&L</h2>
+        <button className={s.backBtn} onClick={() => setView('summary')}>{t("← Summary")}</button>
+        <h2 className={s.viewTitle}>{t("Project P&L")}</h2>
       </div>
 
       {projectPnL.length === 0 ? (
-        <div className={s.noProj}>
-          Link income entries to projects to see per-project P&L
-        </div>
+        <div className={s.noProj}>{' '}{t("Link income entries to projects to see per-project P&L")}{' '}</div>
       ) : (
         projectPnL.map(p => {
           const positive = p.profit >= 0
           const projLabel = p.proj
             ? `${p.proj.emoji || '📁'} ${p.proj.name}`
-            : '📋 Unassigned'
+            : t('📋 Unassigned')
           return (
             <div
               key={p.pid}
@@ -314,8 +312,7 @@ export default function PnL() {
                 <span className={s.projExp}>↓ <Money amount={p.expense} sym={sym} size='sm' /></span>
                 {p.margin !== null && (
                   <span className={positive ? s.projMrgGrn : s.projMrgRed}>
-                    {positive ? '+' : ''}{p.margin.toFixed(1)}% margin
-                  </span>
+                    {positive ? '+' : ''}{p.margin.toFixed(1)}{t("% margin")}{' '}</span>
                 )}
               </div>
 
@@ -324,7 +321,7 @@ export default function PnL() {
               )}
 
               <div className={s.projFooter}>
-                <span>{p.incomeTxns} income · {p.expenseTxns} expense entries</span>
+                <span>{p.incomeTxns}{' '}{t("income ·")}{' '}{p.expenseTxns}{' '}{t("expense entries")}</span>
                 <span className={s.projChev}>›</span>
               </div>
             </div>
@@ -361,18 +358,17 @@ export default function PnL() {
             key={p.v}
             className={s.periodBtn + (period === p.v ? ' ' + s.periodBtnOn : '')}
             onClick={() => setPeriod(p.v)}
-          >{p.l}</button>
+          >{t(p.l)}</button>
         ))}
-        <button className={s.periodBtn} onClick={exportPnL}>⬇ CSV</button>
+        <button className={s.periodBtn} onClick={exportPnL}>{t("⬇ CSV")}</button>
       </div>
 
       {/* ── Hero P&L card ───────────────────────────────────────────────────── */}
       <div className={s.heroCard + ' ' + (grossProfit >= 0 ? s.heroProfit : s.heroLoss)}>
-        <div className={s.heroLabel}>{grossProfit >= 0 ? '📈 Gross Profit' : '📉 Net Loss'}</div>
+        <div className={s.heroLabel}>{grossProfit >= 0 ? t('📈 Gross Profit') : t('📉 Net Loss')}</div>
         <div className={s.heroVal}>{fmt(Math.abs(grossProfit), sym)}</div>
         <div className={s.heroSub}>
-          {margin >= 0 ? '+' : ''}{margin.toFixed(1)}% margin
-          {period !== 'all' ? ` · ${PERIODS.find(p => p.v === period)?.l}` : ''}
+          {margin >= 0 ? '+' : ''}{margin.toFixed(1)}{t("% margin")}{' '}{period !== 'all' ? ` · ${t(PERIODS.find(p => p.v === period)?.l || '')}` : ''}
         </div>
 
         <div className={s.heroBar}>
@@ -392,45 +388,41 @@ export default function PnL() {
         <div className={s.heroRow}>
           <div className={s.heroCol}>
             <div className={s.heroColVal + ' ' + s.kpiGrn}><Money amount={totalIncome} sym={sym} size='sm' /></div>
-            <div className={s.heroColLbl}>Total Income</div>
+            <div className={s.heroColLbl}>{t("Total Income")}</div>
           </div>
           <div className={s.heroDivider} />
           <div className={s.heroCol}>
             <div className={s.heroColVal + ' ' + s.kpiRed}><Money amount={totalExpense} sym={sym} size='sm' /></div>
-            <div className={s.heroColLbl}>Total Expense</div>
+            <div className={s.heroColLbl}>{t("Total Expense")}</div>
           </div>
         </div>
 
         {totalPending > 0 && (
           <div className={s.pendingNote}>
-            ⏳ <Money amount={totalPending} sym={sym} size='sm' /> income still pending
-          </div>
+            ⏳ <Money amount={totalPending} sym={sym} size='sm' />{' '}{t("income still pending")}{' '}</div>
         )}
       </div>
 
       {/* ── Quick nav ────────────────────────────────────────────────────────── */}
       <div className={s.navRow}>
         <button className={s.navBtn} onClick={() => setPanel('income')}>
-          <span>💰</span> Income Ledger
-        </button>
+          <span>💰</span>{' '}{t("Income Ledger")}{' '}</button>
         <button className={s.navBtn} onClick={() => setView('project')}>
-          <span>🏗️</span> Project P&L
-        </button>
+          <span>🏗️</span>{' '}{t("Project P&L")}{' '}</button>
         <button className={s.navBtn} onClick={() => setPanel('addincome')}>
-          <span>＋</span> Add Income
-        </button>
+          <span>＋</span>{' '}{t("Add Income")}{' '}</button>
       </div>
 
       {/* ── Income by type ───────────────────────────────────────────────────── */}
       {incByType.length > 0 && (
         <div className={s.section}>
           <div className={s.secHdr}>
-            <span>Income by Type</span>
+            <span>{t("Income by Type")}</span>
             <span className={s.secTotal}><Money amount={totalIncome} sym={sym} size='sm' /></span>
           </div>
           {incByType.map(([type, amt]) => {
             const pct = totalIncome > 0 ? (amt / totalIncome) * 100 : 0
-            const label = typeLabels[type] || type
+            const label = t(typeLabels[type] || type)
             return (
               <div key={type} className={s.catRow}>
                 <div className={s.catRowIcon}>{label.split(' ')[0]}</div>
@@ -454,7 +446,7 @@ export default function PnL() {
       {expByCat.length > 0 && (
         <div className={s.section}>
           <div className={s.secHdr}>
-            <span>Cost Breakdown</span>
+            <span>{t("Cost Breakdown")}</span>
             <div className={s.secRight}>
               <MiniDonut slices={donutSlices} />
               <span className={s.secTotal}><Money amount={totalExpense} sym={sym} size='sm' /></span>
@@ -488,8 +480,8 @@ export default function PnL() {
       {projectPnL.length > 0 && (
         <div className={s.section}>
           <div className={s.secHdr}>
-            <span>By Project</span>
-            <button className={s.secLink} onClick={() => setView('project')}>See all →</button>
+            <span>{t("By Project")}</span>
+            <button className={s.secLink} onClick={() => setView('project')}>{t("See all →")}</button>
           </div>
           {projectPnL.slice(0, 4).map(p => {
             const pos   = p.profit >= 0

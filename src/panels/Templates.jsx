@@ -5,11 +5,13 @@ import { useToast } from '../components/Toast'
 import s from './Templates.module.css'
 import { getRecurrences, saveRecurrences, isRecurrenceDue, advanceRecurrenceDate } from '../lib/businessTools'
 import { useEntries } from '../hooks/useEntries'
+import { useI18n } from '../hooks/useI18n'
 
 const PAY_MODES = ['UPI', 'Cash', 'Bank Transfer', 'Cheque']
 const STORE_KEY = (id) => `wb_templates_${id}`
 
 export default function Templates() {
+  const { t } = useI18n()
   const toast  = useToast()
   const { role, entries, customCats, setPanel, setEditingId } = useStore()
   const { activeCompany } = usePersistedStore()
@@ -31,8 +33,8 @@ export default function Templates() {
   }, [key])
 
   const save = () => {
-    if (!form.name.trim()) { toast('Give this template a name'); return }
-    if (!form.person.trim() && !form.description.trim()) { toast('Add at least a person or description'); return }
+    if (!form.name.trim()) { toast(t('Give this template a name')); return }
+    if (!form.person.trim() && !form.description.trim()) { toast(t('Add at least a person or description')); return }
     const t = { id: Date.now(), ...form, amount: parseFloat(form.amount) || 0, createdAt: new Date().toISOString() }
     const next = [...templates, t]
     setTemplates(next)
@@ -46,11 +48,11 @@ export default function Templates() {
     setShowForm(false)
     setForm({ name:'', person:'', description:'', amount:'', category:SYS_CATS[0]?.n||'', payMode:'UPI', notes:'' })
     setSchedule({ enabled:false, frequency:'monthly', nextDate:new Date().toISOString().slice(0,10) })
-    toast('✓ Template saved')
+    toast(t('✓ Template saved'))
   }
 
   const remove = (id) => {
-    if (!confirm('Delete this template?')) return
+    if (!confirm(t('Delete this template?'))) return
     const next = templates.filter(t => t.id !== id)
     setTemplates(next)
     localStorage.setItem(key, JSON.stringify(next))
@@ -70,7 +72,7 @@ export default function Templates() {
     sessionStorage.setItem('wb_prefill', JSON.stringify(prefill))
     setEditingId(null)   // make sure we're NOT in edit mode
     setPanel('add')
-    toast('📋 Template loaded — review & save')
+    toast(t('📋 Template loaded — review & save'))
   }
 
   // Quick-save from recent entries
@@ -86,7 +88,7 @@ export default function Templates() {
     const next = [...templates, t]
     setTemplates(next)
     localStorage.setItem(key, JSON.stringify(next))
-    toast('✓ Saved as template')
+    toast(t('✓ Saved as template'))
   }
 
   const recentEntries = entries.slice(0, 10)
@@ -117,77 +119,77 @@ export default function Templates() {
     }
     setRecurrences(nextR)
     saveRecurrences(activeCompany?.id, nextR)
-    if (count) toast(`✓ Created ${count} recurring entry${count === 1 ? '' : 'ies'}`)
+    if (count) toast(t(count === 1 ? '✓ Created {count} recurring entry' : '✓ Created {count} recurring entries', { count }))
   }
 
   return (
     <div className={s.panel}>
       <div className={s.topBar}>
-        <h2 className={s.title}>Quick Templates</h2>
+        <h2 className={s.title}>{t('Quick Templates')}</h2>
         <button className="btn-prim" style={{padding:'8px 14px',fontSize:13}} onClick={() => setShowForm(v=>!v)}>
-          {showForm ? 'Cancel' : '＋ New'}
+          {showForm ? t('Cancel') : t('＋ New')}
         </button>
       </div>
 
       {/* Create form */}
       {showForm && (
         <div className="card" style={{margin:'0 14px 12px'}}>
-          <div className="card-hdr">New Template</div>
+          <div className="card-hdr">{t('New Template')}</div>
           <div className={s.form}>
-            <label className={s.lbl}>Template name *</label>
-            <input className="inp" placeholder="e.g. JCB Fuel, Daily Labour…" value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} />
-            <label className={s.lbl}>Person</label>
-            <input className="inp" placeholder="Who gets paid" value={form.person} onChange={e=>setForm(f=>({...f,person:e.target.value}))} />
-            <label className={s.lbl}>Description</label>
-            <input className="inp" placeholder="What for" value={form.description} onChange={e=>setForm(f=>({...f,description:e.target.value}))} />
+            <label className={s.lbl}>{t('Template name *')}</label>
+            <input className="inp" placeholder={t('e.g. JCB Fuel, Daily Labour…')} value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} />
+            <label className={s.lbl}>{t('Person')}</label>
+            <input className="inp" placeholder={t('Who gets paid')} value={form.person} onChange={e=>setForm(f=>({...f,person:e.target.value}))} />
+            <label className={s.lbl}>{t('Description')}</label>
+            <input className="inp" placeholder={t('What for')} value={form.description} onChange={e=>setForm(f=>({...f,description:e.target.value}))} />
             <div className={s.row2}>
               <div>
-                <label className={s.lbl}>Default amount</label>
-                <input className="inp" type="number" placeholder="0" value={form.amount} onChange={e=>setForm(f=>({...f,amount:e.target.value}))} />
+                <label className={s.lbl}>{t('Default amount')}</label>
+                <input className="inp" type="number" placeholder={t('0')} value={form.amount} onChange={e=>setForm(f=>({...f,amount:e.target.value}))} />
               </div>
               <div>
-                <label className={s.lbl}>Pay mode</label>
+                <label className={s.lbl}>{t('Pay mode')}</label>
                 <select className="inp" value={form.payMode} onChange={e=>setForm(f=>({...f,payMode:e.target.value}))}>
-                  {PAY_MODES.map(m=><option key={m}>{m}</option>)}
+                  {PAY_MODES.map(m=><option key={m} value={m}>{t(m)}</option>)}
                 </select>
               </div>
             </div>
-            <label className={s.lbl}>Category</label>
+            <label className={s.lbl}>{t('Category')}</label>
             <select className="inp" value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}>
               {allCats.map(c=><option key={c.n} value={c.n}>{c.e} {c.n}</option>)}
             </select>
-            <label className={s.lbl}>Notes</label>
-            <input className="inp" placeholder="Optional notes" value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))} />
+            <label className={s.lbl}>{t('Notes')}</label>
+            <input className="inp" placeholder={t('Optional notes')} value={form.notes} onChange={e=>setForm(f=>({...f,notes:e.target.value}))} />
             <label className={s.lbl}>
-              <input type="checkbox" checked={schedule.enabled} onChange={e=>setSchedule(v=>({...v,enabled:e.target.checked}))} /> Repeat this entry
+              <input type="checkbox" checked={schedule.enabled} onChange={e=>setSchedule(v=>({...v,enabled:e.target.checked}))} /> {t('Repeat this entry')}
             </label>
             {schedule.enabled && (
               <div className={s.row2}>
                 <select className="inp" value={schedule.frequency} onChange={e=>setSchedule(v=>({...v,frequency:e.target.value}))}>
-                  <option value="weekly">Weekly</option>
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly</option>
+                  <option value="weekly">{t('Weekly')}</option>
+                  <option value="monthly">{t('Monthly')}</option>
+                  <option value="quarterly">{t('Quarterly')}</option>
                 </select>
                 <input className="inp" type="date" value={schedule.nextDate} onChange={e=>setSchedule(v=>({...v,nextDate:e.target.value}))} />
               </div>
             )}
-            <button className="btn-prim" style={{marginTop:4}} onClick={save}>Save Template</button>
+            <button className="btn-prim" style={{marginTop:4}} onClick={save}>{t('Save Template')}</button>
           </div>
         </div>
       )}
 
       {recurrences.length > 0 && (
         <div className="card" style={{margin:'0 14px 12px'}}>
-          <div className="card-hdr">Recurring Entries</div>
+          <div className="card-hdr">{t('Recurring Entries')}</div>
           {recurrences.map(r => (
             <div key={r.id} className={s.tRow}>
               <div className={s.tInfo}>
                 <div className={s.tName}>{r.name}</div>
-                <div className={s.tMeta}>{r.frequency} · next {r.nextDate}</div>
+                <div className={s.tMeta}>{t(r.frequency)} · {t('next')} {r.nextDate}</div>
               </div>
               {isRecurrenceDue(r)
-                ? <button className={s.useBtn} onClick={runDueRecurrences}>Create now</button>
-                : <button className={s.savedBtn} disabled>Scheduled</button>}
+                ? <button className={s.useBtn} onClick={runDueRecurrences}>{t('Create now')}</button>
+                : <button className={s.savedBtn} disabled>{t('Scheduled')}</button>}
             </div>
           ))}
         </div>
@@ -196,7 +198,7 @@ export default function Templates() {
       {/* Saved templates */}
       {templates.length > 0 ? (
         <div className="card" style={{margin:'0 14px 12px'}}>
-          <div className="card-hdr">{templates.length} Saved Templates</div>
+          <div className="card-hdr">{t('{count} Saved Templates', { count: templates.length })}</div>
           {templates.map(t => {
             const info = getCatInfo(t.category, customCats)
             return (
@@ -211,8 +213,8 @@ export default function Templates() {
                   </div>
                 </div>
                 <div className={s.tActions}>
-                  <button className={s.useBtn} onClick={() => useTemplate(t)}>Use</button>
-                  <button className={s.delBtn} onClick={() => remove(t.id)}>✕</button>
+                  <button className={s.useBtn} onClick={() => useTemplate(t)}>{t('Use')}</button>
+                  <button className={s.delBtn} onClick={() => remove(t.id)} aria-label={t('Delete template')}>✕</button>
                 </div>
               </div>
             )
@@ -221,14 +223,14 @@ export default function Templates() {
       ) : !showForm && (
         <div className={s.empty}>
           <div className={s.emptyIcon}>🔁</div>
-          <p>Save common expenses as templates to add them in one tap</p>
+          <p>{t('Save common expenses as templates to add them in one tap')}</p>
         </div>
       )}
 
       {/* Save from recent entries */}
       {recentEntries.length > 0 && (
         <div className="card" style={{margin:'0 14px 12px'}}>
-          <div className="card-hdr">Save from recent entries</div>
+          <div className="card-hdr">{t('Save from recent entries')}</div>
           {recentEntries.map(e => {
             const info  = getCatInfo(e.category, customCats)
             const saved = templates.some(t => t.person===e.person && t.description===e.description && t.category===e.category)
@@ -246,7 +248,7 @@ export default function Templates() {
                   className={saved ? s.savedBtn : s.saveBtn}
                   disabled={saved}
                   onClick={() => saveFromEntry(e)}
-                >{saved ? '✓ Saved' : '＋ Save'}</button>
+                >{saved ? t('✓ Saved') : t('＋ Save')}</button>
               </div>
             )
           })}

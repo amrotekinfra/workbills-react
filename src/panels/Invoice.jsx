@@ -1,3 +1,4 @@
+import { useI18n } from '../hooks/useI18n'
 import { useState, useMemo } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { useToast } from '../components/Toast'
@@ -52,27 +53,28 @@ const emptyRow = () => ({
   amt:  0,
 })
 
-const toWords = n => {
-  if (!n || n === 0) return 'Zero'
+const toWords = (n, t) => {
+  if (!n || n === 0) return t('Zero')
   const ones  = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten',
-                  'Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen']
-  const tens  = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety']
+                  'Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'].map(word => word ? t(word) : word)
+  const tens  = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'].map(word => word ? t(word) : word)
   const c = num => {
     if (num < 20)    return ones[num]
     if (num < 100)   return tens[Math.floor(num/10)] + (num%10 ? ' '+ones[num%10] : '')
-    if (num < 1000)  return ones[Math.floor(num/100)] + ' Hundred' + (num%100 ? ' '+c(num%100) : '')
-    if (num < 1e5)   return c(Math.floor(num/1000)) + ' Thousand' + (num%1000 ? ' '+c(num%1000) : '')
-    if (num < 1e7)   return c(Math.floor(num/1e5))  + ' Lakh'     + (num%1e5  ? ' '+c(num%1e5)  : '')
-    return             c(Math.floor(num/1e7))        + ' Crore'    + (num%1e7  ? ' '+c(num%1e7)  : '')
+    if (num < 1000)  return ones[Math.floor(num/100)] + ' ' + t('Hundred') + (num%100 ? ' '+c(num%100) : '')
+    if (num < 1e5)   return c(Math.floor(num/1000)) + ' ' + t('Thousand') + (num%1000 ? ' '+c(num%1000) : '')
+    if (num < 1e7)   return c(Math.floor(num/1e5)) + ' ' + t('Lakh') + (num%1e5 ? ' '+c(num%1e5) : '')
+    return c(Math.floor(num/1e7)) + ' ' + t('Crore') + (num%1e7 ? ' '+c(num%1e7) : '')
   }
   const int  = Math.floor(n)
   const paise = Math.round((n - int) * 100)
-  return 'Rupees ' + c(int) + (paise > 0 ? ` and ${c(paise)} Paise` : '') + ' Only'
+  return t('Rupees') + ' ' + c(int) + (paise > 0 ? ` ${t('and')} ${c(paise)} ${t('Paise')}` : '') + ' ' + t('Only')
 }
 
 // ── Component ───────────────────────────────────────────────
 
 export default function Invoice() {
+  const { t } = useI18n()
   const toast = useToast()
   const { activeCompany } = usePersistedStore()
 
@@ -81,7 +83,7 @@ export default function Invoice() {
   const nextNum = String(lastNum + 1).padStart(3, '0')
   const sym     = '₹'
 
-  const coName  = activeCompany?.name  || 'Your Company'
+  const coName  = activeCompany?.name  || t('Your Company')
   const coEmoji = activeCompany?.emoji || '🏗️'
 
   // ─ form state ─
@@ -115,7 +117,7 @@ export default function Invoice() {
   const [ifsc,       setIfsc]       = useState('')
   const [branch,     setBranch]     = useState('')
 
-  const [notes,      setNotes]      = useState('Payment due within 15 days of receipt of bill.')
+  const [notes,      setNotes]      = useState(() => t('Payment due within 15 days of receipt of bill.'))
   const [generating, setGenerating] = useState(false)
 
   // ─ row helpers ─
@@ -141,7 +143,7 @@ export default function Invoice() {
       : [{ l: `IGST @ ${gstRate}%`,   a: gstAmt }]
     : []
 
-  const billLabel = BILL_TYPES.find(t => t.v === billType)?.l || 'Invoice'
+  const billLabel = t(BILL_TYPES.find(type => type.v === billType)?.l || 'Invoice')
   const canGenerate = clientName.trim() && rows.some(r => r.desc.trim() && r.amt > 0)
 
   // ─ HTML template ─
@@ -168,18 +170,18 @@ export default function Invoice() {
 
     const bankBlock = (showBank && bankName) ? `
       <div class="sect">
-        <div class="sect-ttl">Bank Details</div>
+        <div class="sect-ttl">${t('Bank Details')}</div>
         <table class="bank-t">
-          <tr><td class="bl">Bank Name</td><td>${bankName}</td></tr>
-          <tr><td class="bl">Account No.</td><td><strong>${accNo}</strong></td></tr>
-          <tr><td class="bl">IFSC Code</td><td><strong>${ifsc}</strong></td></tr>
-          ${branch ? `<tr><td class="bl">Branch</td><td>${branch}</td></tr>` : ''}
+          <tr><td class="bl">${t('Bank Name')}</td><td>${bankName}</td></tr>
+          <tr><td class="bl">${t('Account No.')}</td><td><strong>${accNo}</strong></td></tr>
+          <tr><td class="bl">${t('IFSC Code')}</td><td><strong>${ifsc}</strong></td></tr>
+          ${branch ? `<tr><td class="bl">${t('Branch')}</td><td>${branch}</td></tr>` : ''}
         </table>
       </div>` : ''
 
     const notesBlock = notes ? `
       <div class="sect">
-        <div class="sect-ttl">Terms &amp; Conditions</div>
+        <div class="sect-ttl">${t('Terms & Conditions')}</div>
         <div class="notes-box">${notes.replace(/\n/g, '<br>')}</div>
       </div>` : ''
 
@@ -267,72 +269,72 @@ tfoot tr:first-child td{border-top:2px solid #e0e7e4}
 <div class="hdr">
   <div>
     <div class="co-name">${coEmoji} ${coName}</div>
-    <div class="co-sub">Construction Management · Powered by WorkBills</div>
+    <div class="co-sub">${t('Construction Management · Powered by WorkBills')}</div>
   </div>
   <div>
     <div class="bill-label">${billLabel}</div>
     <div class="bill-meta">
-      Bill No: <strong>${billNo}</strong><br>
-      Date: <strong>${fmtDate(billDate)}</strong>
+      ${t('Bill No:')} <strong>${billNo}</strong><br>
+      ${t('Date:')} <strong>${fmtDate(billDate)}</strong>
     </div>
   </div>
 </div>
 
 <div class="parties">
   <div class="pty">
-    <div class="pty-lbl">Bill To (Client)</div>
+    <div class="pty-lbl">${t('Bill To (Client)')}</div>
     <div class="pty-name">${clientName || '—'}</div>
     ${clientAddr ? `<div class="pty-addr">${clientAddr.replace(/\n/g, '<br>')}</div>` : ''}
-    ${clientGST  ? `<div class="pty-gst">GSTIN: ${clientGST}</div>` : ''}
+    ${clientGST  ? `<div class="pty-gst">${t('GSTIN:')} ${clientGST}</div>` : ''}
     ${clientMob  ? `<div class="pty-addr" style="margin-top:5px">📞 ${clientMob}</div>` : ''}
   </div>
   <div class="pty">
-    <div class="pty-lbl">Project / Site</div>
+    <div class="pty-lbl">${t('Project / Site')}</div>
     <div class="pty-name">${projName || '—'}</div>
     ${projAddr ? `<div class="pty-addr">${projAddr.replace(/\n/g, '<br>')}</div>` : ''}
   </div>
 </div>
 
-${workOrder ? `<div class="wo">Work Order / Contract Ref: <strong>${workOrder}</strong></div>` : ''}
+${workOrder ? `<div class="wo">${t('Work Order / Contract Ref:')} <strong>${workOrder}</strong></div>` : ''}
 
 <div class="items-wrap">
 <table>
   <thead>
     <tr>
-      <th class="ctr" style="width:42px">Sl.</th>
-      <th>Description of Work</th>
-      <th class="ctr" style="width:62px">Unit</th>
-      <th class="rgt" style="width:72px">Qty</th>
-      <th class="rgt" style="width:96px">Rate (${sym})</th>
-      <th class="rgt" style="width:112px">Amount (${sym})</th>
+      <th class="ctr" style="width:42px">${t('Sl.')}</th>
+      <th>${t('Description of Work')}</th>
+      <th class="ctr" style="width:62px">${t('Unit')}</th>
+      <th class="rgt" style="width:72px">${t('Qty')}</th>
+      <th class="rgt" style="width:96px">${t('Rate')} (${sym})</th>
+      <th class="rgt" style="width:112px">${t('Amount')} (${sym})</th>
     </tr>
   </thead>
   <tbody>${itemRows}</tbody>
   <tfoot>
     <tr class="subtot-row">
-      <td colspan="5" class="rgt">Subtotal</td>
+      <td colspan="5" class="rgt">${t('Subtotal')}</td>
       <td class="rgt">${inr(subtotal)}</td>
     </tr>
     ${gstRows}
     <tr class="tot-row">
-      <td colspan="5" class="rgt">GRAND TOTAL</td>
+      <td colspan="5" class="rgt">${t('GRAND TOTAL')}</td>
       <td class="rgt">${inr(total)}</td>
     </tr>
   </tfoot>
 </table>
 </div>
 
-<div class="words"><strong>Amount in Words:</strong> ${toWords(Math.round(total))}</div>
+<div class="words"><strong>${t('Amount in Words:')}</strong> ${toWords(Math.round(total), t)}</div>
 
 ${bankBlock}
 ${notesBlock}
 
 <div class="sigs">
-  <div class="sig-block"><div class="sig-space"></div><div class="sig-line">Authorised Signatory<br>${coName}</div></div>
-  <div class="sig-block"><div class="sig-space"></div><div class="sig-line">Client Signature &amp; Stamp<br>${clientName || 'Client'}</div></div>
+  <div class="sig-block"><div class="sig-space"></div><div class="sig-line">${t('Authorised Signatory')}<br>${coName}</div></div>
+  <div class="sig-block"><div class="sig-space"></div><div class="sig-line">${t('Client Signature & Stamp')}<br>${clientName || t('Client')}</div></div>
 </div>
 
-<div class="footer">Generated by WorkBills · workbills.netlify.app · ${new Date().toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' })}</div>
+<div class="footer">${t('Generated by WorkBills · workbills.netlify.app')} · ${new Date().toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' })}</div>
 </div>
 </body>
 </html>`
@@ -355,7 +357,7 @@ ${notesBlock}
     a.download = `${billNo}-${coName.replace(/\s+/g, '-').toLowerCase()}.html`
     a.click()
     URL.revokeObjectURL(url)
-    toast('📄 Invoice downloaded — open in browser, then Print → Save as PDF')
+    toast(t('📄 Invoice downloaded — open in browser, then Print → Save as PDF'))
     setGenerating(false)
   }
 
@@ -366,25 +368,25 @@ ${notesBlock}
       {/* ── Hero ── */}
       <div className={s.hero}>
         <div className={s.heroIcon}>📄</div>
-        <div className={s.heroTitle}>Client Invoice</div>
-        <div className={s.heroSub}>Generate RA Bills, Tax Invoices &amp; Proforma PDFs</div>
+        <div className={s.heroTitle}>{t("Client Invoice")}</div>
+        <div className={s.heroSub}>{t("Generate RA Bills, Tax Invoices & Proforma PDFs")}</div>
       </div>
 
       {/* ── Bill type ── */}
       <div className={s.section}>
-        <div className={s.sectionLbl}>Bill Type</div>
+        <div className={s.sectionLbl}>{t("Bill Type")}</div>
         <div className={s.pillRow}>
-          {BILL_TYPES.map(t => (
+          {BILL_TYPES.map(bill => (
             <button
-              key={t.v}
-              className={s.pill + (billType === t.v ? ' ' + s.pillActive : '')}
+              key={bill.v}
+              className={s.pill + (billType === bill.v ? ' ' + s.pillActive : '')}
               onClick={() => {
-                setBillType(t.v)
-                const prefix = t.v === 'ra' ? 'RA' : t.v === 'invoice' ? 'INV' : 'PF'
+                setBillType(bill.v)
+                const prefix = bill.v === 'ra' ? 'RA' : bill.v === 'invoice' ? 'INV' : 'PF'
                 setBillNo(`${prefix}-${String(lastNum + 1).padStart(3, '0')}`)
               }}
             >
-              {t.icon} {t.l}
+              {bill.icon} {t(bill.l)}
             </button>
           ))}
         </div>
@@ -394,37 +396,37 @@ ${notesBlock}
       <div className={s.section}>
         <div className={s.row2} style={{ padding: '0 14px 12px' }}>
           <div className={s.fieldGroup}>
-            <div className={s.fieldLbl}>Bill Number</div>
-            <input className="inp" value={billNo} onChange={e => setBillNo(e.target.value)} placeholder="RA-001" />
+            <div className={s.fieldLbl}>{t("Bill Number")}</div>
+            <input className="inp" value={billNo} onChange={e => setBillNo(e.target.value)} placeholder={t("RA-001")} />
           </div>
           <div className={s.fieldGroup}>
-            <div className={s.fieldLbl}>Date</div>
+            <div className={s.fieldLbl}>{t("Date")}</div>
             <input className="inp" type="date" value={billDate} onChange={e => setBillDate(e.target.value)} />
           </div>
           <div className={s.fieldGroup}>
-            <div className={s.fieldLbl}>Due Date</div>
+            <div className={s.fieldLbl}>{t("Due Date")}</div>
             <input className="inp" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
           </div>
           <div className={s.fieldGroup}>
-            <div className={s.fieldLbl}>Paid so far ({sym})</div>
-            <input className="inp" type="number" value={paidAmount} onChange={e => setPaidAmount(e.target.value)} placeholder="0" />
+            <div className={s.fieldLbl}>{t("Paid so far (")}{sym})</div>
+            <input className="inp" type="number" value={paidAmount} onChange={e => setPaidAmount(e.target.value)} placeholder={t("0")} />
           </div>
         </div>
       </div>
 
       {loadInvoices(activeCompany?.id).length > 0 && (
         <div className={s.section}>
-          <div className={s.sectionLbl}>Payment Tracker</div>
+          <div className={s.sectionLbl}>{t("Payment Tracker")}</div>
           <div style={{ padding:'0 14px 12px', display:'grid', gap:8 }}>
             {loadInvoices(activeCompany?.id).slice(0,5).map(inv => {
               const balance = Math.max((inv.total || 0) - (inv.paidAmount || 0), 0)
               const overdue = inv.status !== 'paid' && inv.dueDate && inv.dueDate < todayISO()
               return (
                 <div key={inv.id} className="card" style={{ display:'flex', justifyContent:'space-between', gap:8, padding:10 }}>
-                  <div><strong>{inv.billNo}</strong><div style={{fontSize:11,color:'var(--txt3)'}}>{inv.clientName} · due {inv.dueDate}</div></div>
+                  <div><strong>{inv.billNo}</strong><div style={{fontSize:11,color:'var(--txt3)'}}>{inv.clientName}{' '}{t("· due")}{' '}{inv.dueDate}</div></div>
                   <div style={{textAlign:'right'}}>
                     <div style={{fontWeight:800,color:overdue?'#b91c1c':'var(--txt)'}}>{sym}{balance.toLocaleString('en-IN')}</div>
-                    <div style={{fontSize:10,color:overdue?'#b91c1c':'var(--txt3)'}}>{inv.status === 'paid' ? 'PAID' : overdue?'OVERDUE':'PENDING'}</div>
+                    <div style={{fontSize:10,color:overdue?'#b91c1c':'var(--txt3)'}}>{inv.status === 'paid' ? t('PAID') : overdue ? t('OVERDUE') : t('PENDING')}</div>
                   </div>
                 </div>
               )
@@ -435,59 +437,59 @@ ${notesBlock}
 
       {/* ── Client details ── */}
       <div className={s.section}>
-        <div className={s.sectionLbl}>Client / Party Details</div>
+        <div className={s.sectionLbl}>{t("Client / Party Details")}</div>
         <div className={s.inCard}>
           <input
             className="inp"
             value={clientName}
             onChange={e => setClientName(e.target.value)}
-            placeholder="Client or Party Name *"
+            placeholder={t("Client or Party Name *")}
           />
           <textarea
             className={s.ta}
             value={clientAddr}
             onChange={e => setClientAddr(e.target.value)}
-            placeholder="Address"
+            placeholder={t("Address")}
             rows={2}
           />
           <div className={s.row2}>
-            <input className="inp" value={clientGST} onChange={e => setClientGST(e.target.value)} placeholder="GSTIN (optional)" />
-            <input className="inp" value={clientMob} onChange={e => setClientMob(e.target.value)} placeholder="Mobile No." />
+            <input className="inp" value={clientGST} onChange={e => setClientGST(e.target.value)} placeholder={t("GSTIN (optional)")} />
+            <input className="inp" value={clientMob} onChange={e => setClientMob(e.target.value)} placeholder={t("Mobile No.")} />
           </div>
         </div>
       </div>
 
       {/* ── Project / site ── */}
       <div className={s.section}>
-        <div className={s.sectionLbl}>Project / Site</div>
+        <div className={s.sectionLbl}>{t("Project / Site")}</div>
         <div className={s.inCard}>
-          <input className="inp" value={projName} onChange={e => setProjName(e.target.value)} placeholder="Project or Site Name" />
+          <input className="inp" value={projName} onChange={e => setProjName(e.target.value)} placeholder={t("Project or Site Name")} />
           <textarea
             className={s.ta}
             value={projAddr}
             onChange={e => setProjAddr(e.target.value)}
-            placeholder="Site Address"
+            placeholder={t("Site Address")}
             rows={2}
           />
-          <input className="inp" value={workOrder} onChange={e => setWorkOrder(e.target.value)} placeholder="Work Order / Contract Ref (optional)" />
+          <input className="inp" value={workOrder} onChange={e => setWorkOrder(e.target.value)} placeholder={t("Work Order / Contract Ref (optional)")} />
         </div>
       </div>
 
       {/* ── Line items ── */}
       <div className={s.section}>
         <div className={s.sectionLblRow}>
-          <div className={s.sectionLbl} style={{ padding: 0 }}>Line Items</div>
-          <button className={s.addRowBtn} onClick={addRow}>＋ Add Row</button>
+          <div className={s.sectionLbl} style={{ padding: 0 }}>{t("Line Items")}</div>
+          <button className={s.addRowBtn} onClick={addRow}>{t("＋ Add Row")}</button>
         </div>
 
         {/* Desktop column header */}
         <div className={s.tableHdr}>
           <span className={s.colSl}>#</span>
-          <span className={s.colDesc}>Description of Work</span>
-          <span className={s.colUnit}>Unit</span>
-          <span className={s.colNum}>Qty</span>
-          <span className={s.colNum}>Rate ₹</span>
-          <span className={s.colAmt}>Amount</span>
+          <span className={s.colDesc}>{t("Description of Work")}</span>
+          <span className={s.colUnit}>{t("Unit")}</span>
+          <span className={s.colNum}>{t("Qty")}</span>
+          <span className={s.colNum}>{t("Rate ₹")}</span>
+          <span className={s.colAmt}>{t("Amount")}</span>
         </div>
 
         {rows.map((r, i) => (
@@ -498,7 +500,7 @@ ${notesBlock}
               className={'inp ' + s.descInp}
               value={r.desc}
               onChange={e => updateRow(r.id, 'desc', e.target.value)}
-              placeholder="Work description"
+              placeholder={t("Work description")}
             />
 
             <select
@@ -513,7 +515,7 @@ ${notesBlock}
               className={'inp ' + s.numInp}
               value={r.qty}
               onChange={e => updateRow(r.id, 'qty', e.target.value)}
-              placeholder="0"
+              placeholder={t("0")}
               type="number"
               min="0"
               inputMode="decimal"
@@ -523,7 +525,7 @@ ${notesBlock}
               className={'inp ' + s.numInp}
               value={r.rate}
               onChange={e => updateRow(r.id, 'rate', e.target.value)}
-              placeholder="0"
+              placeholder={t("0")}
               type="number"
               min="0"
               inputMode="decimal"
@@ -536,7 +538,7 @@ ${notesBlock}
             </div>
 
             {rows.length > 1 && (
-              <button className={s.delBtn} onClick={() => delRow(r.id)} title="Remove row">✕</button>
+              <button className={s.delBtn} onClick={() => delRow(r.id)} title={t("Remove row")}>✕</button>
             )}
           </div>
         ))}
@@ -544,7 +546,7 @@ ${notesBlock}
         {/* Subtotal strip */}
         {subtotal > 0 && (
           <div className={s.subtotalStrip}>
-            <span className={s.subtotalLbl}>Subtotal</span>
+            <span className={s.subtotalLbl}>{t("Subtotal")}</span>
             <span className={s.subtotalAmt}>{sym}{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
           </div>
         )}
@@ -552,14 +554,14 @@ ${notesBlock}
 
       {/* ── GST ── */}
       <div className={s.section}>
-        <div className={s.sectionLbl}>GST</div>
+        <div className={s.sectionLbl}>{t("GST")}</div>
         <div className={s.pillRow}>
           {GST_RATES.map(g => (
             <button
               key={g.v}
               className={s.pill + (gstRate === g.v ? ' ' + s.pillActive : '')}
               onClick={() => setGstRate(g.v)}
-            >{g.l}</button>
+            >{t(g.l)}</button>
           ))}
         </div>
 
@@ -568,11 +570,11 @@ ${notesBlock}
             <button
               className={s.gstBtn + (gstType === 'cgst' ? ' ' + s.gstBtnOn : '')}
               onClick={() => setGstType('cgst')}
-            >CGST + SGST (intra-state)</button>
+            >{t("CGST + SGST (intra-state)")}</button>
             <button
               className={s.gstBtn + (gstType === 'igst' ? ' ' + s.gstBtnOn : '')}
               onClick={() => setGstType('igst')}
-            >IGST (inter-state)</button>
+            >{t("IGST (inter-state)")}</button>
           </div>
         )}
 
@@ -591,7 +593,7 @@ ${notesBlock}
       {/* ── Bank details ── */}
       <div className={s.section}>
         <div className={s.toggleRow} onClick={() => setShowBank(v => !v)}>
-          <div className={s.toggleLabel}>Include bank details in invoice</div>
+          <div className={s.toggleLabel}>{t("Include bank details in invoice")}</div>
           <div className={s.toggle + (showBank ? ' ' + s.toggleOn : '')}>
             <div className={s.toggleThumb} />
           </div>
@@ -599,12 +601,12 @@ ${notesBlock}
         {showBank && (
           <div className={s.inCard} style={{ marginTop: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderTop: 'none' }}>
             <div className={s.row2}>
-              <input className="inp" value={bankName} onChange={e => setBankName(e.target.value)} placeholder="Bank Name (e.g. SBI)" />
-              <input className="inp" value={accNo}    onChange={e => setAccNo(e.target.value)}    placeholder="Account Number" />
+              <input className="inp" value={bankName} onChange={e => setBankName(e.target.value)} placeholder={t("Bank Name (e.g. SBI)")} />
+              <input className="inp" value={accNo}    onChange={e => setAccNo(e.target.value)}    placeholder={t("Account Number")} />
             </div>
             <div className={s.row2}>
-              <input className="inp" value={ifsc}   onChange={e => setIfsc(e.target.value)}   placeholder="IFSC Code" />
-              <input className="inp" value={branch} onChange={e => setBranch(e.target.value)} placeholder="Branch (optional)" />
+              <input className="inp" value={ifsc}   onChange={e => setIfsc(e.target.value)}   placeholder={t("IFSC Code")} />
+              <input className="inp" value={branch} onChange={e => setBranch(e.target.value)} placeholder={t("Branch (optional)")} />
             </div>
           </div>
         )}
@@ -612,14 +614,14 @@ ${notesBlock}
 
       {/* ── Terms / notes ── */}
       <div className={s.section}>
-        <div className={s.sectionLbl}>Terms &amp; Notes</div>
+        <div className={s.sectionLbl}>{t("Terms & Notes")}</div>
         <div style={{ padding: '0 14px 12px' }}>
           <textarea
             className={s.ta}
             value={notes}
             onChange={e => setNotes(e.target.value)}
             rows={2}
-            placeholder="Payment terms, special instructions…"
+            placeholder={t("Payment terms, special instructions…")}
           />
         </div>
       </div>
@@ -628,7 +630,7 @@ ${notesBlock}
       {total > 0 && (
         <div className={s.totalCard}>
           <div className={s.totalRow}>
-            <span>Subtotal</span>
+            <span>{t("Subtotal")}</span>
             <span>{sym}{subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
           </div>
           {gstLines.map(g => (
@@ -638,28 +640,26 @@ ${notesBlock}
             </div>
           ))}
           <div className={s.totalFinal}>
-            <span>Grand Total</span>
+            <span>{t("Grand Total")}</span>
             <span>{sym}{total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
           </div>
-          <div className={s.wordsLine}>{toWords(Math.round(total))}</div>
+          <div className={s.wordsLine}>{toWords(Math.round(total), t)}</div>
         </div>
       )}
 
       {/* ── Actions ── */}
       <div className={s.actions}>
         {!canGenerate && (
-          <div className={s.hint}>Fill in client name and at least one line item (with qty + rate) to generate.</div>
+          <div className={s.hint}>{t("Fill in client name and at least one line item (with qty + rate) to generate.")}</div>
         )}
         <button
           className="btn-amber"
           onClick={generateHTML}
           disabled={!canGenerate || generating}
         >
-          {generating ? 'Generating…' : `📄 Download ${billLabel} (${billNo})`}
+          {generating ? t('Generating…') : t('📄 Download {bill} ({number})', { bill: billLabel, number: billNo })}
         </button>
-        <div className={s.hint}>
-          Downloads as an HTML file → open in any browser → Print → Save as PDF
-        </div>
+        <div className={s.hint}>{' '}{t("Downloads as an HTML file → open in any browser → Print → Save as PDF")}{' '}</div>
       </div>
 
     </div>

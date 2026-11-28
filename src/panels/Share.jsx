@@ -1,3 +1,4 @@
+import { useI18n } from '../hooks/useI18n'
 import { useState, useMemo } from 'react'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { fmt, parseDate, pCode, pName, pColor, pBg, getCatInfo, SYS_CATS } from '../lib/supabase'
@@ -11,6 +12,8 @@ const PERIODS = [
 ]
 
 export default function SharePanel() {
+  const { t } = useI18n()
+  const { locale } = useI18n()
   const toast = useToast()
   const { entries, customCats } = useStore()
   const { activeCompany } = usePersistedStore()
@@ -42,10 +45,10 @@ export default function SharePanel() {
   }, [entries, period])
 
   const periodLabel = period === 'month'
-    ? now.toLocaleString('en-IN', { month:'long', year:'numeric' })
+    ? now.toLocaleString(`${locale}-IN`, { month:'long', year:'numeric' })
     : period === 'last'
-    ? new Date(now.getFullYear(), now.getMonth()-1, 1).toLocaleString('en-IN', { month:'long', year:'numeric' })
-    : 'All Time'
+    ? new Date(now.getFullYear(), now.getMonth()-1, 1).toLocaleString(`${locale}-IN`, { month:'long', year:'numeric' })
+    : t('All Time')
 
   const total      = src.reduce((t, e) => t + (e.amount||0), 0)
   const byCat      = Object.entries(src.reduce((m,e) => { m[e.category]=(m[e.category]||0)+(e.amount||0); return m }, {})).sort((a,b)=>b[1]-a[1])
@@ -83,14 +86,14 @@ export default function SharePanel() {
 
     const settleHTML = settlement ? `
       <div class="card">
-        <h2>Settlement</h2>
-        <table><tr><th>Partner</th><th>Spent</th></tr>
+        <h2>${t('Settlement')}</h2>
+        <table><tr><th>${t('Partner')}</th><th>${t('Spent')}</th></tr>
           <tr><td>${settlement.n0}</td><td>${sym}${settlement.t0.toLocaleString('en-IN')}</td></tr>
           <tr><td>${settlement.n1}</td><td>${sym}${settlement.t1.toLocaleString('en-IN')}</td></tr>
         </table>
         <p class="settle">${Math.abs(settlement.diff) < 1
-          ? '✅ Both partners are settled'
-          : `💸 ${settlement.diff > 0 ? settlement.n1 : settlement.n0} owes ${settlement.diff > 0 ? settlement.n0 : settlement.n1}: <strong>${sym}${Math.abs(settlement.diff).toLocaleString('en-IN')}</strong>`
+          ? t('✅ Both partners are settled')
+          : `💸 ${t('{debtor} owes {creditor}:', { debtor: settlement.diff > 0 ? settlement.n1 : settlement.n0, creditor: settlement.diff > 0 ? settlement.n0 : settlement.n1 })} <strong>${sym}${Math.abs(settlement.diff).toLocaleString('en-IN')}</strong>`
         }</p>
       </div>` : ''
 
@@ -99,7 +102,7 @@ export default function SharePanel() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${activeCompany?.emoji||'💼'} ${activeCompany?.name||'Company'} — Expense Report ${periodLabel}</title>
+<title>${activeCompany?.emoji||'💼'} ${activeCompany?.name||t('Company')} — ${t('Expense Report')} ${periodLabel}</title>
 <style>
   * { box-sizing:border-box; margin:0; padding:0 }
   body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#f8faf9; color:#1a1a1a; padding:24px; }
@@ -124,27 +127,27 @@ export default function SharePanel() {
 </head>
 <body>
 <div class="header">
-  <h1>${activeCompany?.emoji||'💼'} ${activeCompany?.name||'Company'}</h1>
-  <p>Expense Report · ${periodLabel} · Generated ${new Date().toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' })}</p>
+  <h1>${activeCompany?.emoji||'💼'} ${activeCompany?.name||t('Company')}</h1>
+  <p>${t('Expense Report')} · ${periodLabel} · ${t('Generated {date}', { date: new Date().toLocaleDateString(`${locale}-IN`, { day:'numeric', month:'long', year:'numeric' }) })}</p>
 </div>
 
 <div class="kpis">
-  <div class="kpi"><div class="val">${sym}${total.toLocaleString('en-IN')}</div><div class="lbl">Total Spend</div></div>
-  <div class="kpi"><div class="val">${src.length}</div><div class="lbl">Entries</div></div>
-  <div class="kpi"><div class="val">${byCat.length}</div><div class="lbl">Categories</div></div>
+  <div class="kpi"><div class="val">${sym}${total.toLocaleString('en-IN')}</div><div class="lbl">${t('Total Spend')}</div></div>
+  <div class="kpi"><div class="val">${src.length}</div><div class="lbl">${t('Entries')}</div></div>
+  <div class="kpi"><div class="val">${byCat.length}</div><div class="lbl">${t('Categories')}</div></div>
 </div>
 
 ${inclCats && byCat.length > 0 ? `
 <div class="card">
-  <h2>Spend by Category</h2>
-  <table><thead><tr><th>Category</th><th>Amount</th><th>Share</th></tr></thead>
+  <h2>${t('Spend by Category')}</h2>
+  <table><thead><tr><th>${t('Category')}</th><th>${t('Amount')}</th><th>${t('Share')}</th></tr></thead>
   <tbody>${catRows}</tbody></table>
 </div>` : ''}
 
 ${inclPeople && byPerson.length > 0 ? `
 <div class="card">
-  <h2>Top Payees</h2>
-  <table><thead><tr><th>Name</th><th>Total Paid</th></tr></thead>
+  <h2>${t('Top Payees')}</h2>
+  <table><thead><tr><th>${t('Name')}</th><th>${t('Total Paid')}</th></tr></thead>
   <tbody>${peopleRows}</tbody></table>
 </div>` : ''}
 
@@ -152,8 +155,8 @@ ${inclSettle && settlement ? settleHTML : ''}
 
 ${inclList && src.length > 0 ? `
 <div class="card">
-  <h2>All Entries (${src.length})</h2>
-  <table><thead><tr><th>Date</th><th>Person</th><th>Description</th><th>Category</th><th style="text-align:right">Amount</th><th>Mode</th></tr></thead>
+  <h2>${t('All Entries ({count})', { count: src.length })}</h2>
+  <table><thead><tr><th>${t('Date')}</th><th>${t('Person')}</th><th>${t('Description')}</th><th>${t('Category')}</th><th style="text-align:right">${t('Amount')}</th><th>${t('Mode')}</th></tr></thead>
   <tbody>${entryRows}</tbody></table>
 </div>` : ''}
 
@@ -168,7 +171,7 @@ ${inclList && src.length > 0 ? `
     a.download = `${activeCompany?.name||'report'}-${periodLabel.replace(/\s/g,'-')}.html`.toLowerCase()
     a.click()
     URL.revokeObjectURL(url)
-    toast('📥 Report downloaded')
+    toast(t('📥 Report downloaded'))
     setGenerating(false)
   }
 
@@ -178,34 +181,34 @@ ${inclList && src.length > 0 ? `
       {/* Hero */}
       <div className={s.hero}>
         <div className={s.heroIcon}>🔗</div>
-        <div className={s.heroTitle}>Share Report</div>
-        <div className={s.heroSub}>Generate a clean HTML report you can email, print or share</div>
+        <div className={s.heroTitle}>{t("Share Report")}</div>
+        <div className={s.heroSub}>{t("Generate a clean HTML report you can email, print or share")}</div>
       </div>
 
       {/* Period selector */}
       <div className={s.section}>
-        <div className={s.sectionLbl}>Report Period</div>
+        <div className={s.sectionLbl}>{t("Report Period")}</div>
         <div className={s.pillRow}>
           {PERIODS.map(p => (
             <button
               key={p.v}
               className={s.pill + (period===p.v ? ' '+s.pillActive : '')}
               onClick={() => setPeriod(p.v)}
-            >{p.l}</button>
+            >{t(p.l)}</button>
           ))}
         </div>
       </div>
 
       {/* Stats preview */}
       <div className={s.previewKpis}>
-        <div className={s.pk}><div className={s.pkVal}>{fmt(total,sym)}</div><div className={s.pkLbl}>Total</div></div>
-        <div className={s.pk}><div className={s.pkVal}>{src.length}</div><div className={s.pkLbl}>Entries</div></div>
-        <div className={s.pk}><div className={s.pkVal}>{byCat.length}</div><div className={s.pkLbl}>Categories</div></div>
+        <div className={s.pk}><div className={s.pkVal}>{fmt(total,sym)}</div><div className={s.pkLbl}>{t("Total")}</div></div>
+        <div className={s.pk}><div className={s.pkVal}>{src.length}</div><div className={s.pkLbl}>{t("Entries")}</div></div>
+        <div className={s.pk}><div className={s.pkVal}>{byCat.length}</div><div className={s.pkLbl}>{t("Categories")}</div></div>
       </div>
 
       {/* Include sections */}
       <div className={s.section}>
-        <div className={s.sectionLbl}>Include in Report</div>
+        <div className={s.sectionLbl}>{t("Include in Report")}</div>
         <div className={s.toggleList}>
           {[
             { key:'cats',    label:'Category breakdown',  state:inclCats,    set:setInclCats },
@@ -214,7 +217,7 @@ ${inclList && src.length > 0 ? `
             { key:'list',    label:'Full entry list',     state:inclList,    set:setInclList },
           ].map(opt => (
             <div key={opt.key} className={s.toggleRow} onClick={() => opt.set(v=>!v)}>
-              <div className={s.toggleLabel}>{opt.label}</div>
+              <div className={s.toggleLabel}>{t(opt.label)}</div>
               <div className={s.toggle + (opt.state ? ' '+s.toggleOn : '')}>
                 <div className={s.toggleThumb} />
               </div>
@@ -226,7 +229,7 @@ ${inclList && src.length > 0 ? `
       {/* Top categories preview */}
       {byCat.length > 0 && (
         <div className="card" style={{ margin:'0 14px 12px' }}>
-          <div className="card-hdr">Preview — {periodLabel}</div>
+          <div className="card-hdr">{t("Preview —")}{' '}{periodLabel}</div>
           <div style={{ padding:'8px 0' }}>
             {byCat.slice(0,5).map(([name,amt]) => {
               const info = getCatInfo(name, customCats)
@@ -248,16 +251,14 @@ ${inclList && src.length > 0 ? `
       {src.length === 0 ? (
         <div className="empty-state">
           <div className="icon">📊</div>
-          <p>No entries for {periodLabel}</p>
+          <p>{t('No entries for {period}', { period: periodLabel })}</p>
         </div>
       ) : (
         <div className={s.actions}>
           <button className="btn-amber" onClick={generateHTML} disabled={generating}>
-            {generating ? 'Generating…' : `⬇ Download Report (${src.length} entries)`}
+            {generating ? t('Generating…') : t('⬇ Download Report ({count} entries)', { count: src.length })}
           </button>
-          <div className={s.hint}>
-            Downloads as an HTML file — open in any browser, print to PDF, or email directly.
-          </div>
+          <div className={s.hint}>{' '}{t("Downloads as an HTML file — open in any browser, print to PDF, or email directly.")}{' '}</div>
         </div>
       )}
     </div>

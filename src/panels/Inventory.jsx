@@ -1,3 +1,4 @@
+import { useI18n } from '../hooks/useI18n'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { fmt, parseDate, getCatInfo, SYS_CATS, todayISO } from '../lib/supabase'
@@ -56,6 +57,7 @@ const stockColor = (qty, threshold) => {
 // ── Component ───────────────────────────────────────────────────────────────
 
 export default function Inventory() {
+  const { t } = useI18n()
   const toast = useToast()
   const { entries } = useStore()
   const { activeCompany } = usePersistedStore()
@@ -104,8 +106,8 @@ export default function Inventory() {
     setShowAddMat(true)
   }
   const saveMat = () => {
-    if (!mName.trim())            { toast('Enter a material name'); return }
-    if (!mThr || isNaN(+mThr))    { toast('Enter a valid threshold'); return }
+    if (!mName.trim())            { toast(t('Enter a material name')); return }
+    if (!mThr || isNaN(+mThr))    { toast(t('Enter a valid threshold')); return }
     const mat = {
       id:        editingMat?.id || `mat_${uid()}`,
       name:      mName.trim(),
@@ -120,10 +122,10 @@ export default function Inventory() {
       : [...data.materials, mat]
     persist({ ...data, materials: mats })
     setShowAddMat(false)
-    toast(editingMat ? '✓ Material updated' : '✓ Material added')
+    toast(editingMat ? t('✓ Material updated') : t('✓ Material added'))
   }
   const deleteMat = id => {
-    if (!confirm('Delete this material and all its movements?')) return
+    if (!confirm(t('Delete this material and all its movements?'))) return
     persist({
       materials: data.materials.filter(m => m.id !== id),
       movements: data.movements.filter(mv => mv.materialId !== id),
@@ -144,24 +146,24 @@ export default function Inventory() {
     setShowMovForm(true)
   }
   const saveMovement = () => {
-    if (!mvQty || isNaN(+mvQty) || +mvQty <= 0) { toast('Enter a valid quantity'); return }
+    if (!mvQty || isNaN(+mvQty) || +mvQty <= 0) { toast(t('Enter a valid quantity')); return }
     const mv = {
       id:         uid(),
       materialId: selectedId,
       type:       movType,
       qty:        +mvQty,
-      desc:       mvDesc.trim() || (movType === 'in' ? 'Delivery' : 'Used on site'),
+      desc:       mvDesc.trim() || (movType === 'in' ? t('Delivery') : t('Used on site')),
       date:       isoToDMY(mvDate) || isoToDMY(todayISO()),
       projectId:  mvProj || null,
       source:     'manual',
     }
     persist({ ...data, movements: [...data.movements, mv] })
     setShowMovForm(false)
-    toast(movType === 'in' ? '📦 Stock received' : '🔨 Usage logged')
+    toast(movType === 'in' ? t('📦 Stock received') : t('🔨 Usage logged'))
   }
   const deleteMovement = id => {
     persist({ ...data, movements: data.movements.filter(mv => mv.id !== id) })
-    toast('Deleted')
+    toast(t('Deleted'))
   }
 
   // ── Derived: stock per material ───────────────────────────────────────────
@@ -220,25 +222,25 @@ export default function Inventory() {
       <div className={s.overlay} onClick={() => setShowAddMat(false)} />
       <div ref={addMaterialDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="material-form-title" tabIndex={-1}>
         <div className={s.modalHdr}>
-          <h3 id="material-form-title">{editingMat ? 'Edit Material' : 'New Material'}</h3>
-          <button className={s.closeBtn} aria-label="Close material dialog" onClick={() => setShowAddMat(false)}>✕</button>
+          <h3 id="material-form-title">{editingMat ? t('Edit Material') : t('New Material')}</h3>
+          <button className={s.closeBtn} aria-label={t("Close material dialog")} onClick={() => setShowAddMat(false)}>✕</button>
         </div>
 
         <div className={s.mfield}>
-          <label className="lbl">Material Name</label>
+          <label className="lbl">{t("Material Name")}</label>
           <input className="inp" value={mName} onChange={e => setMName(e.target.value)}
-            placeholder="e.g. River Sand, OPC Cement" />
+            placeholder={t("e.g. River Sand, OPC Cement")} />
         </div>
 
         <div className={s.mrow2}>
           <div className={s.mfield}>
-            <label className="lbl">Unit</label>
+            <label className="lbl">{t("Unit")}</label>
             <select className="inp" value={mUnit} onChange={e => setMUnit(e.target.value)}>
               {UNITS.map(u => <option key={u}>{u}</option>)}
             </select>
           </div>
           <div className={s.mfield}>
-            <label className="lbl">Emoji</label>
+            <label className="lbl">{t("Emoji")}</label>
             <input className="inp" value={mEmoji} onChange={e => setMEmoji(e.target.value)}
               maxLength={2} style={{ fontSize: 20, textAlign: 'center' }} />
           </div>
@@ -246,21 +248,21 @@ export default function Inventory() {
 
         <div className={s.mrow2}>
           <div className={s.mfield}>
-            <label className="lbl">Low-Stock Alert Below</label>
+            <label className="lbl">{t("Low-Stock Alert Below")}</label>
             <input className="inp" type="number" min="0" value={mThr}
-              onChange={e => setMThr(e.target.value)} placeholder="e.g. 50" />
+              onChange={e => setMThr(e.target.value)} placeholder={t("e.g. 50")} />
           </div>
           <div className={s.mfield}>
-            <label className="lbl">Link to Category</label>
+            <label className="lbl">{t("Link to Category")}</label>
             <select className="inp" value={mCat} onChange={e => setMCat(e.target.value)}>
-              <option value="">None</option>
+              <option value="">{t("None")}</option>
               {SYS_CATS.map(c => <option key={c.n} value={c.n}>{c.e} {c.n}</option>)}
             </select>
           </div>
         </div>
 
         <div className={s.mfield}>
-          <label className="lbl">Colour</label>
+          <label className="lbl">{t("Colour")}</label>
           <div className={s.colorRow}>
             {COLORS_PALETTE.map(c => (
               <button key={c}
@@ -274,12 +276,10 @@ export default function Inventory() {
 
         <div className={s.modalActions}>
           {editingMat && (
-            <button className={s.delMatBtn} onClick={() => deleteMat(editingMat.id)}>
-              🗑 Delete
-            </button>
+            <button className={s.delMatBtn} onClick={() => deleteMat(editingMat.id)}>{' '}{t("🗑 Delete")}{' '}</button>
           )}
           <button className="btn-amber" style={{ flex: 1 }} onClick={saveMat}>
-            {editingMat ? 'Update' : 'Add Material'}
+            {editingMat ? t('Update') : t('Add Material')}
           </button>
         </div>
       </div>
@@ -293,63 +293,57 @@ export default function Inventory() {
       <div ref={movementDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="movement-form-title" tabIndex={-1}>
         <div className={s.modalHdr}>
           <h3 id="movement-form-title">{movType === 'in' ? '📦 Log Delivery' : '🔨 Log Usage'}</h3>
-          <button className={s.closeBtn} aria-label="Close stock movement dialog" onClick={() => setShowMovForm(false)}>✕</button>
+          <button className={s.closeBtn} aria-label={t("Close stock movement dialog")} onClick={() => setShowMovForm(false)}>✕</button>
         </div>
 
         <div className={s.movTypeToggle}>
           <button className={s.movTypeBtn + (movType === 'in' ? ' ' + s.movTypeBtnIn : '')}
-            onClick={() => setMovType('in')}>
-            📦 Delivery (Stock In)
-          </button>
+            onClick={() => setMovType('in')}>{' '}{t("📦 Delivery (Stock In)")}{' '}</button>
           <button className={s.movTypeBtn + (movType === 'out' ? ' ' + s.movTypeBtnOut : '')}
-            onClick={() => setMovType('out')}>
-            🔨 Usage (Stock Out)
-          </button>
+            onClick={() => setMovType('out')}>{' '}{t("🔨 Usage (Stock Out)")}{' '}</button>
         </div>
 
         <div className={s.movHint + ' ' + (movType === 'in' ? s.movHintIn : s.movHintOut)}>
           {movType === 'in'
-            ? `➕ Adds to stock. Current: ${selQty} ${selMat?.unit}`
-            : `➖ Reduces stock. Current: ${selQty} ${selMat?.unit}`}
+            ? t('➕ Adds to stock. Current: {quantity} {unit}', { quantity: selQty, unit: selMat?.unit })
+            : t('➖ Reduces stock. Current: {quantity} {unit}', { quantity: selQty, unit: selMat?.unit })}
         </div>
 
         <div className={s.mrow2}>
           <div className={s.mfield}>
-            <label className="lbl">Date</label>
+            <label className="lbl">{t("Date")}</label>
             <input className="inp" type="date" value={mvDate} onChange={e => setMvDate(e.target.value)} />
           </div>
           <div className={s.mfield}>
-            <label className="lbl">Qty ({selMat?.unit})</label>
+            <label className="lbl">{t("Quantity ({unit})", { unit: selMat?.unit })}</label>
             <input className={'inp ' + s.qtyInp} type="number" min="0" inputMode="decimal"
-              value={mvQty} onChange={e => setMvQty(e.target.value)} placeholder="0"
+              value={mvQty} onChange={e => setMvQty(e.target.value)} placeholder={t("0")}
               autoFocus />
           </div>
         </div>
 
         <div className={s.mfield}>
-          <label className="lbl">Description</label>
+          <label className="lbl">{t("Description")}</label>
           <input className="inp" value={mvDesc} onChange={e => setMvDesc(e.target.value)}
             placeholder={movType === 'in'
-              ? 'e.g. Delivery from Sai Traders — 200 bags'
-              : 'e.g. Used for column shuttering — Block A'} />
+              ? t('e.g. Delivery from Sai Traders — 200 bags')
+              : t('e.g. Used for column shuttering — Block A')} />
         </div>
 
         {projects.length > 0 && (
           <div className={s.mfield}>
-            <label className="lbl">Project / Site <span style={{ fontWeight: 400, color: 'var(--txt4)' }}>optional</span></label>
+            <label className="lbl">{t("Project / Site")}{' '}<span style={{ fontWeight: 400, color: 'var(--txt4)' }}>{t("optional")}</span></label>
             <select className="inp" value={mvProj} onChange={e => setMvProj(e.target.value)}>
-              <option value="">All sites</option>
+              <option value="">{t("All sites")}</option>
               {projects.map(p => <option key={p.id} value={p.id}>{p.emoji || '📁'} {p.name}</option>)}
             </select>
           </div>
         )}
 
         <button className="btn-amber" style={{ marginTop: 8 }} onClick={saveMovement}>
-          {movType === 'in' ? '📦 Log Delivery' : '🔨 Log Usage'}
+          {movType === 'in' ? t('📦 Log Delivery') : t('🔨 Log Usage')}
         </button>
-        <button className="btn-ghost" style={{ marginTop: 8 }} onClick={() => setShowMovForm(false)}>
-          Cancel
-        </button>
+        <button className="btn-ghost" style={{ marginTop: 8 }} onClick={() => setShowMovForm(false)}>{' '}{t("Cancel")}{' '}</button>
       </div>
     </>
   )
@@ -368,7 +362,7 @@ export default function Inventory() {
 
         {/* Header */}
         <div className={s.detailHdr}>
-          <button className={s.backBtn} onClick={() => setView('list')}>← Back</button>
+          <button className={s.backBtn} onClick={() => setView('list')}>{t("← Back")}</button>
           <div className={s.detailTitle}>
             <div className={s.detailBadge} style={{ background: selMat.color + '22', color: selMat.color }}>
               {selMat.emoji}
@@ -376,7 +370,7 @@ export default function Inventory() {
             <div>
               <h2 className={s.detailName}>{selMat.name}</h2>
               <div className={s.detailSub}>
-                {selMat.unit} · alert below {selMat.threshold}
+                {selMat.unit}{' '}{t("· alert below")}{' '}{selMat.threshold}
                 {selMat.linkedCat && ` · ${selMat.linkedCat}`}
               </div>
             </div>
@@ -391,12 +385,12 @@ export default function Inventory() {
           </div>
           <div className={s.statusText}>
             {status === 'empty'
-              ? 'Out of stock — log a delivery'
+              ? t('Out of stock — log a delivery')
               : status === 'critical'
-              ? `Critical: ${selQty} ${selMat.unit} remaining — reorder now`
+              ? t('Critical: {quantity} {unit} remaining — reorder now', { quantity: selQty, unit: selMat.unit })
               : status === 'low'
-              ? `Low stock: ${selQty} ${selMat.unit} — below alert threshold of ${selMat.threshold}`
-              : `In stock: ${selQty} ${selMat.unit}`}
+              ? t('Low stock: {quantity} {unit} — below alert threshold of {threshold}', { quantity: selQty, unit: selMat.unit, threshold: selMat.threshold })
+              : t('In stock: {quantity} {unit}', { quantity: selQty, unit: selMat.unit })}
           </div>
         </div>
 
@@ -407,15 +401,15 @@ export default function Inventory() {
               style={{ color: status === 'ok' ? selMat.color : undefined }}>
               {selQty}
             </div>
-            <div className={s.dKpiLbl}>On Hand ({selMat.unit})</div>
+            <div className={s.dKpiLbl}>{t("On Hand ({unit})", { unit: selMat.unit })}</div>
           </div>
           <div className={s.dKpi}>
             <div className={s.dKpiVal + ' ' + s.kpiIn}>{selIn}</div>
-            <div className={s.dKpiLbl}>Total In</div>
+            <div className={s.dKpiLbl}>{t("Total In")}</div>
           </div>
           <div className={s.dKpi}>
             <div className={s.dKpiVal + ' ' + s.kpiOut}>{selOut}</div>
-            <div className={s.dKpiLbl}>Total Used</div>
+            <div className={s.dKpiLbl}>{t("Total Used")}</div>
           </div>
         </div>
 
@@ -429,7 +423,7 @@ export default function Inventory() {
             <div
               className={s.stockBarThreshold}
               style={{ left: `50%` }}
-              title={`Alert at ${selMat.threshold}`}
+              title={t('Alert at {quantity}', { quantity: selMat.threshold })}
             />
           </div>
           <div className={s.stockBarLabels}>
@@ -442,25 +436,21 @@ export default function Inventory() {
         {/* Action buttons */}
         <div className={s.detailActions}>
           <button className={s.inBtn} onClick={() => openMovForm('in')}>
-            <span>📦</span> Log Delivery
-          </button>
+            <span>📦</span>{' '}{t("Log Delivery")}{' '}</button>
           <button className={s.outBtn} onClick={() => openMovForm('out')}
             disabled={selQty <= 0}>
-            <span>🔨</span> Log Usage
-          </button>
+            <span>🔨</span>{' '}{t("Log Usage")}{' '}</button>
         </div>
 
         {/* Movement log */}
         <div className={s.ledgerSection}>
           <div className={s.ledgerHdr}>
-            <span className={s.ledgerHdrTitle}>Stock Movements</span>
-            <span className={s.ledgerHdrCount}>{selMovs.length} records</span>
+            <span className={s.ledgerHdrTitle}>{t("Stock Movements")}</span>
+            <span className={s.ledgerHdrCount}>{selMovs.length}{' '}{t("records")}</span>
           </div>
 
           {selMovs.length === 0 ? (
-            <div className={s.emptyLedger}>
-              No movements yet — log a delivery to start tracking stock
-            </div>
+            <div className={s.emptyLedger}>{' '}{t("No movements yet — log a delivery to start tracking stock")}{' '}</div>
           ) : (
             selMovs.map(mv => (
               <div key={mv.id} className={s.movRow}>
@@ -481,7 +471,7 @@ export default function Inventory() {
                     {mv.type === 'in' ? '+' : '−'}{mv.qty} <span className={s.movUnit}>{selMat.unit}</span>
                   </div>
                   <button className={s.movDel} onClick={() => deleteMovement(mv.id)}
-                    title="Remove record">✕</button>
+                    title={t("Remove record")}>✕</button>
                 </div>
               </div>
             ))
@@ -492,9 +482,7 @@ export default function Inventory() {
         {linkedEntries.length > 0 && (
           <div className={s.linkedSection}>
             <div className={s.ledgerHdr}>
-              <span className={s.ledgerHdrTitle}>
-                Linked Expense Entries
-                <span className={s.linkedHint}> · {selMat.linkedCat}</span>
+              <span className={s.ledgerHdrTitle}>{' '}{t("Linked Expense Entries")}{' '}<span className={s.linkedHint}> · {selMat.linkedCat}</span>
               </span>
               <span className={s.ledgerHdrCount}>{linkedEntries.length}</span>
             </div>
@@ -534,12 +522,12 @@ export default function Inventory() {
       {/* Toolbar */}
       <div className={s.toolbar}>
         <div>
-          <h2 className={s.title}>Material Inventory</h2>
-          <div className={s.subtitle}>{data.materials.length} materials tracked</div>
+          <h2 className={s.title}>{t("Material Inventory")}</h2>
+          <div className={s.subtitle}>{data.materials.length}{' '}{t("materials tracked")}</div>
         </div>
-        <button className={s.addMatBtn} onClick={openAddMat}>＋ Material</button>
+        <button className={s.addMatBtn} onClick={openAddMat}>{t("＋ Material")}</button>
       </div>
-      {projectsError && <div role="alert" style={{marginBottom:10,color:'var(--red)',fontSize:12}}>Could not load projects: {projectsError.message}</div>}
+      {projectsError && <div role="alert" style={{marginBottom:10,color:'var(--red)',fontSize:12}}>{t('Could not load projects: {message}', { message: projectsError.message })}</div>}
 
       {/* Project filter */}
       {projects.length > 0 && (
@@ -547,7 +535,7 @@ export default function Inventory() {
           <button
             className={s.projPill + (projFilter === 'all' ? ' ' + s.projPillOn : '')}
             onClick={() => setProjFilter('all')}
-          >All Sites</button>
+          >{t("All Sites")}</button>
           {projects.map(p => (
             <button
               key={p.id}
@@ -569,8 +557,7 @@ export default function Inventory() {
           </div>
           <div className={s.alertBody}>
             <div className={s.alertTitle}>
-              {alerts.length} material{alerts.length > 1 ? 's' : ''} need restocking
-            </div>
+              {t('{count} materials need restocking', { count: alerts.length })}</div>
             <div className={s.alertItems}>
               {alerts.map(m => {
                 const qty = stockQty(m.id)
@@ -627,19 +614,18 @@ export default function Inventory() {
 
               {/* Meta row */}
               <div className={s.matCardMeta}>
-                <span className={s.metaIn}>↑ {totalIn} in</span>
-                <span className={s.metaOut}>↓ {totalOut} used</span>
+                <span className={s.metaIn}>↑ {totalIn}{' '}{t("in")}</span>
+                <span className={s.metaOut}>↓ {totalOut}{' '}{t("used")}</span>
                 {status !== 'ok' && (
                   <span className={s['alert_' + status]}>
-                    {status === 'empty' ? '🚫 Out' : status === 'critical' ? '🔴 Critical' : '🟡 Low'}
+                    {status === 'empty' ? t('🚫 Out') : status === 'critical' ? t('🔴 Critical') : t('🟡 Low')}
                   </span>
                 )}
-                {status === 'ok' && <span className={s.alertOk}>🟢 OK</span>}
+                {status === 'ok' && <span className={s.alertOk}>{t("🟢 OK")}</span>}
               </div>
 
               {/* Threshold label */}
-              <div className={s.matCardThreshold}>
-                Alert at {mat.threshold} {mat.unit}
+              <div className={s.matCardThreshold}>{' '}{t("Alert at")}{' '}{mat.threshold} {mat.unit}
               </div>
             </div>
           )
@@ -648,7 +634,7 @@ export default function Inventory() {
         {/* Add card */}
         <div className={s.addCard} onClick={openAddMat}>
           <div className={s.addCardIcon}>＋</div>
-          <div className={s.addCardLabel}>Add Material</div>
+          <div className={s.addCardLabel}>{t("Add Material")}</div>
         </div>
       </div>
 
@@ -657,16 +643,13 @@ export default function Inventory() {
         <div className={s.summaryFooter}>
           <div className={s.summaryItem}>
             <span className={s.summaryDot} style={{ background: '#16a34a' }} />
-            {data.materials.filter(m => stockColor(stockQty(m.id), m.threshold) === 'ok').length} in stock
-          </div>
+            {data.materials.filter(m => stockColor(stockQty(m.id), m.threshold) === 'ok').length}{' '}{t("in stock")}{' '}</div>
           <div className={s.summaryItem}>
             <span className={s.summaryDot} style={{ background: '#ca8a04' }} />
-            {data.materials.filter(m => stockColor(stockQty(m.id), m.threshold) === 'low').length} low
-          </div>
+            {data.materials.filter(m => stockColor(stockQty(m.id), m.threshold) === 'low').length}{' '}{t("low")}{' '}</div>
           <div className={s.summaryItem}>
             <span className={s.summaryDot} style={{ background: '#dc2626' }} />
-            {data.materials.filter(m => ['critical','empty'].includes(stockColor(stockQty(m.id), m.threshold))).length} critical/out
-          </div>
+            {data.materials.filter(m => ['critical','empty'].includes(stockColor(stockQty(m.id), m.threshold))).length}{' '}{t("critical/out")}{' '}</div>
         </div>
       )}
 

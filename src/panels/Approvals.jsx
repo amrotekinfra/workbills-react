@@ -3,9 +3,11 @@ import { useStore, usePersistedStore, ROLE } from '../store'
 import { supabase, fmt } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
+import { useI18n } from '../hooks/useI18n'
 import s from './Approvals.module.css'
 
 export default function Approvals() {
+  const { t } = useI18n()
   const toast = useToast()
   const { entries, role, patchEntry } = useStore()
   const { activeCompany } = usePersistedStore()
@@ -27,20 +29,20 @@ export default function Approvals() {
   const setLoad = (id, v) => setLoading(l => ({ ...l, [id]: v }))
 
   const approve = async (id) => {
-    if (!canApprove) { toast('Only owners/partners can approve'); return }
+    if (!canApprove) { toast(t('Only owners/partners can approve')); return }
     setLoad(id, true)
     const { error } = await supabase.from('expenses').update({ status: 'approved', rejection_reason: null }).eq('id', id)
-    if (error) { toast('Failed: ' + error.message) }
-    else { patchEntry(id, { status: 'approved', rejection_reason: null }); toast('✅ Approved') }
+    if (error) { toast(t('Failed: {error}', { error: error.message })) }
+    else { patchEntry(id, { status: 'approved', rejection_reason: null }); toast(t('✅ Approved')) }
     setLoad(id, false)
   }
 
   const reject = async () => {
-    if (!canApprove) { toast('Only owners/partners can reject'); return }
+    if (!canApprove) { toast(t('Only owners/partners can reject')); return }
     setLoad(rejectId, true)
-    const { error } = await supabase.from('expenses').update({ status: 'rejected', rejection_reason: reason || 'No reason given' }).eq('id', rejectId)
-    if (error) { toast('Failed: ' + error.message) }
-    else { patchEntry(rejectId, { status: 'rejected', rejection_reason: reason || 'No reason given' }); toast('✕ Rejected') }
+    const { error } = await supabase.from('expenses').update({ status: 'rejected', rejection_reason: reason || t('No reason given') }).eq('id', rejectId)
+    if (error) { toast(t('Failed: {error}', { error: error.message })) }
+    else { patchEntry(rejectId, { status: 'rejected', rejection_reason: reason || t('No reason given') }); toast(t('✕ Rejected')) }
     setLoad(rejectId, false)
     setRejectId(null); setReason('')
   }
@@ -48,8 +50,8 @@ export default function Approvals() {
   const reopen = async (id) => {
     setLoad(id, true)
     const { error } = await supabase.from('expenses').update({ status: 'pending', rejection_reason: null }).eq('id', id)
-    if (error) { toast('Failed: ' + error.message) }
-    else { patchEntry(id, { status: 'pending', rejection_reason: null }); toast('↩ Moved back to pending') }
+    if (error) { toast(t('Failed: {error}', { error: error.message })) }
+    else { patchEntry(id, { status: 'pending', rejection_reason: null }); toast(t('↩ Moved back to pending')) }
     setLoad(id, false)
   }
 
@@ -65,7 +67,7 @@ export default function Approvals() {
             {e.payMode && <span className={s.tag}>{e.payMode}</span>}
           </div>
           {e.rejection_reason && (
-            <div className={s.rejectReason}>Reason: {e.rejection_reason}</div>
+            <div className={s.rejectReason}>{t('Reason')}: {e.rejection_reason}</div>
           )}
         </div>
         <div className={s.cardRight}>
@@ -86,11 +88,11 @@ export default function Approvals() {
       {/* Pending */}
       <div className={s.section}>
         <div className={s.sectionHdr}>
-          <span className={s.sectionTitle}>⏳ Pending</span>
+          <span className={s.sectionTitle}>{t('⏳ Pending')}</span>
           <span className={s.badge + ' ' + s.badgePending}>{pending.length}</span>
         </div>
         {pending.length === 0 ? (
-          <div className={s.empty}>No pending entries — you're all caught up ✅</div>
+          <div className={s.empty}>{t("No pending entries — you're all caught up ✅")}</div>
         ) : pending.map(e => (
           <EntryCard key={e.id} e={e} actions={canApprove && (
             <>
@@ -98,12 +100,12 @@ export default function Approvals() {
                 className={s.approveBtn}
                 disabled={loading[e.id]}
                 onClick={() => approve(e.id)}
-              >✅ Approve</button>
+              >✅ {t('Approve')}</button>
               <button
                 className={s.rejectBtn}
                 disabled={loading[e.id]}
                 onClick={() => { setRejectId(e.id); setReason('') }}
-              >✕ Reject</button>
+              >✕ {t('Reject')}</button>
             </>
           )} />
         ))}
@@ -113,13 +115,13 @@ export default function Approvals() {
       {rejected.length > 0 && (
         <div className={s.section}>
           <div className={s.sectionHdr}>
-            <span className={s.sectionTitle}>✕ Rejected</span>
+            <span className={s.sectionTitle}>{t('✕ Rejected')}</span>
             <span className={s.badge + ' ' + s.badgeRejected}>{rejected.length}</span>
           </div>
           {rejected.map(e => (
             <EntryCard key={e.id} e={e} actions={canApprove && (
               <button className={s.reopenBtn} disabled={loading[e.id]} onClick={() => reopen(e.id)}>
-                ↩ Move to Pending
+                ↩ {t('Move to Pending')}
               </button>
             )} />
           ))}
@@ -130,7 +132,7 @@ export default function Approvals() {
       {approved.length > 0 && (
         <div className={s.section}>
           <div className={s.sectionHdr}>
-            <span className={s.sectionTitle}>✅ Recently Approved</span>
+            <span className={s.sectionTitle}>{t('✅ Recently Approved')}</span>
             <span className={s.badge + ' ' + s.badgeApproved}>{approved.length}</span>
           </div>
           {approved.slice(0,5).map(e => (
@@ -145,21 +147,21 @@ export default function Approvals() {
           <div className={s.overlay} onClick={() => setRejectId(null)} />
           <div ref={rejectDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="reject-entry-title" tabIndex={-1}>
             <div className={s.modalHdr}>
-              <h3 id="reject-entry-title">Reject Entry</h3>
-              <button className={s.closeBtn} aria-label="Close reject entry dialog" onClick={() => setRejectId(null)}>✕</button>
+              <h3 id="reject-entry-title">{t('Reject Entry')}</h3>
+              <button className={s.closeBtn} aria-label={t('Close reject entry dialog')} onClick={() => setRejectId(null)}>✕</button>
             </div>
-            <p style={{ fontSize:13, color:'var(--txt3)', marginBottom:12 }}>Provide a reason (shown to the submitter)</p>
+            <p style={{ fontSize:13, color:'var(--txt3)', marginBottom:12 }}>{t('Provide a reason (shown to the submitter)')}</p>
             <textarea
               className="inp"
-              placeholder="e.g. Amount doesn't match receipt…"
+              placeholder={t("e.g. Amount doesn't match receipt…")}
               rows={3}
               value={reason}
               onChange={e => setReason(e.target.value)}
               style={{ resize:'none' }}
             />
             <div style={{ display:'flex', gap:8, marginTop:12 }}>
-              <button className="btn-ghost" onClick={() => setRejectId(null)}>Cancel</button>
-              <button className={s.rejectBtn} style={{ flex:1 }} onClick={reject}>Confirm Reject</button>
+              <button className="btn-ghost" onClick={() => setRejectId(null)}>{t('Cancel')}</button>
+              <button className={s.rejectBtn} style={{ flex:1 }} onClick={reject}>{t('Confirm Reject')}</button>
             </div>
           </div>
         </>

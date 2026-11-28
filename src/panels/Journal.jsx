@@ -4,6 +4,7 @@ import { useJournal } from '../hooks/useJournal'
 import { useToast } from '../components/Toast'
 import { parseDate } from '../lib/supabase'
 import { useProjectOptions } from '../hooks/useProjectOptions'
+import { useI18n } from '../hooks/useI18n'
 import s from './Journal.module.css'
 
 /* ── Constants ───────────────────────────────────────────────────────────── */
@@ -54,7 +55,7 @@ const dmyToISO = dmy => {
   const [d,m,y] = dmy.split('/')
   return `${y}-${m}-${d}`
 }
-const fmtDateLabel = dmy => {
+const fmtDateLabel = (dmy, t, locale) => {
   if (!dmy) return ''
   const [d,m,y] = dmy.split('/')
   const dt = new Date(+y, +m-1, +d)
@@ -62,9 +63,9 @@ const fmtDateLabel = dmy => {
   const now = new Date(); now.setHours(0,0,0,0)
   const dd  = new Date(dt); dd.setHours(0,0,0,0)
   const diff = Math.round((now-dd)/86400000)
-  if (diff === 0) return 'Today'
-  if (diff === 1) return 'Yesterday'
-  return dt.toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric' })
+  if (diff === 0) return t('Today')
+  if (diff === 1) return t('Yesterday')
+  return dt.toLocaleDateString(locale === 'hi' ? 'hi-IN' : locale === 'te' ? 'te-IN' : 'en-IN', { weekday:'short', day:'numeric', month:'short', year:'numeric' })
 }
 
 /* ── Blank form ──────────────────────────────────────────────────────────── */
@@ -77,6 +78,7 @@ const blankForm = (date = todayDMY(), projectId = '') => ({
 
 /* ── Main component ──────────────────────────────────────────────────────── */
 export default function Journal() {
+  const { t, locale } = useI18n()
   const toast = useToast()
   const { entries } = useStore()
   const { activeCompany, activeProjectId } = usePersistedStore()
@@ -115,7 +117,7 @@ export default function Journal() {
 
   /* Day's expense entries cross-reference */
   const detailJournal = selJournalId ? journals.find(j => j.id === selJournalId) : null
-  const projectLabel = id => id ? projects.find(project => project.id === id)?.name || 'Project' : 'Company-wide'
+  const projectLabel = id => id ? projects.find(project => project.id === id)?.name || t('Project') : t('Company-wide')
   const dayExpenses = useMemo(() => {
     if (!detailJournal) return []
     return entries.filter(e => e.date === detailJournal.date &&
@@ -160,30 +162,30 @@ export default function Journal() {
   const handleSave = async () => {
     if (!form.activities?.trim() && !form.notes?.trim() &&
         !form.materials?.trim() && !form.observations?.trim()) {
-      toast('Write at least one section before saving'); return
+      toast(t('Write at least one section before saving')); return
     }
     if (!editingJournalId) {
       const duplicate = journals.find(j => j.date === form.date &&
         (j.project_id || '') === (form.project_id || ''))
       if (duplicate) {
-        toast('A journal already exists for this project and date. Open it to edit.')
+        toast(t('A journal already exists for this project and date. Open it to edit.'))
         return
       }
     }
     try {
       await save({ ...form, id: editingJournalId })
-      toast('📓 Journal saved')
+      toast(t('📓 Journal saved'))
       setEditingJournalId(null)
       setView('list')
     } catch (err) {
-      toast('Save failed: ' + err.message)
+      toast(t('Save failed: {error}', { error: err.message }))
     }
   }
 
   const handleDelete = async (id) => {
-    if (!confirm('Delete this journal entry?')) return
+    if (!confirm(t('Delete this journal entry?'))) return
     await remove(id)
-    toast('Deleted')
+    toast(t('Deleted'))
     setView('list')
   }
 
@@ -195,19 +197,19 @@ export default function Journal() {
   if (view === 'write') return (
     <div className={s.panel}>
       <div className={s.writeHdr}>
-        <button className={s.backBtn} onClick={() => setView('list')}>← Back</button>
+        <button className={s.backBtn} onClick={() => setView('list')}>← {t('Back')}</button>
         <div className={s.writeTitle}>
-          <span className={s.writeTitleMain}>📓 Site Journal</span>
-          <span className={s.writeTitleDate}>{fmtDateLabel(form.date)}</span>
+          <span className={s.writeTitleMain}>📓 {t('Site Journal')}</span>
+          <span className={s.writeTitleDate}>{fmtDateLabel(form.date, t, locale)}</span>
         </div>
         <button className={s.saveBtn} onClick={handleSave} disabled={isSaving}>
-          {isSaving ? 'Saving…' : 'Save'}
+          {isSaving ? t('Saving…') : t('Save')}
         </button>
       </div>
 
       {/* Date picker */}
       <div className={s.writeSection}>
-        <div className={s.writeSectionHdr}>📅 Date</div>
+        <div className={s.writeSectionHdr}>📅 {t('Date')}</div>
         <div className={s.writeSectionBody}>
           <input className="inp" type="date"
             value={dmyToISO(form.date)}
@@ -216,42 +218,42 @@ export default function Journal() {
       </div>
 
       <div className={s.writeSection}>
-        <div className={s.writeSectionHdr}>📁 Project / Site</div>
+        <div className={s.writeSectionHdr}>📁 {t('Project / Site')}</div>
         <div className={s.writeSectionBody}>
           <select className="inp" value={form.project_id || ''} onChange={e => upd('project_id', e.target.value)}>
-            <option value="">Company-wide journal</option>
+            <option value="">{t('Company-wide journal')}</option>
             {projects.map(project => (
               <option key={project.id} value={project.id}>{project.emoji || '📁'} {project.name}</option>
             ))}
           </select>
-          {projectsError && <div style={{fontSize:11,color:'var(--red)',marginTop:5}}>Could not load projects: {projectsError.message}</div>}
+          {projectsError && <div style={{fontSize:11,color:'var(--red)',marginTop:5}}>{t('Could not load projects: {error}', { error: projectsError.message })}</div>}
         </div>
       </div>
 
       {/* Weather + Progress — side by side */}
       <div className={s.writeSection}>
-        <div className={s.writeSectionHdr}>☀️ Weather & Progress</div>
+        <div className={s.writeSectionHdr}>☀️ {t('Weather & Progress')}</div>
         <div className={s.writeSectionBody}>
-          <label className="lbl">Weather Conditions</label>
+          <label className="lbl">{t('Weather Conditions')}</label>
           <div className={s.weatherRow}>
             {WEATHER.map(w => (
               <button key={w.v}
                 className={s.weatherBtn + (form.weather === w.v ? ' ' + s.weatherBtnOn : '')}
                 onClick={() => upd('weather', w.v)}>
                 <span className={s.weatherEmoji}>{w.e}</span>
-                <span className={s.weatherLbl}>{w.l}</span>
+                <span className={s.weatherLbl}>{t(w.l)}</span>
               </button>
             ))}
           </div>
 
-          <label className="lbl" style={{ marginTop: 14 }}>Today's Progress</label>
+          <label className="lbl" style={{ marginTop: 14 }}>{t("Today's Progress")}</label>
           <div className={s.progressRow}>
             {PROGRESS.map(p => (
               <button key={p.v}
                 className={s.progressBtn + (form.progress === p.v ? ' ' + s[p.cls] : '')}
                 onClick={() => upd('progress', p.v)}>
                 <span>{p.e}</span>
-                <span>{p.l}</span>
+                <span>{t(p.l)}</span>
               </button>
             ))}
           </div>
@@ -260,24 +262,24 @@ export default function Journal() {
 
       {/* Workers */}
       <div className={s.writeSection}>
-        <div className={s.writeSectionHdr}>👷 Workforce</div>
+        <div className={s.writeSectionHdr}>👷 {t('Workforce')}</div>
         <div className={s.writeSectionBody}>
-          <label className="lbl">Workers Present Today</label>
+          <label className="lbl">{t('Workers Present Today')}</label>
           <div className={s.workerCountRow}>
             <button className={s.countBtn}
               onClick={() => upd('workers_count', Math.max(0, (form.workers_count||0) - 1))}>−</button>
             <div className={s.countVal}>{form.workers_count || 0}</div>
             <button className={s.countBtn}
               onClick={() => upd('workers_count', (form.workers_count||0) + 1)}>+</button>
-            <span className={s.countLbl}>workers on site</span>
+            <span className={s.countLbl}>{t('workers on site')}</span>
           </div>
           <label className="lbl" style={{ marginTop: 12 }}>
-            Worker Details <span className={s.optLbl}>(optional)</span>
+            {t('Worker Details')} <span className={s.optLbl}>({t('optional')})</span>
           </label>
           <textarea className={s.ta} rows={2}
             value={form.workers_notes || ''}
             onChange={e => upd('workers_notes', e.target.value)}
-            placeholder="e.g. Raju gang (8 men), Suresh mason (2), JCB operator Krishna…" />
+            placeholder={t('e.g. Raju gang (8 men), Suresh mason (2), JCB operator Krishna…')} />
         </div>
       </div>
 
@@ -287,7 +289,7 @@ export default function Journal() {
           <button
             className={s.writeSectionHdr + ' ' + s.writeSectionHdrBtn}
             onClick={() => setOpenSec(o => ({ ...o, [sec.key]: !o[sec.key] }))}>
-            <span>{sec.icon} {sec.label}</span>
+            <span>{sec.icon} {t(sec.label)}</span>
             <span className={s.secChev + (openSec[sec.key] ? ' ' + s.secChevOpen : '')}>›</span>
           </button>
           {openSec[sec.key] && (
@@ -295,7 +297,7 @@ export default function Journal() {
               <textarea className={s.ta} rows={4}
                 value={form[sec.key] || ''}
                 onChange={e => upd(sec.key, e.target.value)}
-                placeholder={sec.ph} />
+                placeholder={t(sec.ph)} />
             </div>
           )}
         </div>
@@ -304,10 +306,10 @@ export default function Journal() {
       {/* Save button at bottom */}
       <div className={s.writeFooter}>
         <button className="btn-amber" onClick={handleSave} disabled={isSaving}>
-          {isSaving ? 'Saving…' : '📓 Save Journal Entry'}
+          {isSaving           ? t('Saving…') : t('📓 Save Journal Entry')}
         </button>
         <button className="btn-ghost" style={{ marginTop: 8 }} onClick={() => { setEditingJournalId(null); setView('list') }}>
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </div>
@@ -323,15 +325,15 @@ export default function Journal() {
     return (
       <div className={s.panel}>
         <div className={s.detailHdr}>
-          <button className={s.backBtn} onClick={() => setView('list')}>← Back</button>
+          <button className={s.backBtn} onClick={() => setView('list')}>← {t('Back')}</button>
           <div className={s.detailTitleWrap}>
-            <div className={s.detailDate}>{fmtDateLabel(j.date)}</div>
+            <div className={s.detailDate}>{fmtDateLabel(j.date, t, locale)}</div>
             <div className={s.detailMeta}>
-              <span className={s.weatherBadge}>{wi.e} {wi.l}</span>
-              <span className={s[pi.cls + 'Badge'] || s.progBadge}>{pi.e} {pi.l}</span>
+              <span className={s.weatherBadge}>{wi.e} {t(wi.l)}</span>
+              <span className={s[pi.cls + 'Badge'] || s.progBadge}>{pi.e} {t(pi.l)}</span>
             </div>
             <div className={s.detailSection}>
-              <div className={s.detailSectionHdr}>📁 Project / Site</div>
+              <div className={s.detailSectionHdr}>📁 {t('Project / Site')}</div>
               <div className={s.detailSectionBody}>{projectLabel(j.project_id)}</div>
             </div>
           </div>
@@ -343,7 +345,7 @@ export default function Journal() {
           <div className={s.workerKpi}>
             <div className={s.workerKpiCount}>
               <span className={s.workerKpiNum}>{j.workers_count}</span>
-              <span className={s.workerKpiLbl}>Workers on site</span>
+              <span className={s.workerKpiLbl}>{t('Workers on site')}</span>
             </div>
             {j.workers_notes && (
               <div className={s.workerKpiNotes}>{j.workers_notes}</div>
@@ -354,7 +356,7 @@ export default function Journal() {
         {/* Journal sections */}
         {SECTIONS.map(sec => j[sec.key] ? (
           <div key={sec.key} className={s.detailSection}>
-            <div className={s.detailSectionHdr}>{sec.icon} {sec.label}</div>
+            <div className={s.detailSectionHdr}>{sec.icon} {t(sec.label)}</div>
             <div className={s.detailSectionBody}>{j[sec.key]}</div>
           </div>
         ) : null)}
@@ -362,7 +364,7 @@ export default function Journal() {
         {/* Linked expenses from same day */}
         {dayExpenses.length > 0 && (
           <div className={s.detailSection}>
-            <div className={s.detailSectionHdr}>💰 Expenses This Day</div>
+            <div className={s.detailSectionHdr}>💰 {t('Expenses This Day')}</div>
             <div className={s.expenseList}>
               {dayExpenses.map(e => (
                 <div key={e.id} className={s.expRow}>
@@ -379,7 +381,7 @@ export default function Journal() {
                 </div>
               ))}
               <div className={s.expFooter}>
-                <span>Day total</span>
+                <span>{t('Day total')}</span>
                 <span className={s.expTotal}>
                   ₹{Math.round(dayExpenses.reduce((t,e)=>t+(e.amount||0),0)).toLocaleString('en-IN')}
                 </span>
@@ -389,8 +391,8 @@ export default function Journal() {
         )}
 
         <div className={s.detailActions}>
-          <button className="btn-ghost" onClick={() => openNew(j.date, j.id)}>✏️ Edit Entry</button>
-          <button className={s.deleteBtn} onClick={() => handleDelete(j.id)}>🗑 Delete</button>
+          <button className="btn-ghost" onClick={() => openNew(j.date, j.id)}>✏️ {t('Edit Entry')}</button>
+          <button className={s.deleteBtn} onClick={() => handleDelete(j.id)}>🗑 {t('Delete')}</button>
         </div>
       </div>
     )
@@ -405,21 +407,21 @@ export default function Journal() {
       {/* Header */}
       <div className={s.listHdr}>
         <div>
-          <h2 className={s.listTitle}>📓 Site Journal</h2>
-          <div className={s.listSub}>{journals.length} entries</div>
+          <h2 className={s.listTitle}>📓 {t('Site Journal')}</h2>
+          <div className={s.listSub}>{t('{count} entries', { count: journals.length })}</div>
         </div>
-        <button className={s.newBtn} onClick={() => openNew()}>+ New Entry</button>
+        <button className={s.newBtn} onClick={() => openNew()}>{t('+ New Entry')}</button>
       </div>
 
       {/* Today's quick-entry banner if no entry yet */}
       {!entryDates.has(todayDMY()) && (
         <div className={s.todayBanner}>
           <div>
-            <div className={s.todayBannerTitle}>No journal for today</div>
-            <div className={s.todayBannerSub}>Record today's site progress, workforce and activities</div>
+            <div className={s.todayBannerTitle}>{t('No journal for today')}</div>
+            <div className={s.todayBannerSub}>{t("Record today's site progress, workforce and activities")}</div>
           </div>
           <button className={s.todayBannerBtn} onClick={() => openNew()}>
-            Write Now →
+            {t('Write Now →')}
           </button>
         </div>
       )}
@@ -427,27 +429,27 @@ export default function Journal() {
       {/* Search */}
       <div className={s.searchBar}>
         <span>🔍</span>
-        <input className={s.searchIn} placeholder="Search journal entries…"
+        <input className={s.searchIn} placeholder={t('Search journal entries…')}
           value={search} onChange={e => setSearch(e.target.value)} />
         {search && <button className={s.searchClr} onClick={() => setSearch('')}>✕</button>}
       </div>
 
       {/* List */}
       {isLoading ? (
-        <div className={s.loading}>Loading journal…</div>
+        <div className={s.loading}>{t('Loading journal…')}</div>
       ) : filtered.length === 0 ? (
         <div className={s.empty}>
           <div className={s.emptyIcon}>📓</div>
           <div className={s.emptyTitle}>
-            {search ? 'No entries match your search' : 'No journal entries yet'}
+            {search ? t('No entries match your search') : t('No journal entries yet')}
           </div>
           <p className={s.emptySub}>
-            {!search && 'Start recording daily site activities, workforce, materials and observations'}
+            {!search && t('Start recording daily site activities, workforce, materials and observations')}
           </p>
           {!search && (
             <button className="btn-amber" style={{ maxWidth: 240, margin: '16px auto 0' }}
               onClick={() => openNew()}>
-              Write First Entry
+              {t('Write First Entry')}
             </button>
           )}
         </div>
@@ -470,11 +472,11 @@ export default function Journal() {
                   {/* Top row */}
                   <div className={s.cardTop}>
                     <div className={s.cardDateWrap}>
-                      <div className={s.cardDate}>{fmtDateLabel(j.date)}</div>
+                      <div className={s.cardDate}>{fmtDateLabel(j.date, t, locale)}</div>
                       <div className={s.cardRawDate}>{j.date}</div>
                     </div>
                     <div className={s.cardBadges}>
-                      <span className={s.weatherTag}>{wi.e} {wi.l}</span>
+                      <span className={s.weatherTag}>{wi.e} {t(wi.l)}</span>
                       <span className={s[pi.cls + 'Badge'] || s.progBadge}>{pi.e}</span>
                     </div>
                   </div>
@@ -485,20 +487,20 @@ export default function Journal() {
                       {preview.length > 120 ? preview.slice(0, 120) + '…' : preview}
                     </div>
                   ) : (
-                    <div className={s.cardNoContent}>No activities recorded</div>
+                    <div className={s.cardNoContent}>{t('No activities recorded')}</div>
                   )}
 
                   {/* Footer row */}
                   <div className={s.cardFooter}>
                     <span className={s.cardChip}>📁 {projectLabel(j.project_id)}</span>
                     {j.workers_count > 0 && (
-                      <span className={s.cardChip}>👷 {j.workers_count} workers</span>
+                      <span className={s.cardChip}>👷 {t('{count} workers', { count: j.workers_count })}</span>
                     )}
                     {j.materials && (
-                      <span className={s.cardChip}>🧱 Materials</span>
+                      <span className={s.cardChip}>🧱 {t('Materials')}</span>
                     )}
                     {j.observations && (
-                      <span className={s.cardChipWarn}>⚠️ Issues noted</span>
+                      <span className={s.cardChipWarn}>{t('⚠️ Issues noted')}</span>
                     )}
                     {dayTotal > 0 && (
                       <span className={s.cardChipAmt}>

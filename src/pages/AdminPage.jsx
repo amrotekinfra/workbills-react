@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useStore } from '../store'
 import { useAuth } from '../hooks/useAuth'
+import { useI18n } from '../hooks/useI18n'
 import s from './AdminPage.module.css'
 
 export default function AdminPage() {
   const { user } = useStore()
   const { logout } = useAuth()
+  const { t, formatDate } = useI18n()
   const navigate = useNavigate()
 
   const [companies, setCompanies] = useState([])
@@ -31,7 +33,7 @@ export default function AdminPage() {
       return {
         ...c, partners,
         date: c.created_at
-          ? new Date(c.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+          ? formatDate(c.created_at, { day: '2-digit', month: 'short', year: 'numeric' })
           : '—'
       }
     })
@@ -40,7 +42,7 @@ export default function AdminPage() {
   }
 
   const del = async (id) => {
-    if (!confirm('Delete this company permanently?')) return
+    if (!confirm(t('Delete this company permanently?'))) return
     await supabase.from('companies').delete().eq('id', id)
     setCompanies(prev => prev.filter(c => c.id !== id))
   }
@@ -48,15 +50,15 @@ export default function AdminPage() {
   return (
     <div className={s.page}>
       <header className={s.hdr}>
-        <div className={s.logo}><span className={s.badge}>💼</span> WorkBills Admin</div>
+        <div className={s.logo}><span className={s.badge}>💼</span> WorkBills {t('Admin')}</div>
         <div className={s.right}>
           <span className={s.email}>{user?.email}</span>
-          <button className={s.logout} onClick={logout}>Sign out</button>
+          <button className={s.logout} onClick={logout}>{t('Sign out')}</button>
         </div>
       </header>
 
       <div className={s.body}>
-        <h1>Company Registry</h1>
+        <h1>{t('Company Registry')}</h1>
 
         <div className={s.kpis}>
           {[
@@ -66,18 +68,18 @@ export default function AdminPage() {
             <div key={k.label} className={s.kpi}>
               <div className={s.kpiIcon}>{k.icon}</div>
               <div className={s.kpiVal}>{loading ? '…' : k.val}</div>
-              <div className={s.kpiLbl}>{k.label}</div>
+              <div className={s.kpiLbl}>{t(k.label)}</div>
             </div>
           ))}
         </div>
 
         <div className={s.wrap}>
           {loading
-            ? <div className={s.loading}>Loading…</div>
+            ? <div className={s.loading}>{t('Loading…')}</div>
             : (
               <table className={s.tbl}>
                 <thead>
-                  <tr><th>Company</th><th>URL</th><th>Partners</th><th>Currency</th><th>Created</th><th></th></tr>
+                  <tr><th>{t('Company')}</th><th>{t('URL')}</th><th>{t('Partners')}</th><th>{t('Currency')}</th><th>{t('Created')}</th><th></th></tr>
                 </thead>
                 <tbody>
                   {companies.map(c => (
@@ -95,7 +97,7 @@ export default function AdminPage() {
                       <td style={{ fontSize: 12, color: 'var(--txt3)' }}>{c.partners.map(p => p.name || p).join(', ') || '—'}</td>
                       <td>{c.currency || 'INR'}</td>
                       <td style={{ fontSize: 12, color: 'var(--txt3)' }}>{c.date}</td>
-                      <td><button className={s.del} onClick={() => del(c.id)}>Delete</button></td>
+                      <td><button className={s.del} onClick={() => del(c.id)}>{t('Delete')}</button></td>
                     </tr>
                   ))}
                 </tbody>

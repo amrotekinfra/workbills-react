@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { P_CODES } from '../lib/supabase'
+import { isSupportedLocale } from '../i18n/locales'
 
 // ── Role permissions ────────────────────────────────────────
 export const ROLE = {
@@ -30,12 +31,14 @@ export const usePersistedStore = create(
     set => ({
       activeCompany: null,
       activeProjectId: null,
+      locale: 'en',
       offlineQueue:  [],
       setActiveCompany:    co  => set(s => ({
         activeCompany: co,
         activeProjectId: s.activeCompany?.id === co?.id ? s.activeProjectId : null,
       })),
       setActiveProjectId: id => set({ activeProjectId: id || null }),
+      setLocale: locale => set({ locale: isSupportedLocale(locale) ? locale : 'en' }),
       clearActiveCompany:  ()  => set({ activeCompany: null, activeProjectId: null }),
       addToOfflineQueue:   row => set(s => ({ offlineQueue: [...s.offlineQueue, row] })),
       removeFromOfflineQueue: id => set(s => ({ offlineQueue: s.offlineQueue.filter(row => row.id !== id) })),

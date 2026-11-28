@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useI18n } from '../hooks/useI18n'
+import LanguageSelect from '../components/LanguageSelect'
 import s from './Landing.module.css'
 
 const STATS = [
@@ -24,6 +26,7 @@ const FEATS = [
 export default function LandingPage() {
   const nav = useNavigate()
   const { loadDemo } = useAuth()
+  const { t } = useI18n()
 
   return (
     <div className={s.page}>
@@ -35,11 +38,12 @@ export default function LandingPage() {
           <span>WorkBills</span>
         </div>
         <div className={s.navRight}>
-          <button className={s.navGhost}  onClick={() => nav('/login')}>Sign In</button>
+          <LanguageSelect />
+          <button className={s.navGhost}  onClick={() => nav('/login')}>{t('Sign In')}</button>
           <button className={s.navDemo}   onClick={loadDemo}>
-            <span className={s.demoDot} />Demo
+            <span className={s.demoDot} />{t('Demo')}
           </button>
-          <button className={s.navSolid}  onClick={() => nav('/register')}>Register Company</button>
+          <button className={s.navSolid}  onClick={() => nav('/register')}>{t('Register Company')}</button>
         </div>
       </nav>
 
@@ -48,29 +52,29 @@ export default function LandingPage() {
         <div className={s.heroLeft}>
           <div className={s.heroPill}>
             <span className={s.pillDot} />
-            Multi-company · Google SSO · PWA
+            {t('Multi-company · Google SSO · PWA')}
           </div>
 
           <h1 className={s.h1}>
-            Your business.<br />
-            <span className={s.amber}>Your own URL.</span><br />
-            Zero friction.
+            {t('Your business.')}<br />
+            <span className={s.amber}>{t('Your own URL.')}</span><br />
+            {t('Zero friction.')}
           </h1>
 
           <p className={s.heroDesc}>
-            WorkBills gives every company its own private workspace at a unique URL.
-            Track expenses, manage categories, log receipts — all synced in real time.
+            {t('WorkBills gives every company its own private workspace at a unique URL.')}
+            {' '}{t('Track expenses, manage categories, log receipts — all synced in real time.')}
           </p>
 
           <div className={s.heroCtas}>
             <button className={s.ctaSolid} onClick={() => nav('/register')}>
-              Register Your Company →
+              {t('Register Your Company →')}
             </button>
             <button className={s.ctaOutline} onClick={() => nav('/login')}>
-              Sign In with Google
+              {t('Sign In with Google')}
             </button>
             <button className={s.ctaDemo} onClick={loadDemo}>
-              <span className={s.demoDot} /> Try Demo — no sign-up
+              <span className={s.demoDot} /> {t('Try Demo — no sign-up')}
             </button>
           </div>
 
@@ -78,7 +82,7 @@ export default function LandingPage() {
             {STATS.map(st => (
               <div key={st.lbl} className={s.stat}>
                 <div className={s.statVal}>{st.val}</div>
-                <div className={s.statLbl}>{st.lbl}</div>
+                <div className={s.statLbl}>{t(st.lbl)}</div>
               </div>
             ))}
           </div>
@@ -88,7 +92,7 @@ export default function LandingPage() {
         <div className={s.heroRight}>
           <div className={s.mockCard}>
             <div className={s.mockTop}>
-              <span className={s.mockLabel}>MONTHLY SPEND</span>
+              <span className={s.mockLabel}>{t('MONTHLY SPEND')}</span>
               <span className={s.mockBadge}>▲ 12%</span>
             </div>
             <div className={s.mockAmount}>₹ 18,42,000</div>
@@ -106,7 +110,7 @@ export default function LandingPage() {
               ].map(c => (
                 <div key={c.n} className={s.mockCatRow}>
                   <span>{c.e}</span>
-                  <span className={s.mockCatN}>{c.n}</span>
+                  <span className={s.mockCatN}>{t(c.n)}</span>
                   <span className={s.mockCatA}>{c.a}</span>
                 </div>
               ))}
@@ -120,26 +124,26 @@ export default function LandingPage() {
       </section>
 
       {/* ── How it works ── */}
-      <div className={s.sectionLabel}>HOW IT WORKS</div>
+      <div className={s.sectionLabel}>{t('HOW IT WORKS')}</div>
       <section className={s.how}>
         {HOW.map(h => (
           <div key={h.n} className={s.howCard}>
             <div className={s.howNum}>{h.n}</div>
-            <div className={s.howTitle}>{h.t}</div>
-            <div className={s.howDesc}>{h.d}</div>
+            <div className={s.howTitle}>{t(h.t)}</div>
+            <div className={s.howDesc}>{t(h.d)}</div>
           </div>
         ))}
       </section>
 
       {/* ── Features ── */}
       <section className={s.feats}>
-        <h2 className={s.secTitle}>Everything your site needs</h2>
+        <h2 className={s.secTitle}>{t('Everything your site needs')}</h2>
         <div className={s.featGrid}>
           {FEATS.map(f => (
             <div key={f.t} className={s.feat}>
               <div className={s.featI}>{f.i}</div>
-              <div className={s.featT}>{f.t}</div>
-              <div className={s.featD}>{f.d}</div>
+              <div className={s.featT}>{t(f.t)}</div>
+              <div className={s.featD}>{t(f.d)}</div>
             </div>
           ))}
         </div>
@@ -147,17 +151,17 @@ export default function LandingPage() {
 
       {/* ── CTA ── */}
       <section className={s.ctaBanner}>
-        <h2>Free forever. Your own URL. 60 seconds to set up.</h2>
+        <h2>{t('Free forever. Your own URL. 60 seconds to set up.')}</h2>
         <div className={s.ctaBannerBtns}>
-          <button className={s.ctaSolid} onClick={() => nav('/register')}>Register Your Company →</button>
+          <button className={s.ctaSolid} onClick={() => nav('/register')}>{t('Register Your Company →')}</button>
           <button className={s.ctaDemo} onClick={loadDemo}>
-            <span className={s.demoDot} /> Try Demo first
+            <span className={s.demoDot} /> {t('Try Demo first')}
           </button>
         </div>
       </section>
 
       <footer className={s.footer}>
-        WorkBills · Built for Indian construction · Powered by Supabase
+        {t('WorkBills · Built for Indian construction · Powered by Supabase')}
       </footer>
     </div>
   )

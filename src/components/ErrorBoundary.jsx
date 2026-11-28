@@ -28,22 +28,23 @@ export class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
+      const t = this.props.t || (source => source)
       return (
         <div className={s.container}>
           <div className={s.box}>
             <div className={s.icon}>⚠️</div>
-            <h1 className={s.title}>Something went wrong</h1>
+            <h1 className={s.title}>{t('Something went wrong')}</h1>
             <p className={s.description}>
-              We encountered an unexpected error. Try refreshing the page or contact support if the problem persists.
+              {t('We encountered an unexpected error. Try refreshing the page or contact support if the problem persists.')}
             </p>
             {process.env.NODE_ENV === 'development' && (
               <details className={s.details}>
-                <summary>Error details (dev only)</summary>
+                <summary>{t('Error details (dev only)')}</summary>
                 <pre className={s.stack}>{this.state.error?.toString()}</pre>
               </details>
             )}
             <button className={s.button} onClick={this.handleReset}>
-              Try Again →
+              {t('Try Again')} →
             </button>
           </div>
         </div>

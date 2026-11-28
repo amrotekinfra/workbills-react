@@ -1,3 +1,4 @@
+import { useI18n } from '../hooks/useI18n'
 import { useState, useMemo } from 'react'
 import { useGST, registerGSTToast } from '../hooks/useGST'
 import { useToast } from '../components/Toast'
@@ -53,13 +54,13 @@ function fmtDec(n) {
 }
 
 // ── Month helpers ────────────────────────────────────────────────────────────
-function last6Months() {
+function last6Months(locale) {
   const months = []
   const now = new Date()
   for (let i = 0; i < 6; i++) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
     months.push({
-      label: d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }),
+      label: d.toLocaleDateString(`${locale}-IN`, { month: 'short', year: 'numeric' }),
       year:  d.getFullYear(),
       month: d.getMonth(),
     })
@@ -79,13 +80,14 @@ function isValidGSTIN(g) {
 
 // ── Entry card ───────────────────────────────────────────────────────────────
 function EntryCard({ entry, onEdit, onDelete }) {
+  const { t } = useI18n()
   const [confirmDel, setConfirmDel] = useState(false)
   const typeColor = entry.entry_type === 'purchase_itc' ? '#0369a1'
     : entry.entry_type === 'rcm_labour' ? '#065f46' : '#92400e'
   const typeBg = entry.entry_type === 'purchase_itc' ? '#eff6ff'
     : entry.entry_type === 'rcm_labour' ? '#f0fdf4' : '#fffbeb'
   const typeLabel = entry.entry_type === 'purchase_itc' ? 'ITC'
-    : entry.entry_type === 'rcm_labour' ? 'RCM' : 'Output'
+    : entry.entry_type === 'rcm_labour' ? 'RCM' : t('Output')
 
   return (
     <div className={s.entryCard}>
@@ -101,7 +103,7 @@ function EntryCard({ entry, onEdit, onDelete }) {
         </div>
         <div className={s.ecRight}>
           <span className={s.ecGst}>{fmtAmt(entry.gst_amount)}</span>
-          <span className={s.ecGstLabel}>GST</span>
+          <span className={s.ecGstLabel}>{t("GST")}</span>
         </div>
       </div>
 
@@ -110,29 +112,29 @@ function EntryCard({ entry, onEdit, onDelete }) {
 
       <div className={s.ecAmounts}>
         <div className={s.ecAmtItem}>
-          <span className={s.ecAmtLabel}>Base</span>
+          <span className={s.ecAmtLabel}>{t("Base")}</span>
           <span className={s.ecAmtVal}>{fmtDec(entry.base_amount)}</span>
         </div>
         {entry.cgst > 0 && (
           <>
             <div className={s.ecAmtItem}>
-              <span className={s.ecAmtLabel}>CGST</span>
+              <span className={s.ecAmtLabel}>{t("CGST")}</span>
               <span className={s.ecAmtVal}>{fmtDec(entry.cgst)}</span>
             </div>
             <div className={s.ecAmtItem}>
-              <span className={s.ecAmtLabel}>SGST</span>
+              <span className={s.ecAmtLabel}>{t("SGST")}</span>
               <span className={s.ecAmtVal}>{fmtDec(entry.sgst)}</span>
             </div>
           </>
         )}
         {entry.igst > 0 && (
           <div className={s.ecAmtItem}>
-            <span className={s.ecAmtLabel}>IGST</span>
+            <span className={s.ecAmtLabel}>{t("IGST")}</span>
             <span className={s.ecAmtVal}>{fmtDec(entry.igst)}</span>
           </div>
         )}
         <div className={s.ecAmtItem}>
-          <span className={s.ecAmtLabel}>Total</span>
+          <span className={s.ecAmtLabel}>{t("Total")}</span>
           <span className={s.ecAmtVal} style={{ fontWeight: 800, color: 'var(--txt)' }}>
             {fmtDec(entry.base_amount + entry.gst_amount)}
           </span>
@@ -142,13 +144,13 @@ function EntryCard({ entry, onEdit, onDelete }) {
       <div className={s.ecFooter}>
         <div className={s.ecMeta}>
           {entry.vendor_gstin && <span className={s.ecGstin}>{entry.vendor_gstin}</span>}
-          {entry.hsn_sac && <span className={s.ecHsn}>HSN/SAC: {entry.hsn_sac}</span>}
+          {entry.hsn_sac && <span className={s.ecHsn}>{t("HSN/SAC:")}{' '}{entry.hsn_sac}</span>}
           {entry.entry_type === 'purchase_itc' && (
             <span className={s.ecItc} style={{
               background: entry.itc_eligible ? '#dcfce7' : '#fee2e2',
               color:       entry.itc_eligible ? '#15803d' : '#b91c1c',
             }}>
-              {entry.itc_eligible ? '✓ ITC Eligible' : '✗ No ITC'}
+              {entry.itc_eligible ? t('✓ ITC Eligible') : t('✗ No ITC')}
             </span>
           )}
         </div>
@@ -157,8 +159,8 @@ function EntryCard({ entry, onEdit, onDelete }) {
           {confirmDel
             ? (
               <>
-                <button className={s.ecDelConfirm} onClick={() => onDelete(entry.id)}>Yes, delete</button>
-                <button className={s.ecDelCancel} onClick={() => setConfirmDel(false)}>Cancel</button>
+                <button className={s.ecDelConfirm} onClick={() => onDelete(entry.id)}>{t("Yes, delete")}</button>
+                <button className={s.ecDelCancel} onClick={() => setConfirmDel(false)}>{t("Cancel")}</button>
               </>
             )
             : <button className={s.ecDelBtn} onClick={() => setConfirmDel(true)}>🗑️</button>
@@ -171,6 +173,7 @@ function EntryCard({ entry, onEdit, onDelete }) {
 
 // ── GSTR-3B Summary tab ───────────────────────────────────────────────────────
 function GSTR3BTab({ filtered }) {
+  const { t } = useI18n()
   const purchases = filtered.filter(e => e.entry_type === 'purchase_itc')
   const rcm       = filtered.filter(e => e.entry_type === 'rcm_labour')
   const output    = filtered.filter(e => e.entry_type === 'output_ra')
@@ -201,8 +204,8 @@ function GSTR3BTab({ filtered }) {
     return (
       <div className={s.emptyState}>
         <div className={s.emptyIcon}>📋</div>
-        <div className={s.emptyTitle}>No GST entries this period</div>
-        <div className={s.emptySub}>Add purchases, labour RCM, or RA bills to see your GSTR-3B summary</div>
+        <div className={s.emptyTitle}>{t("No GST entries this period")}</div>
+        <div className={s.emptySub}>{t("Add purchases, labour RCM, or RA bills to see your GSTR-3B summary")}</div>
       </div>
     )
   }
@@ -216,15 +219,14 @@ function GSTR3BTab({ filtered }) {
           ? 'linear-gradient(135deg,#7f1d1d,#991b1b)'
           : 'linear-gradient(135deg,#14532d,#15803d)'
       }}>
-        <div className={s.gstrHeroLabel}>Net GST Payable</div>
+        <div className={s.gstrHeroLabel}>{t("Net GST Payable")}</div>
         <div className={s.gstrHeroAmt}>{fmtDec(Math.abs(netPayable))}</div>
         <div className={s.gstrHeroSub}>
           {netPayable > 0
-            ? 'Amount due to government'
-            : 'ITC exceeds liability — carry forward'}
+            ? t('Amount due to government')
+            : t('ITC exceeds liability — carry forward')}
         </div>
-        <div className={s.gstrHeroFormula}>
-          Output {fmtAmt(outGst)} + RCM {fmtAmt(rcmGst)} − ITC {fmtAmt(itcTotal)}
+        <div className={s.gstrHeroFormula}>{' '}{t("Output")}{' '}{fmtAmt(outGst)}{' '}{t("+ RCM")}{' '}{fmtAmt(rcmGst)}{' '}{t("− ITC")}{' '}{fmtAmt(itcTotal)}
         </div>
       </div>
 
@@ -232,21 +234,20 @@ function GSTR3BTab({ filtered }) {
       <div className={s.gstrSection}>
         <div className={s.gstrSectionHdr}>
           <span className={s.gstrSectionNum}>3.1</span>
-          <span className={s.gstrSectionTitle}>Details of Outward Supplies</span>
+          <span className={s.gstrSectionTitle}>{t("Details of Outward Supplies")}</span>
         </div>
 
         <div className={s.gstrTable}>
           <div className={s.gstrThead}>
-            <div className={s.gstrTh} style={{ flex: 2 }}>Nature</div>
-            <div className={s.gstrTh}>Taxable Value</div>
-            <div className={s.gstrTh}>IGST</div>
-            <div className={s.gstrTh}>CGST</div>
-            <div className={s.gstrTh}>SGST</div>
+            <div className={s.gstrTh} style={{ flex: 2 }}>{t("Nature")}</div>
+            <div className={s.gstrTh}>{t("Taxable Value")}</div>
+            <div className={s.gstrTh}>{t("IGST")}</div>
+            <div className={s.gstrTh}>{t("CGST")}</div>
+            <div className={s.gstrTh}>{t("SGST")}</div>
           </div>
           <div className={s.gstrTrow}>
             <div className={s.gstrTd} style={{ flex: 2 }}>
-              <span className={s.gstrRef}>3.1(a)</span> Taxable outward supplies
-            </div>
+              <span className={s.gstrRef}>{t("3.1(a)")}</span>{' '}{t("Taxable outward supplies")}{' '}</div>
             <div className={s.gstrTd}>{fmtDec(outBase)}</div>
             <div className={s.gstrTd}>{fmtDec(outIgst)}</div>
             <div className={s.gstrTd}>{fmtDec(outCgst)}</div>
@@ -254,8 +255,7 @@ function GSTR3BTab({ filtered }) {
           </div>
           <div className={s.gstrTrow + ' ' + s.gstrTrowTotal}>
             <div className={s.gstrTd} style={{ flex: 2 }}>
-              <span className={s.gstrRef}>3.1(d)</span> Inward on RCM
-            </div>
+              <span className={s.gstrRef}>{t("3.1(d)")}</span>{' '}{t("Inward on RCM")}{' '}</div>
             <div className={s.gstrTd}>{fmtDec(rcmBase)}</div>
             <div className={s.gstrTd}>{fmtDec(rcmIgst)}</div>
             <div className={s.gstrTd}>{fmtDec(rcmCgst)}</div>
@@ -267,22 +267,21 @@ function GSTR3BTab({ filtered }) {
       {/* Section 4A — ITC Available */}
       <div className={s.gstrSection}>
         <div className={s.gstrSectionHdr}>
-          <span className={s.gstrSectionNum}>4A</span>
-          <span className={s.gstrSectionTitle}>Eligible Input Tax Credit</span>
+          <span className={s.gstrSectionNum}>{t("4A")}</span>
+          <span className={s.gstrSectionTitle}>{t("Eligible Input Tax Credit")}</span>
         </div>
 
         <div className={s.gstrTable}>
           <div className={s.gstrThead}>
-            <div className={s.gstrTh} style={{ flex: 2 }}>Source</div>
-            <div className={s.gstrTh}>IGST</div>
-            <div className={s.gstrTh}>CGST</div>
-            <div className={s.gstrTh}>SGST</div>
-            <div className={s.gstrTh}>Total ITC</div>
+            <div className={s.gstrTh} style={{ flex: 2 }}>{t("Source")}</div>
+            <div className={s.gstrTh}>{t("IGST")}</div>
+            <div className={s.gstrTh}>{t("CGST")}</div>
+            <div className={s.gstrTh}>{t("SGST")}</div>
+            <div className={s.gstrTh}>{t("Total ITC")}</div>
           </div>
           <div className={s.gstrTrow}>
             <div className={s.gstrTd} style={{ flex: 2 }}>
-              <span className={s.gstrRef}>4A(5)</span> Inward supplies (ITC eligible)
-            </div>
+              <span className={s.gstrRef}>{t("4A(5)")}</span>{' '}{t("Inward supplies (ITC eligible)")}{' '}</div>
             <div className={s.gstrTd}>{fmtDec(itcIgst)}</div>
             <div className={s.gstrTd}>{fmtDec(itcCgst)}</div>
             <div className={s.gstrTd}>{fmtDec(itcSgst)}</div>
@@ -292,48 +291,43 @@ function GSTR3BTab({ filtered }) {
 
         {purchases.some(e => !e.itc_eligible) && (
           <div className={s.gstrNote}>
-            ⚠️ {purchases.filter(e => !e.itc_eligible).length} purchase(s) marked as ITC ineligible
-            (Sec 17(5) — own construction) are excluded from 4A.
-          </div>
+            ⚠️ {purchases.filter(e => !e.itc_eligible).length}{' '}{t("purchase(s) marked as ITC ineligible (Sec 17(5) — own construction) are excluded from 4A.")}{' '}</div>
         )}
       </div>
 
       {/* Final computation */}
       <div className={s.gstrCompute}>
         <div className={s.gstrComputeRow}>
-          <span>Output GST (3.1a)</span>
+          <span>{t("Output GST (3.1a)")}</span>
           <span>{fmtDec(outGst)}</span>
         </div>
         <div className={s.gstrComputeRow}>
-          <span>RCM liability (3.1d)</span>
+          <span>{t("RCM liability (3.1d)")}</span>
           <span>+ {fmtDec(rcmGst)}</span>
         </div>
         <div className={s.gstrComputeRow} style={{ color: '#15803d' }}>
-          <span>ITC available (4A5)</span>
+          <span>{t("ITC available (4A5)")}</span>
           <span>− {fmtDec(itcTotal)}</span>
         </div>
         <div className={s.gstrComputeDivider} />
         <div className={s.gstrComputeTotal} style={{ color: netPayable > 0 ? '#b91c1c' : '#15803d' }}>
-          <span>Net GST Payable</span>
+          <span>{t("Net GST Payable")}</span>
           <span>{fmtDec(netPayable)}</span>
         </div>
         {netPayable < 0 && (
-          <div className={s.gstrNote} style={{ marginTop: 8, color: '#15803d' }}>
-            Excess ITC of {fmtDec(Math.abs(netPayable))} can be carried forward to next period.
-          </div>
+          <div className={s.gstrNote} style={{ marginTop: 8, color: '#15803d' }}>{' '}{t("Excess ITC of")}{' '}{fmtDec(Math.abs(netPayable))}{' '}{t("can be carried forward to next period.")}{' '}</div>
         )}
       </div>
 
-      <div className={s.gstrDisclaimer}>
-        * This is a working estimate based on entries recorded in WorkBills. Consult your CA
-        before filing. GSTR-1 (outward) due 11th; GSTR-3B (summary) due 20th of following month.
-      </div>
+      <div className={s.gstrDisclaimer}>{' '}{t("* This is a working estimate based on entries recorded in WorkBills. Consult your CA before filing. GSTR-1 (outward) due 11th; GSTR-3B (summary) due 20th of following month.")}{' '}</div>
     </div>
   )
 }
 
 // ── Main panel ───────────────────────────────────────────────────────────────
 export default function GSTLedger() {
+  const { t } = useI18n()
+  const { locale } = useI18n()
   const toast = useToast()
   registerGSTToast(toast)
 
@@ -346,7 +340,7 @@ export default function GSTLedger() {
   const [form,      setForm]      = useState({ ...BLANK })
   const [editId,    setEditId]    = useState(null)
 
-  const months = useMemo(() => last6Months(), [])
+  const months = useMemo(() => last6Months(locale), [locale])
 
   // ── Month filtering ────────────────────────────────────────
   const filtered = useMemo(() => {
@@ -412,12 +406,12 @@ export default function GSTLedger() {
   }
 
   const handleSave = async () => {
-    if (!form.party_name.trim()) { toast('Party name is required'); return }
+    if (!form.party_name.trim()) { toast(t('Party name is required')); return }
     if (!form.total_amount || parseFloat(form.total_amount) <= 0) {
-      toast('Enter a valid amount'); return
+      toast(t('Enter a valid amount')); return
     }
     if (form.vendor_gstin && !isValidGSTIN(form.vendor_gstin)) {
-      toast('Invalid GSTIN format'); return
+      toast(t('Invalid GSTIN format')); return
     }
 
     const row = {
@@ -451,7 +445,7 @@ export default function GSTLedger() {
       <div className={s.emptyIcon}>{icon}</div>
       <div className={s.emptyTitle}>{title}</div>
       <div className={s.emptySub}>{sub}</div>
-      <button className={s.emptyAddBtn} onClick={openAdd}>+ Add Entry</button>
+      <button className={s.emptyAddBtn} onClick={openAdd}>{t("+ Add Entry")}</button>
     </div>
   )
 
@@ -459,7 +453,7 @@ export default function GSTLedger() {
     csvDownload(`GST_report_${new Date().toISOString().slice(0,10)}.csv`,
       ['Date','Type','Party','GSTIN','Description','HSN/SAC','Base','CGST','SGST','IGST','GST','ITC Eligible'],
       filtered.map(e => [e.txn_date,e.entry_type,e.party_name,e.vendor_gstin,e.description,e.hsn_sac,e.base_amount,e.cgst,e.sgst,e.igst,e.gst_amount,e.itc_eligible?'Yes':'No']))
-    toast('⬇ GST report exported')
+    toast(t('⬇ GST report exported'))
   }
 
   return (
@@ -468,14 +462,14 @@ export default function GSTLedger() {
       {/* ── Toolbar ── */}
       <div className={s.toolbar}>
         <div className={s.toolbarLeft}>
-          <div className={s.toolbarTitle}>GST Module</div>
+          <div className={s.toolbarTitle}>{t("GST Module")}</div>
           <div className={s.toolbarSub}>
             {activeCompany?.name} · {activeCompany?.currency || 'INR'}
           </div>
         </div>
         <div style={{display:'flex',gap:6}}>
-          <button className={s.addBtn} onClick={exportGST}>⬇ Export</button>
-          <button className={s.addBtn} onClick={openAdd}>+ Add</button>
+          <button className={s.addBtn} onClick={exportGST}>{t("⬇ Export")}</button>
+          <button className={s.addBtn} onClick={openAdd}>{t("+ Add")}</button>
         </div>
       </div>
 
@@ -484,7 +478,7 @@ export default function GSTLedger() {
         <button
           className={s.chip + (!selMonth ? ' ' + s.chipOn : '')}
           onClick={() => setSelMonth(null)}
-        >All</button>
+        >{t("All")}</button>
         {months.map(m => (
           <button
             key={m.label}
@@ -497,37 +491,37 @@ export default function GSTLedger() {
       {/* ── KPI strip ── */}
       <div className={s.kpiStrip}>
         <div className={s.kpiCard + ' ' + s.kpiGreen}>
-          <div className={s.kpiLabel}>ITC Available</div>
+          <div className={s.kpiLabel}>{t("ITC Available")}</div>
           <div className={s.kpiAmt}>{fmtAmt(kpi.itc)}</div>
-          <div className={s.kpiSub}>Input credit</div>
+          <div className={s.kpiSub}>{t("Input credit")}</div>
         </div>
         <div className={s.kpiCard + ' ' + s.kpiAmber}>
-          <div className={s.kpiLabel}>RCM Liability</div>
+          <div className={s.kpiLabel}>{t("RCM Liability")}</div>
           <div className={s.kpiAmt}>{fmtAmt(kpi.rcm)}</div>
-          <div className={s.kpiSub}>Labour RCM</div>
+          <div className={s.kpiSub}>{t("Labour RCM")}</div>
         </div>
         <div className={s.kpiCard + ' ' + s.kpiBlue}>
-          <div className={s.kpiLabel}>Output GST</div>
+          <div className={s.kpiLabel}>{t("Output GST")}</div>
           <div className={s.kpiAmt}>{fmtAmt(kpi.output)}</div>
-          <div className={s.kpiSub}>Charged to client</div>
+          <div className={s.kpiSub}>{t("Charged to client")}</div>
         </div>
         <div className={s.kpiCard + (kpi.net > 0 ? ' ' + s.kpiRed : ' ' + s.kpiGreen2)}>
-          <div className={s.kpiLabel}>Net Payable</div>
+          <div className={s.kpiLabel}>{t("Net Payable")}</div>
           <div className={s.kpiAmt}>{fmtAmt(Math.abs(kpi.net))}</div>
-          <div className={s.kpiSub}>{kpi.net > 0 ? 'Due to Govt' : 'ITC surplus'}</div>
+          <div className={s.kpiSub}>{kpi.net > 0 ? t('Due to Govt') : t('ITC surplus')}</div>
         </div>
       </div>
 
       {/* ── Tab bar ── */}
       <div className={s.tabBar}>
-        {TABS.map(t => (
+        {TABS.map(tabInfo => (
           <button
-            key={t.id}
-            className={s.tabBtn + (tab === t.id ? ' ' + s.tabBtnOn : '')}
-            onClick={() => setTab(t.id)}
+            key={tabInfo.id}
+            className={s.tabBtn + (tab === tabInfo.id ? ' ' + s.tabBtnOn : '')}
+            onClick={() => setTab(tabInfo.id)}
           >
-            <span className={s.tabIcon}>{t.icon}</span>
-            <span className={s.tabLabel}>{t.label}</span>
+            <span className={s.tabIcon}>{tabInfo.icon}</span>
+            <span className={s.tabLabel}>{t(tabInfo.label)}</span>
           </button>
         ))}
       </div>
@@ -537,13 +531,13 @@ export default function GSTLedger() {
         {isLoading && (
           <div className={s.loadingWrap}>
             <div className={s.spinner} />
-            <span>Loading GST entries…</span>
+            <span>{t("Loading GST entries…")}</span>
           </div>
         )}
 
         {!isLoading && tab === 'purchases' && (
           tabEntries.purchases.length === 0
-            ? <EmptyTab icon="📥" title="No purchase entries" sub="Record GST on material purchases like cement, steel, aggregates with vendor GSTIN to claim ITC." />
+            ? <EmptyTab icon="📥" title={t("No purchase entries")} sub={t("Record GST on material purchases like cement, steel, aggregates with vendor GSTIN to claim ITC.")} />
             : tabEntries.purchases.map(e => (
                 <EntryCard key={e.id} entry={e} onEdit={openEdit} onDelete={remove} />
               ))
@@ -551,7 +545,7 @@ export default function GSTLedger() {
 
         {!isLoading && tab === 'rcm' && (
           tabEntries.rcm.length === 0
-            ? <EmptyTab icon="👷" title="No RCM entries" sub="When paying unregistered labour contractors, you must pay 18% GST under Reverse Charge. Record those here." />
+            ? <EmptyTab icon="👷" title={t("No RCM entries")} sub={t("When paying unregistered labour contractors, you must pay 18% GST under Reverse Charge. Record those here.")} />
             : tabEntries.rcm.map(e => (
                 <EntryCard key={e.id} entry={e} onEdit={openEdit} onDelete={remove} />
               ))
@@ -559,7 +553,7 @@ export default function GSTLedger() {
 
         {!isLoading && tab === 'output' && (
           tabEntries.output.length === 0
-            ? <EmptyTab icon="📤" title="No RA bills" sub="Record GST charged on Running Account bills raised to clients. This is your output tax liability." />
+            ? <EmptyTab icon="📤" title={t("No RA bills")} sub={t("Record GST charged on Running Account bills raised to clients. This is your output tax liability.")} />
             : tabEntries.output.map(e => (
                 <EntryCard key={e.id} entry={e} onEdit={openEdit} onDelete={remove} />
               ))
@@ -577,7 +571,7 @@ export default function GSTLedger() {
           <div className={s.sheet}>
             <div className={s.sheetHandle} />
             <div className={s.sheetHdr}>
-              <h3 className={s.sheetTitle}>{editId ? 'Edit GST Entry' : 'New GST Entry'}</h3>
+              <h3 className={s.sheetTitle}>{editId ? t('Edit GST Entry') : t('New GST Entry')}</h3>
               <button className={s.sheetClose} onClick={() => setShowSheet(false)}>✕</button>
             </div>
 
@@ -585,21 +579,21 @@ export default function GSTLedger() {
 
               {/* Entry type selector */}
               <div className={s.fieldGroup}>
-                <label className={s.fieldLabel}>Entry Type</label>
+                <label className={s.fieldLabel}>{t("Entry Type")}</label>
                 <div className={s.typeGrid}>
                   {[
                     { id: 'purchase_itc', icon: '📥', label: 'Purchase / ITC', sub: 'Material & goods' },
                     { id: 'rcm_labour',   icon: '👷', label: 'Labour RCM',     sub: 'Unregistered contractor' },
                     { id: 'output_ra',    icon: '📤', label: 'RA Bill',         sub: 'Output to client' },
-                  ].map(t => (
+                  ].map(typeInfo => (
                     <button
-                      key={t.id}
-                      className={s.typeBtn + (form.entry_type === t.id ? ' ' + s.typeBtnOn : '')}
-                      onClick={() => setF('entry_type', t.id)}
+                      key={typeInfo.id}
+                      className={s.typeBtn + (form.entry_type === typeInfo.id ? ' ' + s.typeBtnOn : '')}
+                      onClick={() => setF('entry_type', typeInfo.id)}
                     >
-                      <span className={s.typeBtnIcon}>{t.icon}</span>
-                      <span className={s.typeBtnLabel}>{t.label}</span>
-                      <span className={s.typeBtnSub}>{t.sub}</span>
+                      <span className={s.typeBtnIcon}>{typeInfo.icon}</span>
+                      <span className={s.typeBtnLabel}>{t(typeInfo.label)}</span>
+                      <span className={s.typeBtnSub}>{t(typeInfo.sub)}</span>
                     </button>
                   ))}
                 </div>
@@ -607,7 +601,7 @@ export default function GSTLedger() {
 
               {/* Date */}
               <div className={s.fieldGroup}>
-                <label className={s.fieldLabel}>Date</label>
+                <label className={s.fieldLabel}>{t("Date")}</label>
                 <input
                   type="date"
                   className={s.fieldInput}
@@ -619,12 +613,12 @@ export default function GSTLedger() {
               {/* Party name */}
               <div className={s.fieldGroup}>
                 <label className={s.fieldLabel}>
-                  {form.entry_type === 'output_ra' ? 'Client Name' : 'Vendor / Contractor Name'}
+                  {form.entry_type === 'output_ra' ? t('Client Name') : t('Vendor / Contractor Name')}
                 </label>
                 <input
                   type="text"
                   className={s.fieldInput}
-                  placeholder={form.entry_type === 'output_ra' ? 'Client name…' : 'Vendor / contractor name…'}
+                  placeholder={form.entry_type === 'output_ra' ? t('Client name…') : t('Vendor / contractor name…')}
                   value={form.party_name}
                   onChange={e => setF('party_name', e.target.value)}
                 />
@@ -633,19 +627,17 @@ export default function GSTLedger() {
               {/* GSTIN — shown for purchases and RA bills; hidden for RCM (unregistered) */}
               {form.entry_type !== 'rcm_labour' && (
                 <div className={s.fieldGroup}>
-                  <label className={s.fieldLabel}>GSTIN</label>
+                  <label className={s.fieldLabel}>{t("GSTIN")}</label>
                   <input
                     type="text"
                     className={s.fieldInput + (!isValidGSTIN(form.vendor_gstin) ? ' ' + s.fieldInputErr : '')}
-                    placeholder="29ABCDE1234F1Z5 (optional)"
+                    placeholder={t("29ABCDE1234F1Z5 (optional)")}
                     value={form.vendor_gstin}
                     maxLength={15}
                     onChange={e => setF('vendor_gstin', e.target.value.toUpperCase())}
                   />
                   {form.vendor_gstin && !isValidGSTIN(form.vendor_gstin) && (
-                    <div className={s.fieldHint} style={{ color: 'var(--red)' }}>
-                      Invalid GSTIN format
-                    </div>
+                    <div className={s.fieldHint} style={{ color: 'var(--red)' }}>{' '}{t("Invalid GSTIN format")}{' '}</div>
                   )}
                 </div>
               )}
@@ -654,20 +646,17 @@ export default function GSTLedger() {
                 <div className={s.rcmNote}>
                   <span>⚠️</span>
                   <div>
-                    <strong>Reverse Charge applies</strong> — contractor is unregistered.
-                    You (the recipient) must pay 18% GST to the government and file it in GSTR-3B 3.1(d).
-                    You can claim this as ITC in 4A(3) in the same return period.
-                  </div>
+                    <strong>{t("Reverse Charge applies")}</strong>{' '}{t("— contractor is unregistered. You (the recipient) must pay 18% GST to the government and file it in GSTR-3B 3.1(d). You can claim this as ITC in 4A(3) in the same return period.")}{' '}</div>
                 </div>
               )}
 
               {/* Description */}
               <div className={s.fieldGroup}>
-                <label className={s.fieldLabel}>Description</label>
+                <label className={s.fieldLabel}>{t("Description")}</label>
                 <input
                   type="text"
                   className={s.fieldInput}
-                  placeholder="e.g. 50 bags cement, drain construction work…"
+                  placeholder={t("e.g. 50 bags cement, drain construction work…")}
                   value={form.description}
                   onChange={e => setF('description', e.target.value)}
                 />
@@ -675,14 +664,12 @@ export default function GSTLedger() {
 
               {/* HSN / SAC */}
               <div className={s.fieldGroup}>
-                <label className={s.fieldLabel}>
-                  HSN / SAC Code
-                  <span className={s.fieldLabelHint}> (optional)</span>
+                <label className={s.fieldLabel}>{' '}{t("HSN / SAC Code")}{' '}<span className={s.fieldLabelHint}>{' '}{t("(optional)")}</span>
                 </label>
                 <input
                   type="text"
                   className={s.fieldInput}
-                  placeholder={form.entry_type === 'purchase_itc' ? 'e.g. 2523 (cement), 7214 (steel)' : '9954 (construction services)'}
+                  placeholder={form.entry_type === 'purchase_itc' ? t('e.g. 2523 (cement), 7214 (steel)') : t('9954 (construction services)')}
                   value={form.hsn_sac}
                   onChange={e => setF('hsn_sac', e.target.value)}
                 />
@@ -690,11 +677,11 @@ export default function GSTLedger() {
 
               {/* Total amount */}
               <div className={s.fieldGroup}>
-                <label className={s.fieldLabel}>Total Amount (including GST) ₹</label>
+                <label className={s.fieldLabel}>{t("Total Amount (including GST) ₹")}</label>
                 <input
                   type="number"
                   className={s.fieldInput + ' ' + s.fieldInputAmt}
-                  placeholder="0"
+                  placeholder={t("0")}
                   inputMode="decimal"
                   value={form.total_amount}
                   onChange={e => setF('total_amount', e.target.value)}
@@ -703,7 +690,7 @@ export default function GSTLedger() {
 
               {/* GST rate chips */}
               <div className={s.fieldGroup}>
-                <label className={s.fieldLabel}>GST Rate</label>
+                <label className={s.fieldLabel}>{t("GST Rate")}</label>
                 <div className={s.rateChips}>
                   {GST_RATES.map(r => (
                     <button
@@ -716,26 +703,22 @@ export default function GSTLedger() {
                   ))}
                 </div>
                 {form.entry_type === 'rcm_labour' && form.gst_rate !== 18 && (
-                  <div className={s.fieldHint}>Labour services (SAC 9954) attract 18% GST under RCM</div>
+                  <div className={s.fieldHint}>{t("Labour services (SAC 9954) attract 18% GST under RCM")}</div>
                 )}
               </div>
 
               {/* Supply type */}
               <div className={s.fieldGroup}>
-                <label className={s.fieldLabel}>Supply Type</label>
+                <label className={s.fieldLabel}>{t("Supply Type")}</label>
                 <div className={s.supplyToggle}>
                   <button
                     className={s.supplyBtn + (form.supply_type === 'intra' ? ' ' + s.supplyBtnOn : '')}
                     onClick={() => setF('supply_type', 'intra')}
-                  >
-                    Intra-state (CGST + SGST)
-                  </button>
+                  >{' '}{t("Intra-state (CGST + SGST)")}{' '}</button>
                   <button
                     className={s.supplyBtn + (form.supply_type === 'inter' ? ' ' + s.supplyBtnOn : '')}
                     onClick={() => setF('supply_type', 'inter')}
-                  >
-                    Inter-state (IGST)
-                  </button>
+                  >{' '}{t("Inter-state (IGST)")}{' '}</button>
                 </div>
               </div>
 
@@ -744,10 +727,8 @@ export default function GSTLedger() {
                 <div className={s.fieldGroup}>
                   <div className={s.toggleRow}>
                     <div>
-                      <div className={s.toggleLabel}>ITC Eligible</div>
-                      <div className={s.toggleSub}>
-                        Block if item is for own construction (Sec 17(5)(d))
-                      </div>
+                      <div className={s.toggleLabel}>{t("ITC Eligible")}</div>
+                      <div className={s.toggleSub}>{' '}{t("Block if item is for own construction (Sec 17(5)(d))")}{' '}</div>
                     </div>
                     <button
                       className={s.toggle + (form.itc_eligible ? ' ' + s.toggleOn : '')}
@@ -763,33 +744,33 @@ export default function GSTLedger() {
               {/* Live calculation preview */}
               {parseFloat(form.total_amount) > 0 && (
                 <div className={s.calcPreview}>
-                  <div className={s.calcTitle}>Calculation</div>
+                  <div className={s.calcTitle}>{t("Calculation")}</div>
                   <div className={s.calcGrid}>
                     <div className={s.calcRow}>
-                      <span>Base (taxable) value</span>
+                      <span>{t("Base (taxable) value")}</span>
                       <span>{fmtDec(computed.base_amount)}</span>
                     </div>
                     {computed.cgst > 0 && (
                       <>
                         <div className={s.calcRow}>
-                          <span>CGST ({form.gst_rate / 2}%)</span>
+                          <span>{t("CGST (")}{form.gst_rate / 2}%)</span>
                           <span>{fmtDec(computed.cgst)}</span>
                         </div>
                         <div className={s.calcRow}>
-                          <span>SGST ({form.gst_rate / 2}%)</span>
+                          <span>{t("SGST (")}{form.gst_rate / 2}%)</span>
                           <span>{fmtDec(computed.sgst)}</span>
                         </div>
                       </>
                     )}
                     {computed.igst > 0 && (
                       <div className={s.calcRow}>
-                        <span>IGST ({form.gst_rate}%)</span>
+                        <span>{t("IGST (")}{form.gst_rate}%)</span>
                         <span>{fmtDec(computed.igst)}</span>
                       </div>
                     )}
                     <div className={s.calcDivider} />
                     <div className={s.calcRow + ' ' + s.calcRowTotal}>
-                      <span>Total GST</span>
+                      <span>{t("Total GST")}</span>
                       <span>{fmtDec(computed.gst_amount)}</span>
                     </div>
                   </div>
@@ -799,13 +780,13 @@ export default function GSTLedger() {
             </div>{/* sheetBody */}
 
             <div className={s.sheetFooter}>
-              <button className={s.cancelBtn} onClick={() => setShowSheet(false)}>Cancel</button>
+              <button className={s.cancelBtn} onClick={() => setShowSheet(false)}>{t("Cancel")}</button>
               <button
                 className={s.saveBtn}
                 onClick={handleSave}
                 disabled={isSaving}
               >
-                {isSaving ? 'Saving…' : editId ? 'Update Entry' : 'Save GST Entry'}
+                {isSaving ? t('Saving…') : editId ? t('Update Entry') : t('Save GST Entry')}
               </button>
             </div>
           </div>

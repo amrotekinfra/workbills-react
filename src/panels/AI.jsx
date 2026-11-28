@@ -1,6 +1,8 @@
+import { useI18n } from '../hooks/useI18n'
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { fmt, parseDate, pName, SYS_CATS } from '../lib/supabase'
+import { LOCALE_NAMES } from '../i18n/locales'
 import s from './AI.module.css'
 
 const QUICK = [
@@ -14,7 +16,7 @@ const QUICK = [
   'Compare this month vs last month',
 ]
 
-function buildContext(entries, activeCompany) {
+function buildContext(entries, activeCompany, languageName) {
   const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
   const cfg  = partnerConfig(activeCompany)
   const now  = new Date()
@@ -88,26 +90,34 @@ ${thisMonthEntries || '  No entries this month'}
 === RECENT 20 ENTRIES ===
 ${recent || '  No entries'}
 
-Answer questions about the company's construction expenses concisely. Use ${sym} for amounts. If asked to summarise, give a short paragraph then bullet points. Be direct.`
+Answer questions about the company's construction expenses concisely. Use ${sym} for amounts. If asked to summarise, give a short paragraph then bullet points. Be direct. Answer in ${languageName} by default, even if the user writes in another language.`
 }
 
 export default function AIPanel() {
+  const { t, locale } = useI18n()
   const { entries } = useStore()
   const { activeCompany } = usePersistedStore()
+  const welcomeText = t('👋 Hi! I’m your WorkBills AI assistant. I can analyse {count} expense entries for **{company}**. Ask me anything — spending trends, top payees, monthly summaries, advance balances, or anything else.', { count: entries.length, company: activeCompany?.name || 'your company' })
 
   const [messages, setMessages] = useState([
-    { role: 'assistant', text: `👋 Hi! I'm your WorkBills AI assistant. I can analyse ${entries.length} expense entries for **${activeCompany?.name || 'your company'}**.\n\nAsk me anything — spending trends, top payees, monthly summaries, advance balances, or anything else.` }
+    { role: 'assistant', text: welcomeText }
   ])
   const [input,   setInput]   = useState('')
   const [loading, setLoading] = useState(false)
   const bottomRef = useRef(null)
   const inputRef  = useRef(null)
 
-  const context = useMemo(() => buildContext(entries, activeCompany), [entries, activeCompany])
+  const context = useMemo(() => buildContext(entries, activeCompany, LOCALE_NAMES[locale]), [entries, activeCompany, locale])
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
+
+  useEffect(() => {
+    setMessages(previous => previous.length === 1 && previous[0].role === 'assistant'
+      ? [{ ...previous[0], text: welcomeText }]
+      : previous)
+  }, [welcomeText])
 
   const send = async (text) => {
     const q = (text || input).trim()
@@ -137,10 +147,10 @@ export default function AIPanel() {
       })
 
       const data = await res.json()
-      const reply = data.content?.find(b => b.type === 'text')?.text || 'Sorry, I could not get a response. Please try again.'
+      const reply = data.content?.find(b => b.type === 'text')?.text || t('Sorry, I could not get a response. Please try again.')
       setMessages(prev => [...prev, { role: 'assistant', text: reply }])
     } catch (err) {
-      setMessages(prev => [...prev, { role: 'assistant', text: '⚠️ Connection error. Please check your internet and try again.' }])
+      setMessages(prev => [...prev, { role: 'assistant', text: t('⚠️ Connection error. Please check your internet and try again.') }])
     }
 
     setLoading(false)
@@ -149,7 +159,7 @@ export default function AIPanel() {
 
   const clear = () => setMessages([{
     role: 'assistant',
-    text: `👋 Conversation cleared. I still have access to all **${entries.length} entries** for ${activeCompany?.name}. Ask me anything!`
+    text: t('👋 Conversation cleared. I still have access to all **{count} entries** for {company}. Ask me anything!', { count: entries.length, company: activeCompany?.name })
   }])
 
   return (
@@ -159,17 +169,17 @@ export default function AIPanel() {
         <div className={s.headerLeft}>
           <div className={s.aiIcon}>🤖</div>
           <div>
-            <div className={s.headerTitle}>AI Assistant</div>
-            <div className={s.headerSub}>{entries.length} entries · {activeCompany?.name}</div>
+            <div className={s.headerTitle}>{t("AI Assistant")}</div>
+            <div className={s.headerSub}>{entries.length}{' '}{t("entries ·")}{' '}{activeCompany?.name}</div>
           </div>
         </div>
-        <button className={s.clearBtn} onClick={clear} title="Clear chat">↺ Clear</button>
+        <button className={s.clearBtn} onClick={clear} title={t("Clear chat")}>{t("↺ Clear")}</button>
       </div>
 
       {/* Quick prompts */}
       <div className={s.quickRow}>
         {QUICK.map(q => (
-          <button key={q} className={s.quickBtn} onClick={() => send(q)} disabled={loading}>{q}</button>
+          <button key={q} className={s.quickBtn} onClick={() => send(t(q))} disabled={loading}>{t(q)}</button>
         ))}
       </div>
 
@@ -201,7 +211,7 @@ export default function AIPanel() {
         <input
           ref={inputRef}
           className={s.input}
-          placeholder="Ask anything about your expenses…"
+          placeholder={t("Ask anything about your expenses…")}
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && !e.shiftKey && send()}
@@ -221,6 +231,7 @@ export default function AIPanel() {
 
 // Minimal markdown renderer (bold, newlines, bullets)
 function MdText({ text }) {
+  const { t } = useI18n()
   const lines = text.split('\n')
   return (
     <div className={s.mdText}>

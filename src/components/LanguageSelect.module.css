@@ -1,0 +1,18 @@
+.select {
+  min-width: 94px;
+  max-width: 128px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1.5px solid var(--border);
+  border-radius: 100px;
+  background: var(--surface);
+  color: var(--txt2);
+  font: 700 12px var(--ff);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.select:focus-visible {
+  outline: 3px solid rgba(58,102,82,0.35);
+  outline-offset: 2px;
+}

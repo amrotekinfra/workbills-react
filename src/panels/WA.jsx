@@ -1,3 +1,4 @@
+import { useI18n } from '../hooks/useI18n'
 import { useState } from 'react'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { SYS_CATS, getCatInfo, todayISO, pCode } from '../lib/supabase'
@@ -14,6 +15,7 @@ const EXAMPLES = [
 ]
 
 export default function WAPanel() {
+  const { t } = useI18n()
   const toast = useToast()
   const { entries, customCats, setPanel } = useStore()
   const { activeCompany } = usePersistedStore()
@@ -84,7 +86,7 @@ Return ONLY the JSON object.`
       const parsed  = JSON.parse(cleaned)
       setParsed(parsed)
     } catch (e) {
-      toast('Could not parse — try rephrasing')
+      toast(t('Could not parse — try rephrasing'))
     }
 
     setLoading(false)
@@ -93,7 +95,7 @@ Return ONLY the JSON object.`
   const useEntry = () => {
     sessionStorage.setItem('wb_prefill', JSON.stringify(parsed))
     setPanel('add')
-    toast('📋 Entry pre-filled — check & save')
+    toast(t('📋 Entry pre-filled — check & save'))
   }
 
   const info = parsed ? getCatInfo(parsed.category, customCats) : null
@@ -102,12 +104,8 @@ Return ONLY the JSON object.`
     <div className={s.panel}>
       {/* Tab nav */}
       <div className={s.tabs}>
-        <button className={s.tab + (tab==='quick' ? ' '+s.tabActive : '')} onClick={() => setTab('quick')}>
-          ⚡ Quick Add
-        </button>
-        <button className={s.tab + (tab==='setup' ? ' '+s.tabActive : '')} onClick={() => setTab('setup')}>
-          💬 WhatsApp Setup
-        </button>
+        <button className={s.tab + (tab==='quick' ? ' '+s.tabActive : '')} onClick={() => setTab('quick')}>{' '}{t("⚡ Quick Add")}{' '}</button>
+        <button className={s.tab + (tab==='setup' ? ' '+s.tabActive : '')} onClick={() => setTab('setup')}>{' '}{t("💬 WhatsApp Setup")}{' '}</button>
       </div>
 
       {tab === 'quick' ? (
@@ -116,15 +114,15 @@ Return ONLY the JSON object.`
           <div className={s.intro}>
             <div className={s.introIcon}>⚡</div>
             <div>
-              <div className={s.introTitle}>Quick Add by Text</div>
-              <div className={s.introSub}>Type an expense naturally — AI extracts the details for you</div>
+              <div className={s.introTitle}>{t("Quick Add by Text")}</div>
+              <div className={s.introSub}>{t("Type an expense naturally — AI extracts the details for you")}</div>
             </div>
           </div>
 
           {/* Example chips */}
           <div className={s.exRow}>
             {EXAMPLES.map(ex => (
-              <button key={ex} className={s.exChip} onClick={() => setText(ex)} disabled={loading}>{ex}</button>
+              <button key={ex} className={s.exChip} onClick={() => setText(t(ex))} disabled={loading}>{t(ex)}</button>
             ))}
           </div>
 
@@ -132,7 +130,7 @@ Return ONLY the JSON object.`
           <div className={s.inputWrap}>
             <textarea
               className={s.textarea}
-              placeholder="e.g. Guravaiah 8500 cement bags&#10;Pullaiah diesel 3200 for JCB&#10;Sai Mestri 15000 drain work"
+              placeholder={t("e.g. Guravaiah 8500 cement bags\nPullaiah diesel 3200 for JCB\nSai Mestri 15000 drain work")}
               rows={3}
               value={text}
               onChange={e => setText(e.target.value)}
@@ -142,45 +140,45 @@ Return ONLY the JSON object.`
               onClick={parse}
               disabled={loading || !text.trim()}
             >
-              {loading ? '…Parsing' : '✦ Parse with AI'}
+              {loading ? t('…Parsing') : t('✦ Parse with AI')}
             </button>
           </div>
 
           {/* Parsed preview */}
           {parsed && (
             <div className={s.preview}>
-              <div className={s.previewHdr}>✅ Parsed — check and confirm</div>
+              <div className={s.previewHdr}>{t("✅ Parsed — check and confirm")}</div>
               <div className={s.previewCard}>
                 <div className={s.previewRow}>
-                  <span className={s.previewKey}>Person</span>
+                  <span className={s.previewKey}>{t("Person")}</span>
                   <input className={s.previewInput} value={parsed.person} onChange={e => setParsed({...parsed, person: e.target.value})} />
                 </div>
                 <div className={s.previewRow}>
-                  <span className={s.previewKey}>Description</span>
+                  <span className={s.previewKey}>{t("Description")}</span>
                   <input className={s.previewInput} value={parsed.description} onChange={e => setParsed({...parsed, description: e.target.value})} />
                 </div>
                 <div className={s.previewRow}>
-                  <span className={s.previewKey}>Amount</span>
+                  <span className={s.previewKey}>{t("Amount")}</span>
                   <input className={s.previewInput} type="number" value={parsed.amount} onChange={e => setParsed({...parsed, amount: +e.target.value})} />
                 </div>
                 <div className={s.previewRow}>
-                  <span className={s.previewKey}>Category</span>
+                  <span className={s.previewKey}>{t("Category")}</span>
                   <select className={s.previewInput} value={parsed.category} onChange={e => setParsed({...parsed, category: e.target.value})}>
                     {allCats.map(c => <option key={c.n}>{c.n}</option>)}
                   </select>
                 </div>
                 <div className={s.previewRow}>
-                  <span className={s.previewKey}>Date</span>
+                  <span className={s.previewKey}>{t("Date")}</span>
                   <input className={s.previewInput} value={parsed.date} onChange={e => setParsed({...parsed, date: e.target.value})} />
                 </div>
                 <div className={s.previewRow}>
-                  <span className={s.previewKey}>Category match</span>
+                  <span className={s.previewKey}>{t("Category match")}</span>
                   <span className={s.catBadge} style={{ background: info?.c+'18', color: info?.c }}>{info?.e} {parsed.category}</span>
                 </div>
               </div>
               <div className={s.previewActions}>
-                <button className="btn-ghost" onClick={() => { setParsed(null); setText('') }}>✕ Discard</button>
-                <button className="btn-amber" onClick={useEntry}>Use this entry →</button>
+                <button className="btn-ghost" onClick={() => { setParsed(null); setText('') }}>{t("✕ Discard")}</button>
+                <button className="btn-amber" onClick={useEntry}>{t("Use this entry →")}</button>
               </div>
             </div>
           )}
@@ -190,12 +188,12 @@ Return ONLY the JSON object.`
         <div className={s.setupTab}>
           <div className={s.setupHero}>
             <div className={s.waIcon}>💬</div>
-            <h2>Log expenses via WhatsApp</h2>
-            <p>Coming in a future update — here's how it will work and how to prepare.</p>
+            <h2>{t("Log expenses via WhatsApp")}</h2>
+            <p>{t("Coming in a future update — here's how it will work and how to prepare.")}</p>
           </div>
 
           <div className="card" style={{ margin:'0 14px 12px' }}>
-            <div className="card-hdr">How it will work</div>
+            <div className="card-hdr">{t("How it will work")}</div>
             <div className={s.stepList}>
               {[
                 { n:'1', t:'Send a WhatsApp message', d:'Just text your expense like you\'d tell someone: "Raju 5000 sand" or "Guravaiah cement bags 8400"' },
@@ -206,8 +204,8 @@ Return ONLY the JSON object.`
                 <div key={step.n} className={s.step}>
                   <div className={s.stepNum}>{step.n}</div>
                   <div>
-                    <div className={s.stepTitle}>{step.t}</div>
-                    <div className={s.stepDesc}>{step.d}</div>
+                    <div className={s.stepTitle}>{t(step.t)}</div>
+                    <div className={s.stepDesc}>{t(step.d)}</div>
                   </div>
                 </div>
               ))}
@@ -215,28 +213,24 @@ Return ONLY the JSON object.`
           </div>
 
           <div className="card" style={{ margin:'0 14px 12px' }}>
-            <div className="card-hdr">Your company URL</div>
+            <div className="card-hdr">{t("Your company URL")}</div>
             <div style={{ padding:'12px 14px' }}>
-              <p style={{ fontSize:13, color:'var(--txt3)', marginBottom:12, lineHeight:1.6 }}>
-                Share this link with your team — they can log in and access the app directly:
-              </p>
+              <p style={{ fontSize:13, color:'var(--txt3)', marginBottom:12, lineHeight:1.6 }}>{' '}{t("Share this link with your team — they can log in and access the app directly:")}{' '}</p>
               <div className={s.urlBox}>
-                <span className={s.urlText}>workbills.app/{activeCompany?.slug || activeCompany?.id || 'your-company'}</span>
+                <span className={s.urlText}>{t("workbills.app/")}{activeCompany?.slug || activeCompany?.id || 'your-company'}</span>
                 <button className={s.copyBtn} onClick={() => {
                   navigator.clipboard?.writeText(`https://workbills.app/${activeCompany?.slug || activeCompany?.id}`)
-                  toast('Copied!')
-                }}>Copy</button>
+                  toast(t('Copied!'))
+                }}>{t("Copy")}</button>
               </div>
             </div>
           </div>
 
           <div className="card" style={{ margin:'0 14px 16px' }}>
-            <div className="card-hdr">In the meantime</div>
+            <div className="card-hdr">{t("In the meantime")}</div>
             <div style={{ padding:'12px 14px 14px' }}>
-              <p style={{ fontSize:13, color:'var(--txt3)', marginBottom:12, lineHeight:1.6 }}>
-                Use the <strong>⚡ Quick Add</strong> tab above to log expenses by typing naturally — same AI parsing, works right now.
-              </p>
-              <button className="btn-prim" onClick={() => setTab('quick')}>Try Quick Add →</button>
+              <p style={{ fontSize:13, color:'var(--txt3)', marginBottom:12, lineHeight:1.6 }}>{' '}{t("Use the")}{' '}<strong>{t("⚡ Quick Add")}</strong>{' '}{t("tab above to log expenses by typing naturally — same AI parsing, works right now.")}{' '}</p>
+              <button className="btn-prim" onClick={() => setTab('quick')}>{t("Try Quick Add →")}</button>
             </div>
           </div>
         </div>

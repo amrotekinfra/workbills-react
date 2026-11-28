@@ -5,6 +5,7 @@ import { useStore, usePersistedStore } from './store'
 import { registerToast } from './hooks/useEntries'
 import { useToast, Toast } from './components/Toast'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { useI18n } from './hooks/useI18n'
 
 import LandingPage  from './pages/LandingPage'
 import LoginPage    from './pages/LoginPage'
@@ -17,12 +18,17 @@ export default function App() {
   const { isOnline, setIsOnline } = useStore()
   const { offlineQueue } = usePersistedStore()
   const toast = useToast()
+  const { locale, t } = useI18n()
 
   // Register toast for useEntries hook
   useEffect(() => { registerToast(toast) }, [toast])
 
   // Init auth on mount
   useEffect(() => { initAuth() }, [])
+
+  useEffect(() => {
+    document.documentElement.lang = locale
+  }, [locale])
 
   // Online/offline
   useEffect(() => {
@@ -36,10 +42,12 @@ export default function App() {
   return (
     <>
       <div className={'offline-bar' + (isOnline ? '' : ' visible')}>
-        ⚡ Offline — {offlineQueue.length ? `${offlineQueue.length} queued entry/entries will ` : ''}sync when connected
+        ⚡ {offlineQueue.length
+          ? t('Offline — {count} queued entries will sync when connected', { count: offlineQueue.length })
+          : t('Offline — sync when connected')}
       </div>
 
-      <ErrorBoundary>
+      <ErrorBoundary t={t}>
         <Routes>
           <Route path="/"         element={<LandingPage />} />
           <Route path="/login"    element={<LoginPage />} />
