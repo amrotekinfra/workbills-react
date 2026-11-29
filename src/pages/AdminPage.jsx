@@ -14,6 +14,7 @@ export default function AdminPage() {
 
   const [companies, setCompanies] = useState([])
   const [loading,   setLoading]   = useState(true)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
     if (!user) { navigate('/', { replace: true }); return }
@@ -26,19 +27,30 @@ export default function AdminPage() {
 
   const load = async () => {
     setLoading(true)
-    const { data } = await supabase.from('companies').select('*').order('created_at', { ascending: false })
-    const list = (data || []).map(c => {
-      let partners = []
-      try { partners = typeof c.partners === 'string' ? JSON.parse(c.partners || '[]') : (c.partners || []) } catch {}
-      return {
-        ...c, partners,
-        date: c.created_at
-          ? formatDate(c.created_at, { day: '2-digit', month: 'short', year: 'numeric' })
-          : '—'
-      }
-    })
-    setCompanies(list)
-    setLoading(false)
+    setLoadError('')
+    try {
+      const { data, error } = await supabase.from('companies').select('*').order('created_at', { ascending: false })
+      if (error) throw error
+      if (!data) throw new Error(t('No company data returned'))
+
+      const list = data.map(c => {
+        let partners = []
+        try { partners = typeof c.partners === 'string' ? JSON.parse(c.partners || '[]') : (c.partners || []) } catch {}
+        return {
+          ...c, partners,
+          date: c.created_at
+            ? formatDate(c.created_at, { day: '2-digit', month: 'short', year: 'numeric' })
+            : '—'
+        }
+      })
+      setCompanies(list)
+    } catch (error) {
+      console.error('[AdminPage] Failed to load companies', error)
+      setCompanies([])
+      setLoadError(error?.message || String(error))
+    } finally {
+      setLoading(false)
+    }
   }
 
   const del = async (id) => {
@@ -76,6 +88,11 @@ export default function AdminPage() {
         <div className={s.wrap}>
           {loading
             ? <div className={s.loading}>{t('Loading…')}</div>
+            : loadError
+            ? <div className={s.loading} role="alert">
+                <p>{t('Unable to load companies: {error}', { error: loadError })}</p>
+                <button className={s.del} onClick={load}>{t('Retry')}</button>
+              </div>
             : (
               <table className={s.tbl}>
                 <thead>

@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { usePersistedStore } from '../store'
 import { FORMAT_LOCALES, LOCALE_NAMES, isSupportedLocale, translate } from '../i18n'
+import { formatLocalizedDate } from '../i18n/formatDate'
 
 export function useI18n() {
   const storedLocale = usePersistedStore(state => state.locale)
@@ -16,8 +17,8 @@ export function useI18n() {
   )
   const formatDate = useCallback(
     (value, options = { dateStyle: 'medium' }) =>
-      new Intl.DateTimeFormat(FORMAT_LOCALES[locale], options).format(value),
-    [locale]
+      formatLocalizedDate(locale, value, options, t('Invalid date')),
+    [locale, t]
   )
 
   return useMemo(() => ({
