@@ -122,4 +122,58 @@ describe('useEntries project-scoped saves', () => {
     expect(supabase.from).not.toHaveBeenCalled()
     expect(setSyncStatus).toHaveBeenCalledWith('err')
   })
+
+  test('submits employee expenses for approval without attributing them to a partner', async () => {
+    useStore.mockReturnValue({
+      user: { id: 'employee-1' },
+      role: 'employee',
+      projectIds: ['project-7'],
+      setEntries: jest.fn(),
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry: jest.fn(),
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    select.mockResolvedValue({
+      data: [{
+        id: 'expense-2',
+        company_id: 'company-1',
+        project_id: 'project-7',
+        date: '29/11/2026',
+        person: 'Murali',
+        description: 'Daily wages | 💳 Cash',
+        amount: 1000,
+        category: 'Labour & Wages',
+        status: 'pending',
+        approval_required: true,
+        partner: null,
+        created_by: 'employee-1',
+      }],
+      error: null,
+    })
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await act(async () => {
+      await result.current.save({
+        date: '29/11/2026',
+        person: 'Murali',
+        description: 'Daily wages',
+        amount: 1000,
+        category: 'Labour & Wages',
+        payMode: 'Cash',
+        projectId: 'project-7',
+        partnerCode: 'S',
+      })
+    })
+
+    expect(insert).toHaveBeenCalledWith([expect.objectContaining({
+      company_id: 'company-1',
+      project_id: 'project-7',
+      created_by: 'employee-1',
+      status: 'pending',
+      approval_required: true,
+      partner: null,
+    })])
+  })
 })
