@@ -197,3 +197,5 @@ create policy "Project assignment restricts journal access"
         )
     )
   );
+
+notify pgrst, 'reload schema';

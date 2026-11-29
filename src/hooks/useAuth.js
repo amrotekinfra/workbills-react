@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 import { checkRateLimit, recordFailedAttempt, resetRateLimit, getCountdownString } from '../lib/rateLimiter'
+import { findCompanyForUser } from '../lib/authCompany'
 
 export function useAuth() {
   const navigate = useNavigate()
   const { setUser, setRole, setProjectIds, setIsDemo, setEntries, setCustomCats, setAuthReady } = useStore()
   const { setActiveCompany, clearActiveCompany } = usePersistedStore()
 
-  // ── Find company for this user ─────────────────────────────
   const getPreferredSlug = () => {
     const next = new URLSearchParams(window.location.search).get('next')
     if (next) {
@@ -21,74 +21,13 @@ export function useAuth() {
     return segment
   }
 
-  const findCompany = useCallback(async (user, preferredSlug = null) => {
-    try {
-      // 1. Look up users table — company_id is a UUID FK
-      const { data: rows, error: ue } = await supabase
-        .from('users')
-        .select('company_id, role, project_ids')
-        .eq('email', user.email.toLowerCase())
-
-      if (ue) console.error('[findCompany] DB error (safe)')
-
-      if (rows?.length) {
-        const { company_id, role } = rows[0]
-        setRole(role || 'owner')
-        setProjectIds(rows[0].project_ids || [])
-
-        // Fetch company by UUID
-        const { data: co, error: ce } = await supabase
-          .from('companies').select('*').eq('id', company_id).maybeSingle()
-
-        if (ce) console.error('[findCompany] fetch error (safe)')
-        if (co) {
-          if (preferredSlug && co.slug !== preferredSlug) return null
-          return normalizeCompany(co)
-        }
-      }
-
-      // 2. If a company URL was requested, verify the company slug exists.
-      if (preferredSlug) {
-        const { data: coBySlug } = await supabase
-          .from('companies').select('*').eq('slug', preferredSlug).maybeSingle()
-        if (coBySlug) return null
-      }
-
-      // 3. Fallback: localStorage
-      const local = JSON.parse(localStorage.getItem('wb_companies') || '[]')
-      const match = local.find(c =>
-        c.ownerEmail?.toLowerCase() === user.email.toLowerCase()
-        && (!preferredSlug || c.slug === preferredSlug)
-      )
-      if (match) {
-        setProjectIds([])
-        const cid = match.id
-        if (cid) {
-          const { data: co } = await supabase
-            .from('companies').select('*').eq('id', cid).maybeSingle()
-          if (co) { setRole('owner'); return normalizeCompany(co) }
-        }
-        setRole('owner')
-        return match
-      }
-
-      setProjectIds([])
-      return null
-    } catch (e) {
-      console.error('[findCompany] Unexpected error (safe)')
-      return null
-    }
-  }, [setRole, setProjectIds])
-
-  const normalizeCompany = (co) => {
-    let partners = []
-    try {
-      partners = typeof co.partners === 'string'
-        ? JSON.parse(co.partners || '[]')
-        : (co.partners || [])
-    } catch { partners = [] }
-    return { ...co, partners }
-  }
+  const findCompany = useCallback((user, preferredSlug = null) => findCompanyForUser({
+    supabase,
+    user,
+    preferredSlug,
+    setRole,
+    setProjectIds,
+  }), [setRole, setProjectIds])
 
   // ── Show app after login ───────────────────────────────────
   const showApp = useCallback(async (user) => {

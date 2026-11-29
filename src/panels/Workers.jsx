@@ -14,7 +14,7 @@ export default function Workers() {
   const { t } = useI18n()
   const toast = useToast()
   const { entries, customCats } = useStore()
-  const { activeCompany }       = usePersistedStore()
+  const { activeCompany, activeProjectId } = usePersistedStore()
   const { save, isSaving }      = useEntries()
   const sym = activeCompany?.currency === 'USD' ? '$'
             : activeCompany?.currency === 'EUR' ? '€' : '₹'
@@ -86,6 +86,7 @@ export default function Workers() {
       description: fDesc.trim() || fCat,
       amount:      +fAmt,
       payMode:     fMode,
+      projectId:   activeProjectId || null,
       status:      'approved',
     })
     toast(t('✅ Payment recorded'))
