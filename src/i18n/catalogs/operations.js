@@ -105,6 +105,7 @@ const translations = [
   ['Edit', 'संपादित करें', 'సవరించండి'],
   ['Del', 'हटाएँ', 'తొలగించండి'],
   ['Project storage is not set up. Run supabase/project_access.sql in the Supabase SQL Editor.', 'परियोजना संग्रहण सेट अप नहीं है। Supabase SQL Editor में supabase/project_access.sql चलाएँ।', 'ప్రాజెక్ట్ నిల్వ సెటప్ కాలేదు. Supabase SQL Editor‌లో supabase/project_access.sql‌ను అమలు చేయండి.'],
+  ['Project database schema is out of date. Run supabase/project_access.sql in the Supabase SQL Editor, then try again.', 'परियोजना डेटाबेस स्कीमा पुराना है। Supabase SQL Editor में supabase/project_access.sql चलाएँ, फिर दोबारा कोशिश करें।', 'ప్రాజెక్ట్ డేటాబేస్ స్కీమా పాతదిగా ఉంది. Supabase SQL Editor‌లో supabase/project_access.sql‌ను అమలు చేసి, మళ్లీ ప్రయత్నించండి.'],
   ['Could not load projects.', 'परियोजनाएँ लोड नहीं हो सकीं।', 'ప్రాజెక్ట్‌లను లోడ్ చేయలేకపోయాం.'],
   ['Enter a project name', 'परियोजना का नाम दर्ज करें', 'ప్రాజెక్ట్ పేరును నమోదు చేయండి'],
   ['Select a company before creating a project', 'परियोजना बनाने से पहले कंपनी चुनें', 'ప్రాజెక్ట్ సృష్టించే ముందు కంపెనీని ఎంచుకోండి'],

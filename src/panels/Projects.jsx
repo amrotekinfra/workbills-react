@@ -21,6 +21,16 @@ import s from './Projects.module.css'
 const COLORS = ['#3a6652','#ea580c','#7c3aed','#0891b2','#e8920a','#dc2626','#16a34a','#9333ea']
 const EMOJIS = ['📁','🏗️','🏠','🏢','🏭','🌿','⚡','🚧','🔑','📐']
 
+const getProjectSetupErrorMessage = (error, t) => {
+  if (error?.code === '42P01' || error?.code === 'PGRST205') {
+    return t('Project storage is not set up. Run supabase/project_access.sql in the Supabase SQL Editor.')
+  }
+  if (error?.code === 'PGRST204') {
+    return t('Project database schema is out of date. Run supabase/project_access.sql in the Supabase SQL Editor, then try again.')
+  }
+  return null
+}
+
 export default function Projects() {
   const { t } = useI18n()
   const toast = useToast()
@@ -72,9 +82,7 @@ export default function Projects() {
       setProjects(data || [])
     } catch (error) {
       setProjects([])
-      setLoadError(error.code === '42P01' || error.code === 'PGRST205'
-        ? t('Project storage is not set up. Run supabase/project_access.sql in the Supabase SQL Editor.')
-        : error.message || t('Could not load projects.'))
+      setLoadError(getProjectSetupErrorMessage(error, t) || error.message || t('Could not load projects.'))
     } finally {
       setLoading(false)
     }
@@ -136,9 +144,7 @@ export default function Projects() {
         )
         if (!result.success) {
           const error = result.error
-          toast(error.code === '42P01' || error.code === 'PGRST205'
-            ? t('Project storage is not set up. Run supabase/project_access.sql in the Supabase SQL Editor.')
-            : error.causeMessage || error.message)
+          toast(getProjectSetupErrorMessage(error, t) || error.causeMessage || error.message)
           return
         }
         if (!result.data?.[0]) {
