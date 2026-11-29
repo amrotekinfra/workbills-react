@@ -168,35 +168,33 @@ export default function SummaryPanel() {
     return ok
   }, [entries, period])
 
-  const real    = src.filter(e => e.category !== 'Advance / Hand Loan')
-  const advs    = src.filter(e => e.category === 'Advance / Hand Loan')
-  const advTot  = advs.reduce((t, e) => t + (e.amount || 0), 0)
-  const total   = real.reduce((t, e) => t + (e.amount || 0), 0)
-  const days    = new Set(real.map(e => e.date)).size
+  const spendEntries = src
+  const total   = spendEntries.reduce((t, e) => t + (e.amount || 0), 0)
+  const days    = new Set(spendEntries.map(e => e.date)).size
   const avgDay  = days > 0 ? total / days : 0
-  const avgEnt  = real.length > 0 ? total / real.length : 0
+  const avgEnt  = spendEntries.length > 0 ? total / spendEntries.length : 0
 
   /* ── By category ── */
   const byCat = useMemo(() => {
     const m = {}
-    real.forEach(e => { m[e.category] = (m[e.category] || 0) + (e.amount || 0) })
+    spendEntries.forEach(e => { m[e.category] = (m[e.category] || 0) + (e.amount || 0) })
     return Object.entries(m).sort((a, b) => b[1] - a[1])
-  }, [real])
+  }, [spendEntries])
 
   /* ── By payee ── */
   const byPayee = useMemo(() => {
     const m = {}
-    real.forEach(e => { if (e.person) m[e.person] = (m[e.person] || 0) + (e.amount || 0) })
+    spendEntries.forEach(e => { if (e.person) m[e.person] = (m[e.person] || 0) + (e.amount || 0) })
     return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 5)
-  }, [real])
+  }, [spendEntries])
   const maxPayee = byPayee[0]?.[1] || 1
 
   /* ── Busiest day ── */
   const busiestDay = useMemo(() => {
     const m = {}
-    real.forEach(e => { m[e.date] = (m[e.date] || 0) + (e.amount || 0) })
+    spendEntries.forEach(e => { m[e.date] = (m[e.date] || 0) + (e.amount || 0) })
     return Object.entries(m).sort((a, b) => b[1] - a[1])[0] || null
-  }, [real])
+  }, [spendEntries])
 
   /* ── Cash % ── */
   const cashCount = src.filter(e => !e.pay_mode || e.pay_mode === 'Cash').length
@@ -204,34 +202,34 @@ export default function SummaryPanel() {
 
   /* ── Highest bill ── */
   const highest = useMemo(() =>
-    real.length ? [...real].sort((a, b) => (b.amount || 0) - (a.amount || 0))[0] : null
-  , [real])
+    spendEntries.length ? [...spendEntries].sort((a, b) => (b.amount || 0) - (a.amount || 0))[0] : null
+  , [spendEntries])
 
   /* ── Spend trend: cumulative by day ── */
   const trendPoints = useMemo(() => {
     const dm = {}
-    real.forEach(e => { dm[e.date] = (dm[e.date] || 0) + (e.amount || 0) })
+    spendEntries.forEach(e => { dm[e.date] = (dm[e.date] || 0) + (e.amount || 0) })
     const sorted = Object.entries(dm).sort((a, b) => parseDate(a[0]) - parseDate(b[0]))
     let cum = 0
     return sorted.map(([date, amt]) => {
       cum += amt
       return { y: cum, label: fmtShort(date, locale), labelShort: shortAmt(cum) }
     })
-  }, [real, locale])
+  }, [spendEntries, locale])
 
   /* ── Sparkline (daily totals for hero) ── */
   const sparkVals = useMemo(() => {
     const dm = {}
-    real.forEach(e => { dm[e.date] = (dm[e.date] || 0) + (e.amount || 0) })
+    spendEntries.forEach(e => { dm[e.date] = (dm[e.date] || 0) + (e.amount || 0) })
     return Object.entries(dm).sort((a, b) => parseDate(a[0]) - parseDate(b[0])).map(([, v]) => v)
-  }, [real])
+  }, [spendEntries])
 
   /* ── Partner totals ── */
   const partnerTotals = useMemo(() => {
     if (!cfg.isMulti) return []
     return cfg.partners.map((nm, i) => {
       const c   = pCode(i)
-      const ent = real.filter(e => e.partner === c)
+      const ent = spendEntries.filter(e => e.partner === c)
       const t   = ent.reduce((sum, e) => sum + (e.amount || 0), 0)
       const now = new Date()
       const byMonth = Array.from({ length: 3 }, (_, mi) => {
@@ -251,7 +249,7 @@ export default function SummaryPanel() {
         .sort((a, b) => parseDate(b[0]) - parseDate(a[0])).slice(0, 5)
       return { nm, c, t, pct: total > 0 ? (t / total) * 100 : 0, byMonth, topCat, dailyRows, count: ent.length }
     })
-  }, [real, cfg, total, locale])
+  }, [spendEntries, cfg, total, locale])
 
   /* ── Settlement ── */
   const settle = useMemo(() => {
@@ -268,7 +266,7 @@ export default function SummaryPanel() {
     if (cfg.count !== 2) return []
     const pc0 = pCode(0), pc1 = pCode(1)
     const dm = {}
-    real.forEach(e => {
+    spendEntries.forEach(e => {
       if (!dm[e.date]) dm[e.date] = { t0: 0, t1: 0 }
       if (e.partner === pc0) dm[e.date].t0 += e.amount || 0
       if (e.partner === pc1) dm[e.date].t1 += e.amount || 0
@@ -280,7 +278,7 @@ export default function SummaryPanel() {
         cum0 += t0; cum1 += t1
         return { date, c0: cum0, c1: cum1, diff: cum0 - cum1 }
       })
-  }, [real, cfg])
+  }, [spendEntries, cfg])
 
   /* ── Recent ── */
   const recent = useMemo(() =>
@@ -333,7 +331,7 @@ export default function SummaryPanel() {
               <Money amount={total} sym={sym} size="hero" className={s.heroAmt} />
               <div className={s.heroMeta}>
                 <div className={s.heroSub}>
-                  {real.length} {t(real.length === 1 ? 'entry' : 'entries')} ·{' '}
+                  {spendEntries.length} {t(spendEntries.length === 1 ? 'entry' : 'entries')} ·{' '}
                   {t(period === 'month' ? 'this month' : period === 'week' ? 'last 7 days' : 'all time')}
                 </div>
               </div>
@@ -357,7 +355,7 @@ export default function SummaryPanel() {
               <div className={s.pillLbl}>{t("Active Days")}</div>
             </div>
             <div className={s.pill}>
-              <div className={s.pillVal}>{real.length}</div>
+              <div className={s.pillVal}>{spendEntries.length}</div>
               <div className={s.pillLbl}>{t("Entries")}</div>
             </div>
             <div className={s.pill}>
@@ -400,7 +398,7 @@ export default function SummaryPanel() {
             <div className={s.kpiIcon}>📋</div>
             <div className={s.kpiLbl}>{t("Avg / Entry")}</div>
             <Money amount={avgEnt} sym={sym} size="sm" className={s.kpiSmVal} />
-            <div className={s.kpiSub}>{real.length}{' '}{t("entries")}</div>
+            <div className={s.kpiSub}>{spendEntries.length}{' '}{t("entries")}</div>
           </div>
           <div className={s.kpiSm}>
             <div className={s.kpiIcon}>💵</div>
@@ -605,7 +603,7 @@ export default function SummaryPanel() {
             const color  = PIE[i % PIE.length]
             const ci     = getCatInfo(cat, customCats)
             const isOpen = expandCat === cat
-            const catEnt = real.filter(e => e.category === cat)
+            const catEnt = spendEntries.filter(e => e.category === cat)
               .sort((a, b) => parseDate(b.date) - parseDate(a.date))
 
             return (
@@ -681,7 +679,7 @@ export default function SummaryPanel() {
                   <div className={s.payeeInfo}>
                     <div className={s.payeeName}>{person}</div>
                     <div className={s.payeeMeta}>
-                      {real.filter(e => e.person === person).length}{' '}{t("entries")}{' '}</div>
+                      {spendEntries.filter(e => e.person === person).length}{' '}{t("entries")}{' '}</div>
                   </div>
                   <div className={s.payeeBarWrap}>
                     <div className={s.payeeBar}
