@@ -2,7 +2,7 @@
    AddEntry panel v2
 ═══════════════════════════════════════════════════════════════════ */
 
-.panel { padding-bottom: 90px; } /* clears fixed 66px bottom nav + 24px breathing room */
+.panel { padding-bottom: calc(var(--mobile-nav-clearance, 80px) + 24px); } /* clears fixed bottom nav + breathing room */
 
 .editBanner {
   display: flex; align-items: center; justify-content: space-between;
@@ -23,18 +23,22 @@
 }
 
 /* Partner grid */
-.pGrid { display: grid; gap: 10px; }
+.pGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 600px) {
+  .pGrid { grid-template-columns: repeat(var(--p-cols, 2), minmax(0, 1fr)); }
+}
 .pBtn  {
   padding: 14px 10px; border: 2px solid var(--border-2);
   border-radius: var(--rs); background: var(--surface);
   cursor: pointer; font-family: var(--ff);
   transition: all var(--trans-base);
   display: flex; flex-direction: column; align-items: center; gap: 3px;
+  min-width: 0; overflow: hidden;
   box-shadow: var(--shadow-xs);
 }
 .pBtn:hover  { border-color: var(--brand-md); background: var(--brand-xlt); transform: translateY(-2px); box-shadow: var(--shadow); }
-.pName       { font-size: 16px; font-weight: 800; font-family: var(--ff-display); }
-.pSub        { font-size: 11px; color: var(--txt3); font-weight: 600; }
+.pName       { font-size: 16px; font-weight: 800; font-family: var(--ff-display); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pSub        { font-size: 11px; color: var(--txt3); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Autocomplete suggestions */
 .sug       {
@@ -57,6 +61,10 @@
 
 /* Photo */
 .photoBtns { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+@media (max-width: 420px) {
+  .photoBtns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .photoBtns > :last-child { grid-column: 1 / -1; }
+}
 .photoBtn  { display: flex; align-items: center; justify-content: center; gap: 5px; min-width:0; padding: 12px 6px; background: var(--surface); border: 2px dashed var(--border); border-radius: var(--rs); font-size: 12px; font-weight: 700; color: var(--txt3); cursor: pointer; font-family: var(--ff); transition: all var(--trans-base); box-shadow: var(--shadow-xs); text-align:center; }
 .photoBtn:hover { border-color: var(--brand); background: var(--brand-xlt); color: var(--brand); border-style: solid; }
 .photoWrap     { display: flex; flex-direction: column; gap: 10px; }
@@ -66,8 +74,9 @@
 
 /* ── Tablet: 2-column form layout ── */
 @media (min-width: 720px) {
+  .panel     { padding-bottom: 32px; }
   .form      { padding: 24px 24px 18px; max-width: 900px; }
-  .pGrid     { grid-template-columns: 1fr 1fr; }
+  .pGrid     { grid-template-columns: repeat(var(--p-cols, 2), minmax(0, 1fr)); }
   .formGrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 
   /* Key fields side by side */
@@ -76,6 +85,6 @@
 
 @media (min-width: 1200px) {
   .form { padding: 28px 28px 20px; }
-  .pGrid { grid-template-columns: 1fr 1fr 1fr; }
+  .pGrid { grid-template-columns: repeat(var(--p-cols, 3), minmax(0, 1fr)); }
   .pName { font-size: 17px; }
 }

@@ -1,4 +1,4 @@
-.panel { padding-bottom: 100px; }
+.panel { padding-bottom: calc(var(--mobile-nav-clearance, 80px) + 28px); }
 
 /* ── Hero ── */
 .hero       { text-align:center; padding:28px 20px 20px; }
@@ -23,7 +23,10 @@
 .pillActive { background:var(--brand); border-color:var(--brand); color:white; }
 
 /* ── Two-column row ── */
-.row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.row2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+@media (max-width: 480px) {
+  .row2 { grid-template-columns:1fr; }
+}
 
 /* ── Field group ── */
 .fieldGroup { display:flex; flex-direction:column; gap:4px; }
@@ -71,11 +74,11 @@
   align-items:center;
 }
 
-/* On mobile: stack to simpler layout */
-@media (max-width: 520px) {
+/* On mobile/narrow tablet: stack to simpler layout */
+@media (max-width: 719px) {
   .tableHdr  { display:none; }
   .tableRow  {
-    grid-template-columns:24px 1fr 28px;
+    grid-template-columns:24px minmax(0, 1fr) 28px;
     grid-template-rows:auto auto;
     row-gap:6px; column-gap:6px;
     padding:8px 14px;
@@ -108,6 +111,9 @@
   font-family:var(--ff); color:var(--txt);
   appearance:none; cursor:pointer;
   transition:border-color var(--trans-fast);
+}
+@media (max-width: 767px) {
+  .ta, .unitSel { font-size:16px; }
 }
 .unitSel:focus { outline:none; border-color:var(--brand); }
 

@@ -1,4 +1,4 @@
-.panel { padding-bottom: 90px; }
+.panel { padding-bottom: calc(var(--mobile-nav-clearance, 80px) + 24px); }
 
 /* ── Edit banner ─────────────────────────────────────────────── */
 .editBanner {
@@ -97,7 +97,8 @@
 }
 
 /* ── 2-col row ───────────────────────────────────────────────── */
-.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } }
 
 /* ── Status row ──────────────────────────────────────────────── */
 .statusRow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }

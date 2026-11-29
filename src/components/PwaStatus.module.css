@@ -4,7 +4,7 @@
   bottom: calc(82px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   z-index: 1200;
-  width: min(520px, calc(100vw - 24px));
+  width: min(520px, calc(100% - 24px));
   display: flex;
   align-items: center;
   gap: 8px;
@@ -52,7 +52,7 @@
 .queueControl {
   position: fixed;
   right: 12px;
-  top: 74px;
+  top: calc(var(--hdr-h, 74px) + 8px);
   z-index: 1190;
 }
 
@@ -72,7 +72,7 @@
   right: 0;
   top: 44px;
   width: min(360px, calc(100vw - 24px));
-  max-height: min(420px, calc(100dvh - 130px));
+  max-height: min(420px, calc(100dvh - var(--hdr-h, 74px) - 70px));
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: 14px;

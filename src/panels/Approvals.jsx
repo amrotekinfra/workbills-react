@@ -1,32 +1,79 @@
-import { useState, useMemo, useRef } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { useStore, usePersistedStore, ROLE } from '../store'
 import { supabase, fmt } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import { useI18n } from '../hooks/useI18n'
+import { DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT } from '../lib/expenseApproval'
 import s from './Approvals.module.css'
 
 export default function Approvals() {
   const { t } = useI18n()
   const toast = useToast()
   const { entries, role, patchEntry } = useStore()
-  const { activeCompany } = usePersistedStore()
+  const { activeCompany, setActiveCompany } = usePersistedStore()
   const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
 
   const [rejectId,  setRejectId]  = useState(null)
   const [reason,    setReason]    = useState('')
   const [loading,   setLoading]   = useState({})
+  const [approvalLimit, setApprovalLimit] = useState(String(
+    activeCompany?.employee_auto_approval_limit ?? DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT
+  ))
+  const [savingLimit, setSavingLimit] = useState(false)
   const rejectDialogRef = useRef(null)
 
   useDialogAccessibility(!!rejectId, rejectDialogRef, () => setRejectId(null))
 
   const canApprove = ROLE.canApprove(role)
+  const canManageApprovalLimit = role === 'owner'
+    && Boolean(activeCompany?.id)
+    && activeCompany.id !== 'demo'
+
+  useEffect(() => {
+    setApprovalLimit(String(
+      activeCompany?.employee_auto_approval_limit ?? DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT
+    ))
+  }, [activeCompany?.id, activeCompany?.employee_auto_approval_limit])
 
   const pending  = useMemo(() => entries.filter(e => e.status === 'pending'),  [entries])
   const rejected = useMemo(() => entries.filter(e => e.status === 'rejected'), [entries])
   const approved = useMemo(() => entries.filter(e => e.status === 'approved').slice(0,20), [entries])
 
   const setLoad = (id, v) => setLoading(l => ({ ...l, [id]: v }))
+
+  const saveApprovalLimit = async event => {
+    event.preventDefault()
+    const limit = Number(approvalLimit)
+    if (!activeCompany?.id || approvalLimit.trim() === '' || !Number.isFinite(limit) || limit < 0) {
+      toast(t('Enter a valid non-negative amount.'))
+      return
+    }
+
+    setSavingLimit(true)
+    try {
+      const { error } = await supabase.rpc('set_employee_expense_auto_approval_limit', {
+        p_company_id: activeCompany.id,
+        p_limit: limit,
+      })
+      if (error) {
+        toast(t('Could not update approval limit: {error}', { error: error.message }))
+        return
+      }
+
+      setActiveCompany({
+        ...activeCompany,
+        employee_auto_approval_limit: limit,
+      })
+      toast(t('✓ Approval limit updated'))
+    } catch (error) {
+      toast(t('Could not update approval limit: {error}', {
+        error: error?.message || String(error),
+      }))
+    } finally {
+      setSavingLimit(false)
+    }
+  }
 
   const approve = async (id) => {
     if (!canApprove) { toast(t('Only owners/partners can approve')); return }
@@ -84,6 +131,34 @@ export default function Approvals() {
 
   return (
     <div className={s.panel}>
+
+      {canManageApprovalLimit && (
+        <form className={s.approvalSettings} onSubmit={saveApprovalLimit}>
+          <label htmlFor="employee-auto-approval-limit" className={s.approvalSettingsTitle}>
+            {t('Employee auto-approval limit ({currency})', {
+              currency: activeCompany.currency || 'INR',
+            })}
+          </label>
+          <div className={s.approvalSettingsControls}>
+            <input
+              id="employee-auto-approval-limit"
+              className="inp"
+              type="number"
+              min="0"
+              step="0.01"
+              required
+              value={approvalLimit}
+              onChange={event => setApprovalLimit(event.target.value)}
+            />
+            <button className={s.saveLimit} type="submit" disabled={savingLimit}>
+              {savingLimit ? t('Saving…') : t('Save approval limit')}
+            </button>
+          </div>
+          <div className={s.approvalSettingsHelp}>
+            {t('Expenses at or below this amount are approved automatically; larger expenses require approval.')}
+          </div>
+        </form>
+      )}
 
       {/* Pending */}
       <div className={s.section}>

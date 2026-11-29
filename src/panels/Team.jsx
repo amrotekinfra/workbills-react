@@ -12,7 +12,7 @@ import s from './Team.module.css'
 const ROLE_META = {
   owner:   { label: 'Owner',   desc: 'Owner access within assigned projects', color: 'var(--brand)' },
   partner: { label: 'Partner', desc: 'Add/edit and approve within assigned projects', color: '#7c3aed' },
-  employee:{ label: 'Employee',desc: 'Add entries to assigned projects; approval required', color: '#ea580c' },
+  employee:{ label: 'Employee',desc: 'Add entries to assigned projects; larger expenses require approval', color: '#ea580c' },
 }
 
 export default function Team() {

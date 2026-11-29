@@ -98,4 +98,47 @@ describe('Summary spending totals', () => {
     expect(container.querySelector('.heroAmt')).toHaveTextContent('0')
     expect(screen.queryByText('Advance / Hand Loan')).not.toBeInTheDocument()
   })
+
+  test('excludes pending entries from approved spend and reports them separately', () => {
+    useStore.mockReturnValue({
+      entries: [
+        {
+          id: 'approved-1',
+          date: '29/11/2026',
+          person: 'Supplier',
+          category: 'Materials',
+          amount: 10000,
+          status: 'approved',
+        },
+        {
+          id: 'pending-1',
+          date: '29/11/2026',
+          person: 'Worker',
+          category: 'Labour',
+          amount: 30000,
+          status: 'pending',
+        },
+        {
+          id: 'rejected-1',
+          date: '29/11/2026',
+          person: 'Other',
+          category: 'Other',
+          amount: 50000,
+          status: 'rejected',
+        },
+      ],
+      customCats: [],
+    })
+
+    const { container } = render(<SummaryPanel />)
+
+    expect(container.querySelector('.heroAmt')).toHaveTextContent('10,000')
+    expect(screen.getByText('Approved Spend')).toBeInTheDocument()
+    const pendingSummary = container.querySelector('.pendingSummary')
+    expect(pendingSummary).toHaveTextContent('Awaiting approval')
+    expect(pendingSummary).toHaveTextContent('1 pending entries')
+    expect(pendingSummary).toHaveTextContent('30,000')
+    expect(pendingSummary).toHaveTextContent('Not included in approved spend')
+    expect(pendingSummary).not.toHaveTextContent('50,000')
+  })
 })

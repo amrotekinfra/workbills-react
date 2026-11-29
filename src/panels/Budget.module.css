@@ -1,5 +1,5 @@
 /* ── Budget panel — CSS matching Budget.jsx exactly ── */
-.panel { padding-bottom: 80px; }
+.panel { padding-bottom: calc(var(--mobile-nav-clearance, 80px) + 24px); }
 
 /* Toolbar */
 .toolbar { display:flex; justify-content:space-between; align-items:flex-end; padding:18px 16px 6px; }
@@ -146,9 +146,10 @@
   top:50%;
   bottom:auto;
   transform:translate(-50%,-50%);
-  width:min(520px,92vw);
+  width:min(520px,calc(100% - 24px));
+  max-height:calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   border-radius:20px;
 }
 @media (max-width:640px){
-  .modal{width:94vw;padding:18px;}
+  .modal{width:calc(100% - 24px);padding:18px;}
 }

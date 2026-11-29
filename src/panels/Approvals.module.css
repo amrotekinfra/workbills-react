@@ -1,4 +1,4 @@
-.panel { padding-bottom: 90px; }
+.panel { padding-bottom: calc(var(--mobile-nav-clearance, 80px) + 24px); }
 .section { margin-bottom: 4px; }
 .sectionHdr { display:flex; align-items:center; gap:8px; padding:12px 14px 8px; border-bottom:1px solid var(--border2); }
 .sectionTitle { font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; color:var(--txt2); }
@@ -26,6 +26,14 @@
 .reopenBtn { padding:8px 16px; background:var(--bg); border:1.5px solid var(--border); color:var(--txt3); border-radius:var(--rs); font-size:12px; font-weight:700; cursor:pointer; font-family:var(--ff); }
 
 .empty { padding:16px 14px; font-size:13px; color:var(--txt3); }
+
+.approvalSettings { margin:12px 14px; padding:14px; border:1px solid var(--border2); border-radius:var(--rs); background:var(--surface); }
+.approvalSettingsTitle { display:block; font-size:13px; font-weight:800; margin-bottom:8px; }
+.approvalSettingsControls { display:flex; gap:8px; align-items:center; }
+.approvalSettingsControls input { flex:1; min-width:0; }
+.saveLimit { padding:9px 12px; border:0; border-radius:var(--rs); background:var(--brand); color:white; font-size:12px; font-weight:700; cursor:pointer; font-family:var(--ff); }
+.saveLimit:disabled { opacity:.55; cursor:wait; }
+.approvalSettingsHelp { margin-top:7px; color:var(--txt3); font-size:11px; line-height:1.5; }
 
 .overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:200; display:flex; align-items:flex-end; justify-content:center; }
 .modal { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; background:white; border-radius:var(--r) var(--r) 0 0; padding:20px 18px max(24px, env(safe-area-inset-bottom, 0px)); z-index:201; max-height:calc(100dvh - env(safe-area-inset-top, 0px) - 12px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }

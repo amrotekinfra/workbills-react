@@ -8,7 +8,7 @@
 --space-xl:32px;
 }
 *,*::before,*::after{box-sizing:border-box;}
-html,body,#root{width:100%;max-width:100%;overflow-x:hidden;}
+html,body,#root{width:100%;max-width:100%;overflow-x:clip;}
 img,svg,canvas,video{max-width:100%;height:auto;display:block;}
 :focus-visible {
   outline: 3px solid rgba(232,146,10,.72);
@@ -166,6 +166,12 @@ button:disabled {
 input, select, textarea {
   font-family: var(--ff);
   font-size: 14px;
+}
+
+@media (max-width: 767px) {
+  input, select, textarea, .inp {
+    font-size: 16px;
+  }
 }
 
 /* ── Input ──────────────────────────────────────────────────────────────────── */
@@ -390,12 +396,14 @@ input, select, textarea {
   border-radius: 100px;
   font-size: 13px;
   font-weight: 600;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   z-index: 9999;
   opacity: 0;
   transition: opacity var(--trans-base), transform var(--trans-base);
   pointer-events: none;
-  max-width: calc(100vw - 40px);
+  width: max-content;
+  max-width: calc(100% - 32px);
   text-align: center;
   box-shadow: 0 8px 24px rgba(0,0,0,0.22);
   letter-spacing: 0.01em;
@@ -407,7 +415,7 @@ input, select, textarea {
   position: fixed; top: 0; left: 0; right: 0;
   background: linear-gradient(135deg, #dc2626, #b91c1c);
   color: white; text-align: center; font-size: 12px; font-weight: 700;
-  padding: 10px; z-index: 1000; max-width: 480px; margin: 0 auto;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; z-index: 1000; max-width: 480px; margin: 0 auto;
   transform: translateY(-100%); transition: transform var(--trans-base);
   box-shadow: 0 2px 8px rgba(220,38,38,.3);
 }

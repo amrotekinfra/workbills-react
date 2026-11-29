@@ -423,8 +423,8 @@ ${notesBlock}
               const overdue = inv.status !== 'paid' && inv.dueDate && inv.dueDate < todayISO()
               return (
                 <div key={inv.id} className="card" style={{ display:'flex', justifyContent:'space-between', gap:8, padding:10 }}>
-                  <div><strong>{inv.billNo}</strong><div style={{fontSize:11,color:'var(--txt3)'}}>{inv.clientName}{' '}{t("· due")}{' '}{inv.dueDate}</div></div>
-                  <div style={{textAlign:'right'}}>
+                  <div style={{ minWidth:0, flex:1 }}><strong>{inv.billNo}</strong><div style={{fontSize:11,color:'var(--txt3)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{inv.clientName}{' '}{t("· due")}{' '}{inv.dueDate}</div></div>
+                  <div style={{textAlign:'right',flexShrink:0}}>
                     <div style={{fontWeight:800,color:overdue?'#b91c1c':'var(--txt)'}}>{sym}{balance.toLocaleString('en-IN')}</div>
                     <div style={{fontSize:10,color:overdue?'#b91c1c':'var(--txt3)'}}>{inv.status === 'paid' ? t('PAID') : overdue ? t('OVERDUE') : t('PENDING')}</div>
                   </div>

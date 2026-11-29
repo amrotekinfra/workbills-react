@@ -193,14 +193,14 @@ export default function Workers() {
         <button className={s.recordBtn} onClick={() => openForm(sel.name)}>{t('+ Record')}</button>
       </div>
 
-      <div className="card" style={{margin:'0 14px 12px',padding:12,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}>
-        <div>
+      <div className="card" style={{margin:'0 14px 12px',padding:12,display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
+        <div style={{minWidth:0}}>
           <strong>{t("Today's attendance")}</strong>
           <div style={{fontSize:11,color:'var(--txt3)'}}>{attendance[todayKey]?.[sel.name] ? t(attendance[todayKey][sel.name]) : t('Not marked')}</div>
         </div>
-        <div style={{display:'flex',gap:6}}>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
           <button className="btn-prim" onClick={()=>markAttendance('present')}>✓ {t('Present')}</button>
-          <button className="btn-ghost" onClick={()=>markAttendance('absent')}>{t('Absent')}</button>
+          <button className="btn-ghost" style={{width:'auto',minHeight:40,padding:'9px 16px'}} onClick={()=>markAttendance('absent')}>{t('Absent')}</button>
         </div>
       </div>
 

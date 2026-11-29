@@ -4,6 +4,7 @@ import { useEntries } from '../hooks/useEntries'
 import { useToast } from '../components/Toast'
 import { SYS_CATS, pCode, pColor, pBg, fmt, todayISO } from '../lib/supabase'
 import { sanitizeName, sanitizeDescription, validateAmount } from '../lib/validators'
+import { DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT, getExpenseApprovalState } from '../lib/expenseApproval'
 import { useProjectOptions } from '../hooks/useProjectOptions'
 import { useI18n } from '../hooks/useI18n'
 import { compressImage } from '../lib/imageCompression'
@@ -22,6 +23,8 @@ export default function AddEntry() {
   const cfg    = partnerConfig(activeCompany)
   const isEmp  = role === 'employee'
   const sym    = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
+  const approvalLimit = activeCompany?.employee_auto_approval_limit ?? DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT
+  const employeeNeedsApproval = getExpenseApprovalState('employee', amt, approvalLimit).approval_required
   const allCats = [...SYS_CATS, ...customCats.filter(c => !SYS_CATS.find(sc => sc.n === c.n))]
 
   const [date,   setDate]   = useState(todayISO())
@@ -185,7 +188,13 @@ export default function AddEntry() {
           <button onClick={() => { resetForm(); setEditingId(null) }}>✕ {t('Cancel')}</button>
         </div>
       )}
-      {isEmp && <div className={s.empNotice}>{t('📤 Your entries will need owner approval before appearing in reports.')}</div>}
+      {isEmp && (
+        <div className={s.empNotice}>
+          {t('Expenses up to {amount} are approved automatically; larger expenses require owner/partner approval.', {
+            amount: fmt(approvalLimit, sym),
+          })}
+        </div>
+      )}
 
       <div className={s.form}>
         {/* Date */}
@@ -195,7 +204,7 @@ export default function AddEntry() {
         {/* Partner buttons */}
         {cfg.isMulti && !isEmp && (
           <div><label className='lbl'>{t('Partner')}</label>
-            <div className={s.pGrid} style={{ gridTemplateColumns: `repeat(${Math.min(cfg.count, 4)}, 1fr)` }}>
+            <div className={s.pGrid} style={{ '--p-cols': Math.min(cfg.count, 4) }}>
               {cfg.partners.map((name, i) => {
                 const code = pCode(i), sel = selPartner === code
                 return (
@@ -298,7 +307,7 @@ export default function AddEntry() {
 
         {/* Save */}
         <button className='btn-amber' onClick={submit} disabled={isSaving} style={{marginTop:8}}>
-          {isSaving ? t('Saving…') : isEmp ? t('📤 Submit for Approval') : editingId ? t('✓ Update Entry') : t('💾 Save Entry')}
+          {isSaving ? t('Saving…') : isEmp && employeeNeedsApproval ? t('📤 Submit for Approval') : editingId ? t('✓ Update Entry') : t('💾 Save Entry')}
         </button>
         {editingId && (
           <button className='btn-ghost' onClick={() => { resetForm(); setEditingId(null) }} style={{marginTop:8}}>{t('Cancel')}</button>

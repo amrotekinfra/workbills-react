@@ -93,7 +93,7 @@ export default function Entries() {
       </div>
 
       {showAdvanced && (
-        <div className="card" style={{ margin:'0 14px 12px', padding:12, display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+        <div className={`card ${s.advFilters}`}>
           <select className="inp" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option value="all">{t('All statuses')}</option>
             <option value="approved">{t('Approved')}</option>
@@ -192,6 +192,8 @@ function EntryRow({ entry, cfg, co, sym, customCats, canEdit, canDelete, bulkMod
   const { t } = useI18n()
   const rowRef = useRef()
   const startX = useRef(0)
+  const startY = useRef(0)
+  const swiping = useRef(false)
   const lpRef  = useRef()
   const [open, setOpen] = useState(false)
 
@@ -200,13 +202,24 @@ function EntryRow({ entry, cfg, co, sym, customCats, canEdit, canDelete, bulkMod
   const pc = cfg.isMulti ? pColor(entry.partner) : null
   const pb = cfg.isMulti ? pBg(entry.partner)    : null
 
-  const onTS = e => { startX.current = e.touches[0].clientX; lpRef.current = setTimeout(onLongPress, 500) }
+  const onTS = e => {
+    startX.current = e.touches[0].clientX
+    startY.current = e.touches[0].clientY
+    swiping.current = false
+    lpRef.current = setTimeout(onLongPress, 500)
+  }
   const onTM = e => {
     clearTimeout(lpRef.current)
     if (bulkMode) return
     const dx = e.touches[0].clientX - startX.current
-    if (dx < 0 && rowRef.current) rowRef.current.style.transform = `translateX(${Math.max(dx,-160)}px)`
-    e.preventDefault()
+    const dy = e.touches[0].clientY - startY.current
+    if (!swiping.current) {
+      if (Math.abs(dy) > Math.abs(dx)) return
+      if (Math.abs(dx) > 8) swiping.current = true
+    }
+    if (swiping.current && dx < 0 && rowRef.current) {
+      rowRef.current.style.transform = `translateX(${Math.max(dx,-160)}px)`
+    }
   }
   const onTE = () => {
     clearTimeout(lpRef.current)

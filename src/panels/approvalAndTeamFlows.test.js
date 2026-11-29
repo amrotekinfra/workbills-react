@@ -6,7 +6,7 @@ import { useStore, usePersistedStore } from '../store'
 import { useToast } from '../components/Toast'
 
 jest.mock('../lib/supabase', () => ({
-  supabase: { from: jest.fn() },
+  supabase: { from: jest.fn(), rpc: jest.fn() },
   fmt: (amount, symbol) => `${symbol}${amount}`,
 }))
 
@@ -21,7 +21,13 @@ jest.mock('../store', () => {
 
 jest.mock('../components/Toast', () => ({ useToast: jest.fn() }))
 jest.mock('../hooks/useDialogAccessibility', () => ({ useDialogAccessibility: jest.fn() }))
-jest.mock('../hooks/useI18n', () => ({ useI18n: () => ({ t: key => key }) }))
+jest.mock('../hooks/useI18n', () => ({
+  useI18n: () => ({
+    t: (key, values = {}) => String(key || '').replace(/\{(\w+)\}/g, (match, name) =>
+      Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match
+    ),
+  }),
+}))
 jest.mock('../hooks/useProjectOptions', () => ({
   useProjectOptions: () => ({
     projects: [{ id: 'project-1', name: 'North Site', emoji: '🏗️' }],
@@ -40,15 +46,44 @@ const makeQuery = response => {
 
 describe('approval and team access flows', () => {
   let toast
+  let setActiveCompany
 
   beforeEach(() => {
     jest.clearAllMocks()
     toast = jest.fn()
+    setActiveCompany = jest.fn()
     useToast.mockReturnValue(toast)
     usePersistedStore.mockReturnValue({
-      activeCompany: { id: 'company-1', currency: 'INR', partners: [] },
+      activeCompany: {
+        id: 'company-1',
+        currency: 'INR',
+        partners: [],
+        employee_auto_approval_limit: 30000,
+      },
       activeProjectId: 'project-1',
+      setActiveCompany,
     })
+  })
+
+  test('lets only the owner save the company auto-approval limit', async () => {
+    useStore.mockReturnValue({ entries: [], role: 'owner', patchEntry: jest.fn() })
+    supabase.rpc.mockResolvedValue({ error: null })
+    render(<Approvals />)
+
+    fireEvent.change(screen.getByRole('spinbutton', {
+      name: 'Employee auto-approval limit (INR)',
+    }), { target: { value: '25000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save approval limit' }))
+
+    await waitFor(() => expect(supabase.rpc).toHaveBeenCalledWith(
+      'set_employee_expense_auto_approval_limit',
+      { p_company_id: 'company-1', p_limit: 25000 }
+    ))
+    expect(setActiveCompany).toHaveBeenCalledWith(expect.objectContaining({
+      id: 'company-1',
+      employee_auto_approval_limit: 25000,
+    }))
+    expect(toast).toHaveBeenCalledWith('✓ Approval limit updated')
   })
 
   test('approves a pending expense and updates local state', async () => {
@@ -90,6 +125,7 @@ describe('approval and team access flows', () => {
 
     expect(screen.queryByRole('button', { name: /Approve/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Reject/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('spinbutton', { name: /auto-approval limit/i })).not.toBeInTheDocument()
     expect(supabase.from).not.toHaveBeenCalled()
   })
 

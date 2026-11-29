@@ -1,10 +1,11 @@
 /* ── Reset & base ─────────────────────────────────── */
 .page {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: #f0ece6;
   width: 100%;
+  overflow-x: clip;
 }
 
 /* ── Nav ─────────────────────────────────────────── */
@@ -31,11 +32,11 @@
   flex-wrap: wrap;
 }
 @media (max-width: 640px) {
-  .nav { padding: 10px 12px; min-height: auto; height: auto; }
+  .nav { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; min-height: auto; height: auto; flex-wrap: wrap; gap: 8px; }
   .logo { font-size: 15px; }
   .logoIcon { width: 28px; height: 28px; font-size: 14px; }
-  .navRight { gap: 6px; }
-  .navGhost, .navDemo, .navSolid { padding: 8px 14px; font-size: 12px; }
+  .navRight { gap: 6px; max-width: 100%; }
+  .navGhost, .navDemo, .navSolid { padding: 8px 12px; font-size: 12px; }
 }
 .logo {
   display: flex;

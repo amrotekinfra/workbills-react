@@ -2,15 +2,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: linear-gradient(135deg, #f5f2ec 0%, #ede9fe 100%);
-  padding: 20px;
+  padding: 16px;
 }
 
 .box {
   background: white;
   border-radius: 12px;
-  padding: 40px;
+  padding: clamp(24px, 5vw, 40px);
+  width: 100%;
   max-width: 500px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
   text-align: center;

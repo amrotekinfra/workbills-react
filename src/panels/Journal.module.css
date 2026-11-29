@@ -1,10 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════
    Site Journal Panel
 ═══════════════════════════════════════════════════════════════ */
-.panel { padding-bottom: 80px; }
+.panel { padding-bottom: calc(var(--mobile-nav-clearance, 80px) + 24px); }
 
 /* ── List header ─────────────────────────────────────────────── */
-.listHdr  { display:flex; justify-content:space-between; align-items:flex-start; padding:16px 16px 10px; }
+.listHdr  { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px 12px; padding:16px 16px 10px; }
 .listTitle { font-family:var(--ff-display); font-size:20px; font-weight:700; color:var(--txt); letter-spacing:-.02em; }
 .listSub   { font-size:12px; color:var(--txt3); margin-top:3px; }
 .newBtn    {
@@ -18,8 +18,8 @@
 
 /* ── Today banner ────────────────────────────────────────────── */
 .todayBanner {
-  display:flex; justify-content:space-between; align-items:center;
-  gap:12px; margin:0 14px 12px;
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;
+  gap:10px 12px; margin:0 14px 12px;
   padding:14px 16px;
   background:linear-gradient(135deg, var(--brand-lt), var(--brand-xlt));
   border:1.5px solid var(--brand-md); border-radius:var(--r);
@@ -76,11 +76,11 @@
 .delayedBar  { background:#e8920a; }
 .blockedBar  { background:#dc2626; }
 
-.cardTop      { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:7px; }
+.cardTop      { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px 10px; margin-bottom:7px; }
 .cardDateWrap { flex:1; min-width:0; }
 .cardDate     { font-size:14px; font-weight:700; color:var(--txt); }
 .cardRawDate  { font-size:11px; color:var(--txt4); margin-top:1px; }
-.cardBadges   { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.cardBadges   { display:flex; align-items:center; flex-wrap:wrap; gap:6px; flex-shrink:0; }
 .weatherTag   { font-size:11px; font-weight:600; color:var(--txt2); background:var(--surface-3); padding:3px 9px; border-radius:100px; border:1px solid var(--border-2); white-space:nowrap; }
 
 /* progress badges */
@@ -107,7 +107,7 @@
   padding:12px 14px; background:var(--surface);
   border-bottom:1px solid var(--border-2);
   box-shadow:0 1px 0 var(--border-3), 0 2px 8px rgba(0,0,0,.04);
-  position:sticky; top:0; z-index:10;
+  position:sticky; top:var(--shell-sticky-top, 0px); z-index:10;
 }
 .backBtn   { background:none; border:none; font-size:14px; font-weight:700; color:var(--brand); cursor:pointer; font-family:var(--ff); padding:6px 0; min-height:40px; flex-shrink:0; display:flex; align-items:center; }
 .writeTitle { flex:1; min-width:0; }
@@ -133,7 +133,7 @@
 
 /* Weather grid */
 .weatherRow {
-  display:grid; grid-template-columns:repeat(3,1fr); gap:7px;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px;
 }
 .weatherBtn {
   display:flex; flex-direction:column; align-items:center; gap:4px;

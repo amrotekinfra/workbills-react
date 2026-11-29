@@ -1,4 +1,4 @@
-.panel { padding-bottom: 80px; }
+.panel { padding-bottom: calc(var(--mobile-nav-clearance, 80px) + 24px); }
 
 /* ── Empty state ─────────────────────────────────────────────── */
 .empty       { text-align: center; padding: 60px 24px; }
@@ -113,9 +113,12 @@
 /* ── Nav row ─────────────────────────────────────────────────── */
 .navRow {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   padding: 0 14px 14px;
+}
+@media (max-width: 400px) {
+  .navRow { grid-template-columns: 1fr; }
 }
 .navBtn {
   display: flex;
@@ -272,9 +275,13 @@
 
 .detailKpis {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   padding: 14px 14px 10px;
+}
+@media (max-width: 380px) {
+  .detailKpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detailKpis > :last-child { grid-column: 1 / -1; }
 }
 .dKpi {
   background: white;
@@ -282,6 +289,7 @@
   border-radius: var(--r);
   padding: 12px 8px;
   text-align: center;
+  min-width: 0;
   box-shadow: var(--shadow);
 }
 .dKpiVal { font-size: 15px; font-weight: 800; letter-spacing: -.3px; color: var(--txt); }

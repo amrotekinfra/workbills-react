@@ -91,9 +91,27 @@ export default function AppShell() {
   const [moreOpen,    setMoreOpen]    = useState(false)
   const chRef    = useRef(null)
   const chVLRef  = useRef(null)
-  const mainRef = useRef(null)
+  const mainRef  = useRef(null)
+  const hdrRef   = useRef(null)
 
   useDialogAccessibility(showCod, codDialogRef, () => setShowCod(false))
+
+  useEffect(() => {
+    const el = hdrRef.current
+    if (!el) return
+    const updateHeaderHeight = () => {
+      const h = Math.round(el.getBoundingClientRect().height)
+      if (h > 0) document.documentElement.style.setProperty('--hdr-h', `${h}px`)
+    }
+    updateHeaderHeight()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(updateHeaderHeight)
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      document.documentElement.style.removeProperty('--hdr-h')
+    }
+  }, [authLoading, activeCompany?.id, isDemo, projects.length])
 
   useEffect(() => {
     if (projectsLoading) return
@@ -235,7 +253,7 @@ export default function AppShell() {
       {showWelcome && <DemoWelcome onClose={() => setShowWelcome(false)} />}
 
       {/* ── Header ── */}
-      <header className={s.hdr}>
+      <header ref={hdrRef} className={s.hdr}>
         <div className={s.hdrLeft}>
           <div className={s.coIcon}>{activeCompany?.emoji || '🏢'}</div>
           <div>

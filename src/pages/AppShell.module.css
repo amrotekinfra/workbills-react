@@ -10,7 +10,9 @@
   min-height: 100dvh;
   background: var(--bg);
   width: 100%;
+  overflow-x: clip;
   --mobile-nav-clearance: calc(66px + env(safe-area-inset-bottom, 0px));
+  --shell-sticky-top: var(--hdr-h, 62px);
 }
 
 /* ── Header ─────────────────────────────────────────────────────────────────── */
@@ -92,17 +94,17 @@
 /* On mobile, Sign Out lives in the More menu — hide it from header to avoid crowding */
 @media (max-width: 719px) {
   .signOutBtn { display: none; }
-  .hdrActions { gap: 5px; }
-  .projectSelect { max-width: 140px; }
+  .hdrActions { gap: 5px; flex-wrap: wrap; min-width: 0; }
+  .projectSelect { max-width: 150px; min-height: 36px; font-size: 16px; }
 }
 
 @media (max-width: 480px) {
   .hdr {
     height: auto;
-    min-height: calc(62px + env(safe-area-inset-top, 0px));
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
+    min-height: calc(56px + env(safe-area-inset-top, 0px));
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 8px;
     flex-wrap: wrap;
-    gap: 8px 12px;
+    gap: 6px 10px;
   }
   .hdrLeft {
     flex: 1 1 100%;
@@ -123,7 +125,7 @@
     gap: 6px;
   }
   .projectSelect {
-    flex: 1;
+    flex: 1 1 120px;
     min-width: 0;
     max-width: none;
   }
@@ -193,19 +195,23 @@
 
 @media (max-width: 719px) {
   .body {
-    display: block;
+    display: flex;
+    flex-direction: column;
     flex: 1 0 auto;
-    min-height: calc(100dvh - 62px - env(safe-area-inset-top, 0px));
+    min-height: 0;
     overflow: visible;
   }
   .main {
     display: block;
+    flex: 1 0 auto;
     width: 100%;
-    min-height: calc(100dvh - 62px - env(safe-area-inset-top, 0px));
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    min-width: 0;
+    min-height: 0;
+    padding-bottom: 0;
   }
   .panelWrap {
     min-height: 100%;
+    width: 100%;
   }
 }
 
@@ -220,6 +226,7 @@
     overflow: hidden;
     border-radius: 0;
     box-shadow: 0 0 0 1px rgba(0,0,0,0.08), 0 12px 40px rgba(0,0,0,0.15);
+    --shell-sticky-top: 0px;
   }
   .body {
     height: calc(100dvh - 62px);
@@ -399,7 +406,9 @@
 /* ── Mobile bottom nav ───────────────────────────────────────────────────────── */
 .bnav {
   position: fixed;
-  bottom: 0; left: 0; right: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
   background: rgba(255,255,255,0.95);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -412,8 +421,6 @@
   max-width: 480px;
   margin: 0 auto;
   width: 100%;
-  left: 50%;
-  transform: translateX(-50%);
 }
 @media (min-width: 720px) { .bnav { display: none; } }
 
@@ -496,7 +503,7 @@
   bottom: var(--mobile-nav-clearance);
   left: 50%;
   transform: translateX(-50%);
-  width: min(480px, 100vw);
+  width: min(480px, 100%);
   background: var(--surface);
   border-radius: 24px 24px 0 0;
   border-top: 1px solid var(--border-2);
@@ -606,7 +613,7 @@
   position: fixed;
   bottom: var(--mobile-nav-clearance); left: 50%;
   transform: translateX(-50%);
-  width: min(480px, 100vw);
+  width: min(480px, 100%);
   display: flex;
   align-items: center;
   gap: 12px;

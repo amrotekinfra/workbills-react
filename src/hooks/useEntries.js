@@ -4,6 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { supabase, decodeEntry, encodeDesc, fmtDate } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 import { addAuditEvent } from '../lib/businessTools'
+import { getExpenseApprovalState } from '../lib/expenseApproval'
 
 let toastFn = null
 export const registerToast = fn => { toastFn = fn }
@@ -58,6 +59,11 @@ export function useEntries() {
       }
 
       if (!navigator.onLine) {
+        const approvalState = getExpenseApprovalState(
+          role,
+          amount,
+          activeCompany?.employee_auto_approval_limit
+        )
         let photoData = null
         if (existingPhotoUrl?.startsWith('data:image/')) {
           photoData = existingPhotoUrl
@@ -78,7 +84,8 @@ export function useEntries() {
           id: queued.id, date: fmtDate(date), person, description, amount, category,
           notes, payMode, photoUrl: existingPhotoUrl, partner: partnerCode,
           project_id: projectId || null,
-          status: role === 'employee' ? 'pending' : 'approved',
+          status: approvalState.status,
+          approval_required: approvalState.approval_required,
         })
         setSyncStatus('offline')
         toast('📴 Saved offline — queued for sync')
@@ -97,6 +104,11 @@ export function useEntries() {
 
       const finalDesc = encodeDesc(description, { notes, payMode })
       const isEmp = role === 'employee'
+      const approvalState = getExpenseApprovalState(
+        role,
+        amount,
+        activeCompany?.employee_auto_approval_limit
+      )
       const dbRow = {
         company_id: companyId,
         date:       fmtDate(date),  // date is YYYY-MM-DD from <input type='date'>
@@ -108,14 +120,31 @@ export function useEntries() {
         photo_url: finalPhotoUrl || null,
         project_id: projectId || null,
         created_by:       user?.id || null,
-        status:           isEmp ? 'pending' : 'approved',
-        approval_required: isEmp,
+        status:           approvalState.status,
+        approval_required: approvalState.approval_required,
       }
 
       if (editingId) {
-        const { error } = await supabase.from('expenses').update(dbRow).eq('id', editingId)
+        const { data, error } = await supabase.from('expenses')
+          .update(dbRow)
+          .eq('id', editingId)
+          .select()
+          .maybeSingle()
         if (error) throw error
-        patchEntry(editingId, { date: dbRow.date, person, description, amount, category, notes, payMode, photoUrl: dbRow.photo_url, project_id:dbRow.project_id, partner: dbRow.partner, status: dbRow.status })
+        patchEntry(editingId, {
+          date: dbRow.date,
+          person,
+          description,
+          amount,
+          category,
+          notes,
+          payMode,
+          photoUrl: dbRow.photo_url,
+          project_id: dbRow.project_id,
+          partner: dbRow.partner,
+          status: data?.status || dbRow.status,
+          approval_required: data?.approval_required ?? dbRow.approval_required,
+        })
         addAuditEvent(companyId, { action:'Entry updated', details:`${person} · ${category} · ₹${amount}`, icon:'✏️', actor:user?.email })
         toast('✓ Entry updated')
         return 'updated'
@@ -123,9 +152,16 @@ export function useEntries() {
         const { data, error } = await supabase.from('expenses').insert([dbRow]).select()
         if (error) throw error
         if (!data || !data[0]) throw new Error('No data returned from insert')
-        addEntry(decodeEntry(data[0]))
-        addAuditEvent(companyId, { action:isEmp ? 'Entry submitted' : 'Entry created', details:`${person} · ${category} · ₹${amount}`, icon:isEmp?'📤':'➕', actor:user?.email })
-        toast(isEmp ? '📤 Submitted for approval' : '✓ Saved')
+        const savedEntry = decodeEntry(data[0])
+        addEntry(savedEntry)
+        const approvalRequired = savedEntry.status === 'pending'
+        addAuditEvent(companyId, {
+          action: approvalRequired ? 'Entry submitted' : 'Entry created',
+          details:`${person} · ${category} · ₹${amount}`,
+          icon: approvalRequired ? '📤' : '➕',
+          actor:user?.email,
+        })
+        toast(approvalRequired ? '📤 Submitted for approval' : isEmp ? '✓ Auto-approved' : '✓ Saved')
         return 'inserted'
       }
     },
@@ -195,6 +231,11 @@ export function useEntries() {
         toast('An offline entry is outside your assigned project and was not synced.')
         continue
       }
+      const approvalState = getExpenseApprovalState(
+        role,
+        row.amount,
+        activeCompany?.employee_auto_approval_limit
+      )
       const dbRow = {
         company_id: companyId,
         date: fmtDate(row.date),
@@ -206,8 +247,8 @@ export function useEntries() {
         photo_url: row.existingPhotoUrl || null,
         project_id: row.projectId || null,
         created_by: user?.id || null,
-        status: role === 'employee' ? 'pending' : 'approved',
-        approval_required: role === 'employee',
+        status: approvalState.status,
+        approval_required: approvalState.approval_required,
       }
       let resultError = null
       for (let attempt = 0; attempt < 3; attempt++) {

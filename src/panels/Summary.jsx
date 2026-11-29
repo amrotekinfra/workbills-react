@@ -154,7 +154,7 @@ export default function SummaryPanel() {
   const [openPtnr,  setOpenPtnr]  = useState(null)
 
   /* ── Filter ── */
-  const src = useMemo(() => {
+  const periodEntries = useMemo(() => {
     const now = new Date()
     const ok  = entries.filter(e => e.status !== 'rejected')
     if (period === 'month') return ok.filter(e => {
@@ -168,7 +168,9 @@ export default function SummaryPanel() {
     return ok
   }, [entries, period])
 
-  const spendEntries = src
+  const pendingEntries = periodEntries.filter(e => e.status === 'pending')
+  const pendingAmount = pendingEntries.reduce((sum, entry) => sum + (entry.amount || 0), 0)
+  const spendEntries = periodEntries.filter(e => e.status !== 'pending')
   const total   = spendEntries.reduce((t, e) => t + (e.amount || 0), 0)
   const days    = new Set(spendEntries.map(e => e.date)).size
   const avgDay  = days > 0 ? total / days : 0
@@ -197,8 +199,8 @@ export default function SummaryPanel() {
   }, [spendEntries])
 
   /* ── Cash % ── */
-  const cashCount = src.filter(e => !e.pay_mode || e.pay_mode === 'Cash').length
-  const cashPct   = src.length > 0 ? Math.round((cashCount / src.length) * 100) : 0
+  const cashCount = spendEntries.filter(e => !e.pay_mode || e.pay_mode === 'Cash').length
+  const cashPct   = spendEntries.length > 0 ? Math.round((cashCount / spendEntries.length) * 100) : 0
 
   /* ── Highest bill ── */
   const highest = useMemo(() =>
@@ -282,15 +284,15 @@ export default function SummaryPanel() {
 
   /* ── Recent ── */
   const recent = useMemo(() =>
-    [...src].sort((a, b) => parseDate(b.date) - parseDate(a.date)).slice(0, 5)
-  , [src])
+    [...periodEntries].sort((a, b) => parseDate(b.date) - parseDate(a.date)).slice(0, 5)
+  , [periodEntries])
 
   /* ── By day ── */
   const byDay = useMemo(() => {
     const m = {}
-    src.forEach(e => { if (!m[e.date]) m[e.date] = []; m[e.date].push(e) })
+    spendEntries.forEach(e => { if (!m[e.date]) m[e.date] = []; m[e.date].push(e) })
     return Object.entries(m).sort((a, b) => parseDate(b[0]) - parseDate(a[0]))
-  }, [src])
+  }, [spendEntries])
   const maxDayAmt = Math.max(...byDay.map(([, ents]) => ents.reduce((t, e) => t + (e.amount || 0), 0)), 1)
 
   /* ── Donut ── */
@@ -327,7 +329,7 @@ export default function SummaryPanel() {
         <div className={s.heroZ}>
           <div className={s.heroTop}>
             <div className={s.heroLeft}>
-              <div className={s.heroLbl}>{t("Total Spend")}</div>
+              <div className={s.heroLbl}>{t("Approved Spend")}</div>
               <Money amount={total} sym={sym} size="hero" className={s.heroAmt} />
               <div className={s.heroMeta}>
                 <div className={s.heroSub}>
@@ -365,6 +367,19 @@ export default function SummaryPanel() {
           </div>
         </div>
       </div>
+
+      {pendingEntries.length > 0 && (
+        <div className={s.pendingSummary} role="status">
+          <div className={s.pendingSummaryInfo}>
+            <strong>{t('Awaiting approval')}</strong>
+            <span>{t('{count} pending entries', { count: pendingEntries.length })}</span>
+          </div>
+          <div className={s.pendingSummaryAmount}>
+            <Money amount={pendingAmount} sym={sym} size="sm" />
+            <span>{t('Not included in approved spend')}</span>
+          </div>
+        </div>
+      )}
 
       {/* ══════════════════════════════════════════
           KPI CARDS — 2 large + 3 small
@@ -404,7 +419,7 @@ export default function SummaryPanel() {
             <div className={s.kpiIcon}>💵</div>
             <div className={s.kpiLbl}>{t("Cash %")}</div>
             <div className={s.kpiSmVal}>{cashPct}%</div>
-            <div className={s.kpiSub}>{cashCount}{' '}{t("of")}{' '}{src.length}</div>
+            <div className={s.kpiSub}>{cashCount}{' '}{t("of")}{' '}{spendEntries.length}</div>
           </div>
           <div className={s.kpiSm}>
             <div className={s.kpiIcon}>🔥</div>
@@ -729,6 +744,9 @@ export default function SummaryPanel() {
                         {t(e.category)}
                       </span>
                       {e.pay_mode && <span className={s.tlMode}>{t(e.pay_mode)}</span>}
+                      {e.status === 'pending' && (
+                        <span className={s.pendingTag}>{t('Awaiting approval')}</span>
+                      )}
                       {cfg.isMulti && e.partner && (
                         <span className={s.partnerBadge}
                           style={{ background: pBg(e.partner), color: pColor(e.partner) }}>

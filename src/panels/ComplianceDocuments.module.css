@@ -1,4 +1,4 @@
-.panel { padding:18px 14px 100px; max-width:900px; margin:0 auto; color:var(--txt); }
+.panel { padding:18px 14px calc(var(--mobile-nav-clearance, 80px) + 28px); max-width:900px; margin:0 auto; color:var(--txt); }
 .header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px; }
 .eyebrow { color:var(--brand); font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
 .title { font-family:var(--ff-display); font-size:clamp(20px,5vw,28px); line-height:1.2; margin-top:4px; }
@@ -55,6 +55,8 @@
 .limitNote { display:block; margin-top:4px; color:var(--txt4); font-size:9px; text-align:center; }
 @media (max-width:560px) {
   .formGrid { grid-template-columns:1fr; }
+  .filters { grid-template-columns:1fr; }
+  .formGrid input,.formGrid select,.formGrid textarea,.filters input,.filters select { font-size:16px; }
   .fullWidth { grid-column:auto; }
   .fileRow { align-items:stretch; }
   .filePicker,.uploadButton { justify-content:center; flex:1 1 100%; }
