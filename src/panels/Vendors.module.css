@@ -13,7 +13,8 @@
 .searchBar   { display:flex; align-items:center; gap:8px; margin:0 14px 10px; padding:10px 14px; background:var(--surface); border:1.5px solid var(--border-2); border-radius:var(--rs); box-shadow:var(--shadow-xs); transition:border-color var(--trans-fast); }
 .searchBar:focus-within { border-color:var(--brand); box-shadow:0 0 0 3px rgba(58,102,82,.1); }
 .searchIcon  { font-size:15px; flex-shrink:0; color:var(--txt3); }
-.searchInput { flex:1; border:none; outline:none; font-size:14px; font-family:var(--ff); color:var(--txt); background:transparent; }
+.searchInput { flex:1; min-width:0; border:none; outline:none; font-size:14px; font-family:var(--ff); color:var(--txt); background:transparent; }
+@media (max-width: 767px) { .searchInput, .sortSel { font-size:16px; } }
 .searchClear { font-size:12px; color:var(--txt4); background:none; border:none; cursor:pointer; }
 
 /* Category filter */

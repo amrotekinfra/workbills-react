@@ -84,4 +84,14 @@ describe('/api/ai worker protection', () => {
 
     expect(response.status).toBe(413)
   })
+
+  it('returns 404 for missing static assets instead of SPA index.html fallback', async () => {
+    const fetchAssets = jest.fn().mockResolvedValue(new Response('Not found', { status: 404 }))
+    const env = { ...makeEnv(), ASSETS: { fetch: fetchAssets } }
+
+    const response = await worker.fetch(new Request('https://workbills.example/assets/old-chunk.js'), env)
+
+    expect(response.status).toBe(404)
+    expect(fetchAssets).toHaveBeenCalledTimes(1)
+  })
 })

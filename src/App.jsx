@@ -48,7 +48,7 @@ export default function App() {
           : t('Offline — sync when connected')}
       </div>
 
-      <ErrorBoundary t={t}>
+      <ErrorBoundary t={t} goBackLabel={t('Back to Home')} onGoBack={() => window.location.assign('/')}>
         <Suspense fallback={<div className="offline-bar visible">{t('Loading WorkBills…')}</div>}>
           <Routes>
             <Route path="/"         element={<LandingPage />} />

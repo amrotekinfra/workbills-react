@@ -18,6 +18,7 @@
 
 .inputWrap { display:flex; flex-direction:column; gap:8px; }
 .textarea { width:100%; resize:none; background:white; border:1.5px solid var(--border); border-radius:var(--rs); padding:12px 14px; font-size:14px; font-family:var(--ff); color:var(--txt); outline:none; transition:border-color .15s; box-sizing:border-box; }
+@media (max-width: 767px) { .textarea { font-size:16px; } }
 .textarea:focus { border-color:#25d366; }
 .parseBtn { padding:14px; background:linear-gradient(135deg,#25d366,#128c7e); color:white; border:none; border-radius:var(--rs); font-size:14px; font-weight:700; font-family:var(--ff); cursor:pointer; box-shadow:0 2px 8px rgba(37,211,102,.3); transition:transform .1s; }
 .parseBtn:hover:not(.parseBtnDis) { transform:translateY(-1px); }

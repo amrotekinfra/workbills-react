@@ -5,6 +5,7 @@ import { useEntries } from '../hooks/useEntries'
 import { useVendors } from '../hooks/useVendors'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../components/Toast'
+import { ErrorBoundary } from '../components/ErrorBoundary'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import { supabase } from '../lib/supabase'
 import DemoWelcome from '../components/DemoWelcome'
@@ -74,6 +75,15 @@ const BOTTOM_NAV = [
   { id:'dash',    icon:'📅', label:'Daily'   },
 ]
 
+const canAccessPanel = (id, role, isDemo) => {
+  if (id === 'summary') return ROLE.canSeeSummary(role)
+  if (id === 'dash') return ROLE.canSeeDash(role)
+  if (id === 'gst') return ROLE.canManageGST(role)
+  if (id === 'audit') return ROLE.canViewAudit(role)
+  if (id === 'compliance') return ROLE.canManageCompliance(role) && !isDemo
+  return true
+}
+
 export default function AppShell() {
   const nav   = useNavigate()
   const toast = useToast()
@@ -89,6 +99,7 @@ export default function AppShell() {
   const [showCod,     setShowCod]     = useState(false)
   const codDialogRef = useRef(null)
   const [moreOpen,    setMoreOpen]    = useState(false)
+  const [demoBannerDismissed, setDemoBannerDismissed] = useState(false)
   const chRef    = useRef(null)
   const chVLRef  = useRef(null)
   const mainRef  = useRef(null)
@@ -189,12 +200,28 @@ export default function AppShell() {
   }, [activeCompany?.id])
 
   const go = id => {
-    if (id === 'summary' && !ROLE.canSeeSummary(role)) { toast('Not available for your role'); return }
-    if (id === 'dash'    && !ROLE.canSeeDash(role))    { toast('Not available for your role'); return }
+    if (!canAccessPanel(id, role, isDemo)) {
+      toast(t('Not available for your role'))
+      setMoreOpen(false)
+      return
+    }
     setPanel(id); setMoreOpen(false)
   }
 
   const renderPanel = () => {
+    if (!canAccessPanel(panel, role, isDemo)) {
+      return (
+        <div className={s.restrictedPanel}>
+          <div className={s.restrictedIcon}>🔒</div>
+          <h2 className={s.restrictedTitle}>{t('Restricted area')}</h2>
+          <p className={s.restrictedText}>{t('Not available for your role')}</p>
+          <button type="button" className="btn-prim" onClick={() => setPanel('entries')}>
+            ← {t('Back to Entries')}
+          </button>
+        </div>
+      )
+    }
+
     switch (panel) {
       case 'add':       return <AddEntry />
       case 'entries':   return <Entries />
@@ -300,12 +327,7 @@ export default function AppShell() {
                 {g.label && <div className={s.navGroupLbl}>{t(g.label)}</div>}
                 {g.ids.map(id => {
                   const item = NAV_ITEMS.find(n => n.id === id)
-                  if (!item) return null
-                  if (id === 'summary' && !ROLE.canSeeSummary(role)) return null
-                  if (id === 'dash'    && !ROLE.canSeeDash(role))    return null
-                  if (id === 'gst'     && !ROLE.canManageGST(role)) return null
-                  if (id === 'audit'   && !ROLE.canViewAudit(role)) return null
-                  if (id === 'compliance' && (!ROLE.canManageCompliance(role) || isDemo)) return null
+                  if (!item || !canAccessPanel(id, role, isDemo)) return null
                   return (
                     <button
                       key={id}
@@ -332,9 +354,18 @@ export default function AppShell() {
             </div>
           )}
           <div className={s.panelWrap}>
-            <Suspense fallback={<div style={{padding:24,textAlign:'center',color:'var(--txt3)'}}>{t('Loading…')}</div>}>
-              {renderPanel()}
-            </Suspense>
+            <ErrorBoundary
+              key={panel}
+              resetKey={panel}
+              compact
+              t={t}
+              onGoBack={() => setPanel('entries')}
+              goBackLabel={t('Back to Entries')}
+            >
+              <Suspense fallback={<div style={{padding:24,textAlign:'center',color:'var(--txt3)'}}>{t('Loading…')}</div>}>
+                {renderPanel()}
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </main>
       </div>
@@ -342,8 +373,7 @@ export default function AppShell() {
       {/* ── Mobile bottom nav ── */}
       <nav className={s.bnav}>
         {BOTTOM_NAV.map(item => {
-          if (item.id==='summary' && !ROLE.canSeeSummary(role)) return null
-          if (item.id==='dash'    && !ROLE.canSeeDash(role))    return null
+          if (!canAccessPanel(item.id, role, isDemo)) return null
           return (
             <button key={item.id} className={s.nBtn+(panel===item.id?' '+s.nActive:'')} onClick={()=>go(item.id)}>
               {item.id==='add' ? <span className={s.addCircle}>＋</span> : <span className={s.nIcon}>{item.icon}</span>}
@@ -364,9 +394,7 @@ export default function AppShell() {
           <div className={s.moreMenu}>
             <div className={s.moreGrid}>
               {NAV_ITEMS.filter(n=>!['add','entries','summary','dash'].includes(n.id))
-                .filter(n => n.id !== 'gst' || ROLE.canManageGST(role))
-                .filter(n => n.id !== 'audit' || ROLE.canViewAudit(role))
-                .filter(n => n.id !== 'compliance' || (ROLE.canManageCompliance(role) && !isDemo))
+                .filter(n => canAccessPanel(n.id, role, isDemo))
                 .map(item=>(
                 <button key={item.id} className={s.moreItem} onClick={()=>go(item.id)}>
                   <span className={s.moreIcon}>{item.icon}</span>
@@ -381,14 +409,14 @@ export default function AppShell() {
       )}
 
       {/* Demo banner */}
-      {isDemo && (
+      {isDemo && !demoBannerDismissed && (
         <div className={s.demoBanner}>
           <div className={s.demoBannerLeft}>
             <div className={s.demoBannerTitle}>{t('Demo Mode')}</div>
             <div className={s.demoBannerSub}>{t('Exploring sample data from {name}', { name: activeCompany?.name })}</div>
           </div>
           <button className={s.getStartedBtn} onClick={()=>nav('/register')}>{t('Get started')} →</button>
-          <button className={s.demoBannerX} onClick={()=>{}}>✕</button>
+          <button className={s.demoBannerX} aria-label={t('Dismiss demo banner')} onClick={()=>setDemoBannerDismissed(true)}>✕</button>
         </div>
       )}
 

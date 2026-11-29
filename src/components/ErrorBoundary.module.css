@@ -7,6 +7,11 @@
   padding: 16px;
 }
 
+.containerCompact {
+  min-height: calc(100dvh - var(--hdr-h, 62px) - var(--mobile-nav-clearance, 80px));
+  background: transparent;
+}
+
 .box {
   background: white;
   border-radius: 12px;
@@ -62,6 +67,13 @@
   border: 1px solid #e5e7eb;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
 .button {
   background: #3a6652;
   color: white;
@@ -79,5 +91,26 @@
 }
 
 .button:active {
+  transform: scale(0.98);
+}
+
+.secondaryButton {
+  background: var(--surface, #ffffff);
+  color: var(--txt2, #374151);
+  border: 1.5px solid var(--border, #d1d5db);
+  padding: 12px 20px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.secondaryButton:hover {
+  background: var(--surface-2, #f9fafb);
+  border-color: #3a6652;
+}
+
+.secondaryButton:active {
   transform: scale(0.98);
 }

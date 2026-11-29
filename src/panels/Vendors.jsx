@@ -155,7 +155,7 @@ export default function Vendors() {
         </div>
         <div style={{position:'relative'}}>
           <label className="lbl">{t('Vendor / Supplier Name')}</label>
-          <input className="inp" value={addName} autoFocus
+          <input className="inp" value={addName}
             onChange={e => { setAddName(e.target.value); setAddSug(true) }}
             onBlur={()=>setTimeout(()=>setAddSug(false),150)}
             placeholder={t('e.g. Sri Sai Cement Traders')}
@@ -208,7 +208,7 @@ export default function Vendors() {
             <input className="inp" type="date" value={rcDate} onChange={e=>setRcDate(e.target.value)} /></div>
           <div><label className="lbl">{t('Amount ({currency})', { currency: sym })}</label>
             <input className={'inp '+s.bigAmt} type="number" inputMode="decimal" min="0"
-              value={rcAmt} onChange={e=>setRcAmt(e.target.value)} placeholder={t('0')} autoFocus /></div>
+              value={rcAmt} onChange={e=>setRcAmt(e.target.value)} placeholder={t('0')} /></div>
         </div>
         <div><label className="lbl">{t('Description')}</label>
           <input className="inp" value={rcDesc} onChange={e=>setRcDesc(e.target.value)}

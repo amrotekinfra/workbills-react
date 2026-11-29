@@ -108,7 +108,6 @@ export default function Workers() {
               onChange={e => { setFName(e.target.value); setFSug(true) }}
               onBlur={() => setTimeout(()=>setFSug(false),150)}
               placeholder={t('e.g. Raju Mestri, Suresh Labour')}
-              autoFocus
             />
             {suggestions.length > 0 && (
               <div className={s.sug}>

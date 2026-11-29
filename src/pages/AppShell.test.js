@@ -1,0 +1,119 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import AppShell from './AppShell'
+import { useStore, usePersistedStore } from '../store'
+
+const mockNavigate = jest.fn()
+const mockSetPanel = jest.fn()
+const mockToast = jest.fn()
+
+jest.mock('react-router-dom', () => ({
+  useNavigate: () => mockNavigate,
+}))
+
+jest.mock('../store', () => {
+  const actual = jest.requireActual('../store')
+  return {
+    ...actual,
+    useStore: jest.fn(),
+    usePersistedStore: jest.fn(),
+  }
+})
+
+jest.mock('../lib/supabase', () => ({
+  supabase: {
+    auth: { getSession: jest.fn().mockResolvedValue({ data: { session: { user: { id: 'u1' } } } }) },
+    removeChannel: jest.fn(),
+  },
+}))
+
+jest.mock('../hooks/useEntries', () => ({
+  useEntries: () => ({ refetch: jest.fn(), startRealtime: jest.fn(), syncOfflineQueue: jest.fn() }),
+}))
+
+jest.mock('../hooks/useVendors', () => ({
+  useVendors: () => ({ refetch: jest.fn(), startRealtime: jest.fn() }),
+}))
+
+jest.mock('../hooks/useAuth', () => ({
+  useAuth: () => ({ logout: jest.fn() }),
+}))
+
+jest.mock('../hooks/useProjectOptions', () => ({
+  useProjectOptions: () => ({ projects: [], isLoading: false }),
+}))
+
+jest.mock('../components/Toast', () => ({
+  useToast: () => mockToast,
+}))
+
+jest.mock('../hooks/useDialogAccessibility', () => ({
+  useDialogAccessibility: jest.fn(),
+}))
+
+jest.mock('../hooks/useI18n', () => ({
+  useI18n: () => ({
+    t: key => key,
+    formatNumber: n => String(n),
+  }),
+}))
+
+jest.mock('../components/LanguageSelect', () => () => null)
+jest.mock('../components/DemoWelcome', () => () => null)
+
+jest.mock('../panels/Entries', () => () => <div>Entries Panel</div>)
+jest.mock('../panels/AddEntry', () => () => <div>Add Entry Panel</div>)
+jest.mock('../panels/Templates', () => () => {
+  throw new Error('Unexpected panel crash')
+})
+
+describe('AppShell employee access and error recovery', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    usePersistedStore.mockReturnValue({
+      activeCompany: { id: 'co-1', name: 'Site Co', currency: 'INR', partners: [] },
+      activeProjectId: null,
+      setActiveProjectId: jest.fn(),
+      offlineQueue: [],
+    })
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  const setupStore = panel => {
+    useStore.mockReturnValue({
+      user: { id: 'u1', email: 'emp@example.com' },
+      role: 'employee',
+      isDemo: false,
+      projectIds: [],
+      panel,
+      setPanel: mockSetPanel,
+      entries: [],
+    })
+  }
+
+  test('renders a restricted screen with Back to Entries when an employee lands on a restricted panel', async () => {
+    setupStore('summary')
+    render(<AppShell />)
+
+    expect(await screen.findByText('Restricted area')).toBeInTheDocument()
+    expect(screen.getByText('Not available for your role')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to Entries/ }))
+    expect(mockSetPanel).toHaveBeenCalledWith('entries')
+  })
+
+  test('keeps shell navigation intact and lets user return to Entries when a panel throws', async () => {
+    setupStore('templates')
+    render(<AppShell />)
+
+    expect(await screen.findByText('Something went wrong')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Entries/i }).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByRole('button', { name: /More/i })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to Entries/ }))
+    expect(mockSetPanel).toHaveBeenCalledWith('entries')
+  })
+})

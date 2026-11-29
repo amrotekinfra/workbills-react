@@ -16,6 +16,7 @@
 .roleBadge { font-size:10px; font-weight:700; padding:2px 8px; border-radius:100px; }
 .memberActions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
 .roleSelect { padding:6px 8px; border:1.5px solid var(--border); border-radius:8px; font-size:12px; font-weight:700; font-family:var(--ff); background:white; cursor:pointer; }
+@media (max-width: 767px) { .roleSelect { font-size:16px; } }
 .removeBtn { width:28px; height:28px; border:none; background:#fee2e2; color:var(--red); border-radius:50%; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-weight:700; }
 
 .urlBox { display:flex; align-items:center; background:var(--bg); border:1.5px solid var(--border); border-radius:var(--rs); padding:10px 12px; gap:8px; }

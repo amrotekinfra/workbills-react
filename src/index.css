@@ -166,17 +166,22 @@ button:disabled {
 input, select, textarea {
   font-family: var(--ff);
   font-size: 14px;
+  max-width: 100%;
+  min-width: 0;
 }
 
-@media (max-width: 767px) {
-  input, select, textarea, .inp {
-    font-size: 16px;
-  }
+input[type="date"] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* ── Input ──────────────────────────────────────────────────────────────────── */
 .inp {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding: 12px 15px;
   background: var(--surface);
   border: 1.5px solid var(--border);
@@ -187,6 +192,12 @@ input, select, textarea {
   appearance: none;
   transition: border-color var(--trans-fast), box-shadow var(--trans-fast);
   box-shadow: var(--shadow-xs);
+}
+
+@media (max-width: 767px) {
+  input, select, textarea, .inp {
+    font-size: 16px;
+  }
 }
 .inp::placeholder { color: var(--txt4); }
 .inp:focus {

@@ -35,12 +35,12 @@ export default function Templates() {
   const save = () => {
     if (!form.name.trim()) { toast(t('Give this template a name')); return }
     if (!form.person.trim() && !form.description.trim()) { toast(t('Add at least a person or description')); return }
-    const t = { id: Date.now(), ...form, amount: parseFloat(form.amount) || 0, createdAt: new Date().toISOString() }
-    const next = [...templates, t]
+    const tpl = { id: Date.now(), ...form, amount: parseFloat(form.amount) || 0, createdAt: new Date().toISOString() }
+    const next = [...templates, tpl]
     setTemplates(next)
     localStorage.setItem(key, JSON.stringify(next))
     if (schedule.enabled) {
-      const item = { id:String(Date.now()), templateId:t.id, name:t.name, frequency:schedule.frequency, nextDate:schedule.nextDate, active:true }
+      const item = { id:String(Date.now()), templateId:tpl.id, name:tpl.name, frequency:schedule.frequency, nextDate:schedule.nextDate, active:true }
       const nextR = [...recurrences, item]
       setRecurrences(nextR)
       saveRecurrences(activeCompany?.id, nextR)
@@ -53,21 +53,21 @@ export default function Templates() {
 
   const remove = (id) => {
     if (!confirm(t('Delete this template?'))) return
-    const next = templates.filter(t => t.id !== id)
+    const next = templates.filter(tpl => tpl.id !== id)
     setTemplates(next)
     localStorage.setItem(key, JSON.stringify(next))
   }
 
-  const useTemplate = (t) => {
+  const useTemplate = (tpl) => {
     // Normalise person name — templates from "SATISH PENUGINDA" entries
     // arrive in uppercase; store as-is, AddEntry will use it directly
     const prefill = {
-      person:      t.person      || '',
-      description: t.description || '',
-      amount:      t.amount      || 0,
-      category:    t.category    || '',
-      notes:       t.notes       || '',
-      payMode:     t.payMode     || 'UPI',
+      person:      tpl.person      || '',
+      description: tpl.description || '',
+      amount:      tpl.amount      || 0,
+      category:    tpl.category    || '',
+      notes:       tpl.notes       || '',
+      payMode:     tpl.payMode     || 'UPI',
     }
     sessionStorage.setItem('wb_prefill', JSON.stringify(prefill))
     setEditingId(null)   // make sure we're NOT in edit mode
@@ -77,7 +77,7 @@ export default function Templates() {
 
   // Quick-save from recent entries
   const saveFromEntry = (entry) => {
-    const t = {
+    const tpl = {
       id: Date.now(),
       name: `${entry.person} — ${entry.category}`,
       person: entry.person, description: entry.description,
@@ -85,7 +85,7 @@ export default function Templates() {
       payMode: entry.payMode || 'UPI', notes: entry.notes || '',
       createdAt: new Date().toISOString()
     }
-    const next = [...templates, t]
+    const next = [...templates, tpl]
     setTemplates(next)
     localStorage.setItem(key, JSON.stringify(next))
     toast(t('✓ Saved as template'))
@@ -98,7 +98,7 @@ export default function Templates() {
     let nextR = [...recurrences]
     for (const item of recurrences) {
       if (!item.active || !isRecurrenceDue(item)) continue
-      const template = templates.find(t => String(t.id) === String(item.templateId))
+      const template = templates.find(tpl => String(tpl.id) === String(item.templateId))
       if (!template) continue
       await saveEntry({
         date: new Date().toISOString().slice(0, 10),
@@ -199,22 +199,22 @@ export default function Templates() {
       {templates.length > 0 ? (
         <div className="card" style={{margin:'0 14px 12px'}}>
           <div className="card-hdr">{t('{count} Saved Templates', { count: templates.length })}</div>
-          {templates.map(t => {
-            const info = getCatInfo(t.category, customCats)
+          {templates.map(tpl => {
+            const info = getCatInfo(tpl.category, customCats)
             return (
-              <div key={t.id} className={s.tRow}>
+              <div key={tpl.id} className={s.tRow}>
                 <div className={s.tCat} style={{background:info.c+'18'}}>{info.e}</div>
                 <div className={s.tInfo}>
-                  <div className={s.tName}>{t.name}</div>
+                  <div className={s.tName}>{tpl.name}</div>
                   <div className={s.tMeta}>
-                    {t.person && <span>{t.person}</span>}
-                    {t.description && <span>· {t.description}</span>}
-                    {t.amount > 0 && <span className={s.tAmt}>· {fmt(t.amount, sym)}</span>}
+                    {tpl.person && <span>{tpl.person}</span>}
+                    {tpl.description && <span>· {tpl.description}</span>}
+                    {tpl.amount > 0 && <span className={s.tAmt}>· {fmt(tpl.amount, sym)}</span>}
                   </div>
                 </div>
                 <div className={s.tActions}>
-                  <button className={s.useBtn} onClick={() => useTemplate(t)}>{t('Use')}</button>
-                  <button className={s.delBtn} onClick={() => remove(t.id)} aria-label={t('Delete template')}>✕</button>
+                  <button className={s.useBtn} onClick={() => useTemplate(tpl)}>{t('Use')}</button>
+                  <button className={s.delBtn} onClick={() => remove(tpl.id)} aria-label={t('Delete template')}>✕</button>
                 </div>
               </div>
             )

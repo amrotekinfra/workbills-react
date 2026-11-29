@@ -133,7 +133,6 @@ export default function AddIncome() {
               value={client}
               onChange={e => setClient(e.target.value)}
               placeholder={t('e.g. Sri Venkateswara Builders')}
-              autoFocus={!editing}
             />
           </div>
 

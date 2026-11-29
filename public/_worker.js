@@ -122,6 +122,10 @@ export default {
       console.warn('[Worker] Asset lookup failed:', error?.message || 'unknown error')
     }
 
+    if (url.pathname.startsWith('/assets/') || /\.(?:js|css|map|png|svg|ico|woff2|webmanifest)$/i.test(url.pathname)) {
+      return new Response('Not found', { status: 404 })
+    }
+
     // For any path not found, serve index.html (SPA fallback)
     const indexRequest = new Request(new URL('/index.html', url.origin), request)
     return env.ASSETS.fetch(indexRequest)

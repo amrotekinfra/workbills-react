@@ -729,6 +729,32 @@
   min-height: 100%;
 }
 
+.restrictedPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 56px 24px;
+  gap: 10px;
+}
+.restrictedIcon {
+  font-size: 48px;
+}
+.restrictedTitle {
+  font-family: var(--ff-display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--txt);
+}
+.restrictedText {
+  font-size: 14px;
+  color: var(--txt3);
+  max-width: 280px;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
 /* Tablet portrait (768–1023px): sidebar visible, content constrained */
 @media (min-width: 720px) and (max-width: 1199px) {
   .panelWrap {

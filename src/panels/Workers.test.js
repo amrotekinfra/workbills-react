@@ -84,4 +84,12 @@ describe('Workers payment form', () => {
     expect(save).not.toHaveBeenCalled()
     expect(toast).toHaveBeenCalledWith('Enter a valid amount')
   })
+
+  test('does not autofocus the worker name input on open so mobile Safari does not auto-zoom', () => {
+    render(<Workers />)
+    fireEvent.click(screen.getByRole('button', { name: '＋ Record Payment' }))
+    const input = screen.getByPlaceholderText('e.g. Raju Mestri, Suresh Labour')
+    expect(input).not.toHaveFocus()
+    expect(input).not.toHaveAttribute('autofocus')
+  })
 })

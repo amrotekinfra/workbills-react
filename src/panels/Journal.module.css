@@ -45,7 +45,8 @@
   transition:border-color var(--trans-fast);
 }
 .searchBar:focus-within { border-color:var(--brand); box-shadow:0 0 0 3px rgba(58,102,82,.1); }
-.searchIn { flex:1; border:none; outline:none; font-size:14px; font-family:var(--ff); color:var(--txt); background:transparent; }
+.searchIn { flex:1; min-width:0; border:none; outline:none; font-size:14px; font-family:var(--ff); color:var(--txt); background:transparent; }
+@media (max-width: 767px) { .searchIn { font-size:16px; } }
 .searchIn::placeholder { color:var(--txt4); }
 .searchClr { background:none; border:none; font-size:14px; color:var(--txt4); cursor:pointer; transition:color var(--trans-fast); }
 .searchClr:hover { color:var(--txt2); }

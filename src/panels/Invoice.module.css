@@ -113,7 +113,7 @@
   transition:border-color var(--trans-fast);
 }
 @media (max-width: 767px) {
-  .ta, .unitSel { font-size:16px; }
+  .ta, .unitSel, .descInp, .numInp { font-size:16px !important; }
 }
 .unitSel:focus { outline:none; border-color:var(--brand); }
 
