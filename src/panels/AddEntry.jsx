@@ -24,13 +24,17 @@ export default function AddEntry() {
   const isEmp  = role === 'employee'
   const sym    = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
   const approvalLimit = activeCompany?.employee_auto_approval_limit ?? DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT
-  const employeeNeedsApproval = getExpenseApprovalState('employee', amt, approvalLimit).approval_required
   const allCats = [...SYS_CATS, ...customCats.filter(c => !SYS_CATS.find(sc => sc.n === c.n))]
 
   const [date,   setDate]   = useState(todayISO())
   const [person, setPerson] = useState('')
   const [desc,   setDesc]   = useState('')
   const [amt,    setAmt]    = useState('')
+  const employeeNeedsApproval = getExpenseApprovalState(
+    'employee',
+    amt.replace(/,/g, ''),
+    approvalLimit
+  ).approval_required
   const [cat,    setCat]    = useState('')
   const [projectId, setProjectId] = useState(activeProjectId || '')
   const [notes,  setNotes]  = useState('')
