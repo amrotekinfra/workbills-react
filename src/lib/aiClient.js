@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 
-export async function askAI({ system, messages, maxTokens = 1000, temperature = 0.2 }) {
+export async function askAI({ system, messages, maxTokens = 1000, temperature = 0.2, imageDataUrl = null }) {
   const { data: { session }, error } = await supabase.auth.getSession()
   if (error) throw new Error('Could not verify your sign-in. Please sign in again.')
   if (!session?.access_token) throw new Error('Sign in to use AI features.')
@@ -16,6 +16,7 @@ export async function askAI({ system, messages, maxTokens = 1000, temperature = 
       messages,
       maxTokens,
       temperature,
+      ...(imageDataUrl ? { imageDataUrl } : {}),
     }),
   })
 

@@ -1,7 +1,12 @@
 import { useI18n } from '../hooks/useI18n'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { useToast } from '../components/Toast'
+import { useIncome } from '../hooks/useIncome'
+import { useGST } from '../hooks/useGST'
+import { useProjectOptions } from '../hooks/useProjectOptions'
+import { readLocalSlice, syncWorkspaceSlice } from '../lib/companySync'
+import { printHtmlDocument, shareHtmlDocument } from '../lib/shareUtils'
 import s from './Invoice.module.css'
 
 // ── Constants ───────────────────────────────────────────────
@@ -24,14 +29,11 @@ const UNITS = ['Sqm', 'Sqft', 'Rmt', 'Cum', 'MT', 'Nos', 'Bags', 'Loads', 'Days'
 
 // ── Helpers ─────────────────────────────────────────────────
 
-const storageKey = id => `wb_invoices_${id}`
-const loadMeta = id => { try { return JSON.parse(localStorage.getItem(storageKey(id)) || '{}') } catch { return {} } }
-const saveMeta = (id, data) => localStorage.setItem(storageKey(id), JSON.stringify(data))
+const loadMeta = id => readLocalSlice(id, 'invoices', {})
+const saveMeta = (id, data, syncOpts) => syncWorkspaceSlice(id, 'invoices', data, syncOpts)
 const loadInvoices = id => {
-  try {
-    const meta = loadMeta(id)
-    return Array.isArray(meta.invoices) ? meta.invoices : []
-  } catch { return [] }
+  const meta = loadMeta(id)
+  return Array.isArray(meta.invoices) ? meta.invoices : []
 }
 
 const todayISO = () => {
@@ -76,12 +78,27 @@ const toWords = (n, t) => {
 export default function Invoice() {
   const { t } = useI18n()
   const toast = useToast()
-  const { activeCompany } = usePersistedStore()
+  const { user, isDemo } = useStore()
+  const { activeCompany, activeProjectId } = usePersistedStore()
+  const { save: saveIncome } = useIncome()
+  const { save: saveGst } = useGST()
+  const { projects } = useProjectOptions()
 
-  const meta    = useMemo(() => loadMeta(activeCompany?.id), [activeCompany?.id])
+  const [meta, setMeta] = useState(() => loadMeta(activeCompany?.id))
+  useEffect(() => {
+    const cid = activeCompany?.id
+    setMeta(loadMeta(cid))
+    const onSync = event => {
+      if (event.detail?.companyId === cid && event.detail.namespaces?.includes('invoices')) {
+        setMeta(loadMeta(cid))
+      }
+    }
+    window.addEventListener('wb-workspace-sync', onSync)
+    return () => window.removeEventListener('wb-workspace-sync', onSync)
+  }, [activeCompany?.id])
   const lastNum = meta.lastBillNo || 0
   const nextNum = String(lastNum + 1).padStart(3, '0')
-  const sym     = '₹'
+  const sym     = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
 
   const coName  = activeCompany?.name  || t('Your Company')
   const coEmoji = activeCompany?.emoji || '🏗️'
@@ -118,6 +135,9 @@ export default function Invoice() {
   const [branch,     setBranch]     = useState('')
 
   const [notes,      setNotes]      = useState(() => t('Payment due within 15 days of receipt of bill.'))
+  const [selectedProjectId, setSelectedProjectId] = useState(activeProjectId || '')
+  const [postToIncome, setPostToIncome] = useState(false)
+  const [postToGst, setPostToGst] = useState(false)
   const [generating, setGenerating] = useState(false)
 
   // ─ row helpers ─
@@ -147,9 +167,7 @@ export default function Invoice() {
   const canGenerate = clientName.trim() && rows.some(r => r.desc.trim() && r.amt > 0)
 
   // ─ HTML template ─
-  const generateHTML = () => {
-    setGenerating(true)
-
+  const buildHtml = () => {
     const inr = (n, dec = 2) => sym + n.toLocaleString('en-IN', { minimumFractionDigits: dec, maximumFractionDigits: dec })
 
     const itemRows = rows.map((r, i) => `
@@ -185,7 +203,7 @@ export default function Invoice() {
         <div class="notes-box">${notes.replace(/\n/g, '<br>')}</div>
       </div>` : ''
 
-    const html = `<!DOCTYPE html>
+    return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -338,8 +356,9 @@ ${notesBlock}
 </div>
 </body>
 </html>`
+  }
 
-    // persist bill counter
+  const persistInvoiceAndSync = async () => {
     const num = parseInt(billNo.replace(/\D/g, '')) || lastNum + 1
     const invoices = loadInvoices(activeCompany?.id)
     const record = {
@@ -348,16 +367,78 @@ ${notesBlock}
       clientName, total, paidAmount: parseFloat(paidAmount) || 0,
       status: (parseFloat(paidAmount) || 0) >= total ? 'paid' : 'pending',
     }
-    saveMeta(activeCompany?.id, { lastBillNo: num, invoices:[record, ...invoices].slice(0,100) })
+    const nextMeta = { lastBillNo: num, invoices:[record, ...invoices].slice(0,100) }
+    setMeta(nextMeta)
+    saveMeta(activeCompany?.id, nextMeta, { userId: user?.id, isDemo })
 
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
-    const url  = URL.createObjectURL(blob)
-    const a    = document.createElement('a')
-    a.href = url
-    a.download = `${billNo}-${coName.replace(/\s+/g, '-').toLowerCase()}.html`
-    a.click()
-    URL.revokeObjectURL(url)
-    toast(t('📄 Invoice downloaded — open in browser, then Print → Save as PDF'))
+    if (!isDemo && postToIncome) {
+      try {
+        await saveIncome({
+          date: billDate,
+          client: clientName,
+          description: `${billLabel} ${billNo}`,
+          amount: total,
+          income_type: billType === 'ra' ? 'ra_bill' : billType === 'invoice' ? 'final_bill' : 'advance',
+          project_id: selectedProjectId || null,
+          status: (parseFloat(paidAmount) || 0) >= total ? 'received' : (parseFloat(paidAmount) || 0) > 0 ? 'partial' : 'pending',
+          pay_mode: 'NEFT',
+          notes,
+          bill_no: billNo,
+        })
+      } catch (err) {
+        toast(t('Income sync skipped: {error}', { error: err?.message || t('error') }))
+      }
+    }
+
+    if (!isDemo && postToGst && gstRate > 0) {
+      try {
+        await saveGst({
+          entry_type: 'output_ra',
+          txn_date: fmtDate(billDate),
+          party_name: clientName.trim(),
+          vendor_gstin: clientGST.trim() || null,
+          description: `${billLabel} ${billNo}`,
+          total_amount: total,
+          base_amount: +subtotal.toFixed(2),
+          gst_rate: gstRate,
+          gst_amount: gstAmt,
+          cgst: gstType === 'cgst' ? +(gstAmt / 2).toFixed(2) : 0,
+          sgst: gstType === 'cgst' ? +(gstAmt / 2).toFixed(2) : 0,
+          igst: gstType === 'igst' ? gstAmt : 0,
+          supply_type: gstType === 'cgst' ? 'intra' : 'inter',
+          itc_eligible: false,
+        })
+      } catch (err) {
+        toast(t('GST sync skipped: {error}', { error: err?.message || t('error') }))
+      }
+    }
+  }
+
+  const generateHTML = async () => {
+    setGenerating(true)
+    const html = buildHtml()
+    await persistInvoiceAndSync()
+    const outcome = await shareHtmlDocument({
+      title: `${billLabel} ${billNo} · ${coName}`,
+      text: `${billLabel} ${billNo} — ${sym}${total.toLocaleString('en-IN')}`,
+      html,
+      filename: `${billNo}-${coName.replace(/\s+/g, '-').toLowerCase()}.html`,
+    })
+    if (outcome === 'downloaded') {
+      toast(t('📄 Invoice downloaded — open in browser, then Print → Save as PDF'))
+    } else if (outcome === 'shared') {
+      toast(t('✓ Invoice shared'))
+    }
+    setGenerating(false)
+  }
+
+  const printInvoice = async () => {
+    setGenerating(true)
+    const html = buildHtml()
+    await persistInvoiceAndSync()
+    if (!printHtmlDocument(html)) {
+      toast(t('Allow pop-ups to print or save as PDF'))
+    }
     setGenerating(false)
   }
 
@@ -463,6 +544,23 @@ ${notesBlock}
       <div className={s.section}>
         <div className={s.sectionLbl}>{t("Project / Site")}</div>
         <div className={s.inCard}>
+          {projects.length > 0 && (
+            <select
+              className="inp"
+              value={selectedProjectId}
+              onChange={e => {
+                setSelectedProjectId(e.target.value)
+                const matched = projects.find(p => String(p.id) === String(e.target.value))
+                if (matched && !projName) setProjName(matched.name)
+                if (matched?.site && !projAddr) setProjAddr(matched.site)
+              }}
+            >
+              <option value="">{t('Link project (optional)')}</option>
+              {projects.map(p => (
+                <option key={p.id} value={p.id}>{p.emoji || '📁'} {p.name}</option>
+              ))}
+            </select>
+          )}
           <input className="inp" value={projName} onChange={e => setProjName(e.target.value)} placeholder={t("Project or Site Name")} />
           <textarea
             className={s.ta}
@@ -649,6 +747,20 @@ ${notesBlock}
 
       {/* ── Actions ── */}
       <div className={s.actions}>
+        {!isDemo && (
+          <div className={s.inCard} style={{ margin: '0 0 10px', gap: 8 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+              <input type="checkbox" checked={postToIncome} onChange={e => setPostToIncome(e.target.checked)} />
+              <span>💰 {t('Also post to Income Ledger')}</span>
+            </label>
+            {gstRate > 0 && (
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+                <input type="checkbox" checked={postToGst} onChange={e => setPostToGst(e.target.checked)} />
+                <span>🧾 {t('Also log Output GST in GST Ledger')}</span>
+              </label>
+            )}
+          </div>
+        )}
         {!canGenerate && (
           <div className={s.hint}>{t("Fill in client name and at least one line item (with qty + rate) to generate.")}</div>
         )}
@@ -657,9 +769,18 @@ ${notesBlock}
           onClick={generateHTML}
           disabled={!canGenerate || generating}
         >
-          {generating ? t('Generating…') : t('📄 Download {bill} ({number})', { bill: billLabel, number: billNo })}
+          {generating ? t('Generating…') : t('📄 Share / Download {bill} ({number})', { bill: billLabel, number: billNo })}
         </button>
-        <div className={s.hint}>{' '}{t("Downloads as an HTML file → open in any browser → Print → Save as PDF")}{' '}</div>
+        <button
+          type="button"
+          className="btn-ghost"
+          style={{ marginTop: 8 }}
+          onClick={printInvoice}
+          disabled={!canGenerate || generating}
+        >
+          🖨️ {t('Print / Save PDF')}
+        </button>
+        <div className={s.hint}>{' '}{t("Share on mobile, save as PDF, or download HTML")}{' '}</div>
       </div>
 
     </div>

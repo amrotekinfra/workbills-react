@@ -4,33 +4,40 @@ import { SYS_CATS, getCatInfo, fmt } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import s from './Templates.module.css'
 import { getRecurrences, saveRecurrences, isRecurrenceDue, advanceRecurrenceDate } from '../lib/businessTools'
+import { readLocalSlice, syncWorkspaceSlice } from '../lib/companySync'
 import { useEntries } from '../hooks/useEntries'
 import { useI18n } from '../hooks/useI18n'
 
 const PAY_MODES = ['UPI', 'Cash', 'Bank Transfer', 'Cheque']
-const STORE_KEY = (id) => `wb_templates_${id}`
 
 export default function Templates() {
   const { t } = useI18n()
   const toast  = useToast()
-  const { role, entries, customCats, setPanel, setEditingId } = useStore()
+  const { entries, customCats, setPanel, setEditingId, user, isDemo } = useStore()
   const { activeCompany } = usePersistedStore()
   const { save: saveEntry } = useEntries()
   const sym    = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
-  const key    = STORE_KEY(activeCompany?.id || 'demo')
+  const cid    = activeCompany?.id || 'demo'
 
   const allCats = [...SYS_CATS, ...customCats.filter(c => !SYS_CATS.find(sc=>sc.n===c.n))]
 
   const [templates, setTemplates] = useState([])
   const [showForm,  setShowForm]  = useState(false)
   const [form, setForm] = useState({ name:'', person:'', description:'', amount:'', category: SYS_CATS[0]?.n || '', payMode:'UPI', notes:'' })
-  const [recurrences, setRecurrences] = useState(() => getRecurrences(activeCompany?.id))
+  const [recurrences, setRecurrences] = useState(() => getRecurrences(cid))
   const [schedule, setSchedule] = useState({ enabled:false, frequency:'monthly', nextDate:new Date().toISOString().slice(0,10) })
 
-  // Load from localStorage
   useEffect(() => {
-    try { setTemplates(JSON.parse(localStorage.getItem(key) || '[]')) } catch { setTemplates([]) }
-  }, [key])
+    setTemplates(readLocalSlice(cid, 'templates', []))
+    setRecurrences(getRecurrences(cid))
+    const onSync = event => {
+      if (event.detail?.companyId !== cid) return
+      if (event.detail.namespaces?.includes('templates')) setTemplates(readLocalSlice(cid, 'templates', []))
+      if (event.detail.namespaces?.includes('recurrences')) setRecurrences(getRecurrences(cid))
+    }
+    window.addEventListener('wb-workspace-sync', onSync)
+    return () => window.removeEventListener('wb-workspace-sync', onSync)
+  }, [cid])
 
   const save = () => {
     if (!form.name.trim()) { toast(t('Give this template a name')); return }
@@ -38,12 +45,12 @@ export default function Templates() {
     const tpl = { id: Date.now(), ...form, amount: parseFloat(form.amount) || 0, createdAt: new Date().toISOString() }
     const next = [...templates, tpl]
     setTemplates(next)
-    localStorage.setItem(key, JSON.stringify(next))
+    syncWorkspaceSlice(cid, 'templates', next, { userId: user?.id, isDemo })
     if (schedule.enabled) {
       const item = { id:String(Date.now()), templateId:tpl.id, name:tpl.name, frequency:schedule.frequency, nextDate:schedule.nextDate, active:true }
       const nextR = [...recurrences, item]
       setRecurrences(nextR)
-      saveRecurrences(activeCompany?.id, nextR)
+      saveRecurrences(cid, nextR, { userId: user?.id, isDemo })
     }
     setShowForm(false)
     setForm({ name:'', person:'', description:'', amount:'', category:SYS_CATS[0]?.n||'', payMode:'UPI', notes:'' })
@@ -55,7 +62,7 @@ export default function Templates() {
     if (!confirm(t('Delete this template?'))) return
     const next = templates.filter(tpl => tpl.id !== id)
     setTemplates(next)
-    localStorage.setItem(key, JSON.stringify(next))
+    syncWorkspaceSlice(cid, 'templates', next, { userId: user?.id, isDemo })
   }
 
   const useTemplate = (tpl) => {
@@ -87,7 +94,7 @@ export default function Templates() {
     }
     const next = [...templates, tpl]
     setTemplates(next)
-    localStorage.setItem(key, JSON.stringify(next))
+    syncWorkspaceSlice(cid, 'templates', next, { userId: user?.id, isDemo })
     toast(t('✓ Saved as template'))
   }
 
@@ -118,7 +125,7 @@ export default function Templates() {
       count++
     }
     setRecurrences(nextR)
-    saveRecurrences(activeCompany?.id, nextR)
+    saveRecurrences(cid, nextR, { userId: user?.id, isDemo })
     if (count) toast(t(count === 1 ? '✓ Created {count} recurring entry' : '✓ Created {count} recurring entries', { count }))
   }
 

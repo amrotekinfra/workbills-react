@@ -5,17 +5,8 @@ import { fmt, parseDate, getCatInfo, SYS_CATS, todayISO } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import { useProjectOptions } from '../hooks/useProjectOptions'
+import { getMaterialStockMap, loadInventoryData, saveInventoryData } from '../lib/inventoryStore'
 import s from './Inventory.module.css'
-
-// ── Default materials ───────────────────────────────────────────────────────
-
-const DEFAULT_MATERIALS = [
-  { id: 'mat_cement',    name: 'Cement',     unit: 'Bags',   emoji: '🧱', linkedCat: 'Cement',                 threshold: 50,  color: '#8a4a00' },
-  { id: 'mat_sand',      name: 'Sand',       unit: 'Loads',  emoji: '⛱️', linkedCat: 'Aggregates & Materials', threshold: 4,   color: '#ca8a04' },
-  { id: 'mat_aggregate', name: 'Aggregate',  unit: 'Loads',  emoji: '🪨', linkedCat: 'Aggregates & Materials', threshold: 4,   color: '#0369a1' },
-  { id: 'mat_steel',     name: 'Steel',      unit: 'MT',     emoji: '🔩', linkedCat: 'Steel & Iron',           threshold: 1,   color: '#374151' },
-  { id: 'mat_bricks',    name: 'Bricks',     unit: '×1000',  emoji: '🏠', linkedCat: null,                     threshold: 2,   color: '#dc2626' },
-]
 
 const UNITS = ['Bags', 'Loads', 'MT', 'Nos', '×1000', 'Sqm', 'Cum', 'Rmt', 'Ltr', 'Kg', 'Sets']
 
@@ -23,19 +14,6 @@ const COLORS_PALETTE = [
   '#3a6652','#e8920a','#0369a1','#7c3aed',
   '#8a4a00','#374151','#ca8a04','#dc2626','#16a34a','#0891b2',
 ]
-
-// ── localStorage helpers ────────────────────────────────────────────────────
-
-const KEY      = id => `wb_inv_${id}`
-const loadData = id => {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY(id)) || 'null')
-    if (!raw) return { materials: DEFAULT_MATERIALS, movements: [] }
-    if (!raw.materials?.length) raw.materials = DEFAULT_MATERIALS
-    return raw
-  } catch { return { materials: DEFAULT_MATERIALS, movements: [] } }
-}
-const saveData = (id, data) => localStorage.setItem(KEY(id), JSON.stringify(data))
 
 const uid = () => crypto.randomUUID
   ? crypto.randomUUID()
@@ -59,17 +37,29 @@ const stockColor = (qty, threshold) => {
 export default function Inventory() {
   const { t } = useI18n()
   const toast = useToast()
-  const { entries } = useStore()
+  const { entries, user, isDemo } = useStore()
   const { activeCompany } = usePersistedStore()
   const { projects, error: projectsError } = useProjectOptions()
   const cid  = activeCompany?.id || 'demo'
   const sym  = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
 
   // ── Persist state ─────────────────────────────────────────────────────────
-  const [data,      setData]      = useState(() => loadData(cid))
-  useEffect(() => { setData(loadData(cid)) }, [cid])
+  const [data,      setData]      = useState(() => loadInventoryData(cid))
+  useEffect(() => {
+    setData(loadInventoryData(cid))
+    const onSync = event => {
+      if (event.detail?.companyId === cid && event.detail.namespaces?.includes('inventory')) {
+        setData(loadInventoryData(cid))
+      }
+    }
+    window.addEventListener('wb-workspace-sync', onSync)
+    return () => window.removeEventListener('wb-workspace-sync', onSync)
+  }, [cid])
 
-  const persist = updated => { saveData(cid, updated); setData(updated) }
+  const persist = updated => {
+    saveInventoryData(cid, updated, { userId: user?.id, isDemo })
+    setData(updated)
+  }
 
   // ── UI state ──────────────────────────────────────────────────────────────
   const [view,        setView]      = useState('list')      // 'list' | 'detail'
@@ -167,17 +157,7 @@ export default function Inventory() {
   }
 
   // ── Derived: stock per material ───────────────────────────────────────────
-  const stockMap = useMemo(() => {
-    const map = {}
-    data.materials.forEach(m => { map[m.id] = { in: 0, out: 0 } })
-    data.movements.forEach(mv => {
-      if (!map[mv.materialId]) return
-      if (projFilter !== 'all' && mv.projectId && mv.projectId !== projFilter) return
-      if (mv.type === 'in')  map[mv.materialId].in  += mv.qty
-      if (mv.type === 'out') map[mv.materialId].out += mv.qty
-    })
-    return map
-  }, [data, projFilter])
+  const stockMap = useMemo(() => getMaterialStockMap(data, projFilter), [data, projFilter])
 
   const stockQty = id => (stockMap[id]?.in || 0) - (stockMap[id]?.out || 0)
 

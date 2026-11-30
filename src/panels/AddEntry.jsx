@@ -1,13 +1,17 @@
-import { useState, useRef, useEffect } from 'react'
-import { useStore, usePersistedStore, partnerConfig, ROLE } from '../store'
+import { useState, useRef, useEffect, useMemo } from 'react'
+import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { useEntries } from '../hooks/useEntries'
 import { useToast } from '../components/Toast'
 import { SYS_CATS, pCode, pColor, pBg, fmt, todayISO } from '../lib/supabase'
-import { sanitizeName, sanitizeDescription, validateAmount } from '../lib/validators'
+import { findDuplicateExpense, sanitizeName, sanitizeDescription, validateAmount } from '../lib/validators'
 import { DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT, getExpenseApprovalState } from '../lib/expenseApproval'
+import { DEFAULT_PROJECT_STAGES } from '../lib/projectFinance'
 import { useProjectOptions } from '../hooks/useProjectOptions'
 import { useI18n } from '../hooks/useI18n'
 import { compressImage } from '../lib/imageCompression'
+import { askAI } from '../lib/aiClient'
+import { readLocalSlice } from '../lib/companySync'
+import { loadInventoryData, recordInventoryMovement } from '../lib/inventoryStore'
 import s from './AddEntry.module.css'
 
 const PAY_MODES = ['UPI','Cash','Bank Transfer','Cheque']
@@ -16,7 +20,7 @@ export default function AddEntry() {
   const { t } = useI18n()
   const toast  = useToast()
   const { activeCompany, activeProjectId } = usePersistedStore()
-  const { user, role, entries, selPartner, selPayMode, editingId, customCats,
+  const { role, isDemo, user, entries, selPartner, selPayMode, editingId, customCats,
           setSelPartner, setSelPayMode, setEditingId, setPanel } = useStore()
   const { save, isSaving } = useEntries()
   const { projects, error: projectsError } = useProjectOptions()
@@ -37,13 +41,50 @@ export default function AddEntry() {
   ).approval_required
   const [cat,    setCat]    = useState('')
   const [projectId, setProjectId] = useState(activeProjectId || '')
+  const [stage,  setStage]  = useState('')
   const [notes,  setNotes]  = useState('')
   const [photo,  setPhoto]  = useState(null)
   const [preview,setPreview]= useState(null)
   const [existingPhotoUrl, setExistingPhotoUrl] = useState(null)
+  const [scanningReceipt, setScanningReceipt] = useState(false)
+  const [dupWarning, setDupWarning] = useState(null)
+  const [addToStock, setAddToStock] = useState(false)
+  const [stockMatId, setStockMatId] = useState('')
+  const [stockQty, setStockQty] = useState('')
   const [showSug, setShowSug] = useState(false)
   const camRef = useRef(), galRef = useRef()
   const previewUrlRef = useRef(null)
+
+  const inventoryData = useMemo(() => loadInventoryData(activeCompany?.id), [activeCompany?.id])
+  const linkedMaterials = useMemo(() =>
+    cat ? inventoryData.materials.filter(m => m.linkedCat === cat) : [],
+    [cat, inventoryData.materials]
+  )
+
+  const selectedProject = useMemo(() =>
+    projects.find(p => String(p.id) === String(projectId || '')),
+    [projects, projectId]
+  )
+  const projectStages = useMemo(() => {
+    if (!projectId) return []
+    const localMeta = readLocalSlice(activeCompany?.id || 'demo', 'project_meta', {})
+    const meta = localMeta?.[projectId] || {}
+    const stageBudgets = selectedProject?.stage_budgets && Object.keys(selectedProject.stage_budgets).length
+      ? selectedProject.stage_budgets
+      : (meta.stage_budgets || {})
+    const configured = Object.keys(stageBudgets)
+    return configured.length ? configured : DEFAULT_PROJECT_STAGES
+  }, [activeCompany?.id, projectId, selectedProject])
+
+  useEffect(() => {
+    if (linkedMaterials.length > 0) {
+      setStockMatId(current => linkedMaterials.some(m => m.id === current) ? current : linkedMaterials[0].id)
+    } else {
+      setAddToStock(false)
+      setStockMatId('')
+      setStockQty('')
+    }
+  }, [linkedMaterials])
 
   useEffect(() => () => {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
@@ -62,6 +103,7 @@ export default function AddEntry() {
       setAmt(String(e.amount || ''))
       setCat(e.category || '')
       setProjectId(e.project_id || '')
+      setStage(e.stage || '')
       setNotes(e.notes || '')
       setSelPayMode(e.payMode || 'UPI')
       if (e.partner) setSelPartner(e.partner)
@@ -99,8 +141,9 @@ export default function AddEntry() {
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
     previewUrlRef.current = null
     setDate(todayISO()); setPerson(''); setDesc(''); setAmt(''); setCat(''); setNotes('')
-    setProjectId(activeProjectId || '')
+    setProjectId(activeProjectId || ''); setStage('')
     setPhoto(null); setPreview(null); setExistingPhotoUrl(null)
+    setDupWarning(null); setAddToStock(false); setStockQty('')
     setSelPayMode('UPI'); setEditingId(null)
   }
 
@@ -149,6 +192,37 @@ export default function AddEntry() {
     }
   }
 
+  const scanReceipt = async () => {
+    if (!existingPhotoUrl?.startsWith('data:image/') || scanningReceipt) return
+    setScanningReceipt(true)
+    try {
+      const catNames = allCats.map(c => c.n).join(', ')
+      const raw = await askAI({
+        imageDataUrl: existingPhotoUrl,
+        maxTokens: 350,
+        temperature: 0,
+        messages: [{
+          role: 'user',
+          content: `Extract receipt or bill details as ONLY valid JSON (no markdown): {"person":"vendor/payee name","description":"brief items/purpose","amount":0,"category":"one of: ${catNames}","date":"YYYY-MM-DD or empty","payMode":"UPI|Cash|Bank Transfer|Cheque","notes":"bill or GST number if visible"}`,
+        }],
+      })
+      const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim())
+      if (parsed.person) setPerson(String(parsed.person).trim())
+      if (parsed.description) setDesc(String(parsed.description).trim())
+      if (Number(parsed.amount) > 0) setAmt(String(Math.round(Number(parsed.amount))))
+      if (parsed.category && allCats.some(c => c.n === parsed.category)) setCat(parsed.category)
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(parsed.date || ''))) setDate(parsed.date)
+      if (PAY_MODES.includes(parsed.payMode)) setSelPayMode(parsed.payMode)
+      if (parsed.notes) setNotes(String(parsed.notes).trim())
+      setDupWarning(null)
+      toast(t('✨ Receipt scanned — review & save'))
+    } catch (err) {
+      toast(err?.message || t('Could not scan receipt — enter details manually'))
+    } finally {
+      setScanningReceipt(false)
+    }
+  }
+
   const submit = async () => {
     if (!date)             { toast(t('Pick a date')); return }
     if (!person.trim())    { toast(t('Enter a person')); return }
@@ -156,6 +230,16 @@ export default function AddEntry() {
     const amount = validateAmount(amt.replace(/,/g, ''))
     if (!amount) { toast(t('Enter a valid amount')); return }
     if (!cat)              { toast(t('Select a category')); return }
+
+    if (!editingId && !dupWarning) {
+      const duplicate = findDuplicateExpense(entries, { date, person: person.trim(), amount })
+      if (duplicate) {
+        setDupWarning(duplicate)
+        toast(t('⚠️ Possible duplicate entry found — tap Save again to confirm'))
+        return
+      }
+    }
+
     try {
       await save({
         date,
@@ -164,6 +248,7 @@ export default function AddEntry() {
         amount,
         category: cat,
         projectId: projectId || null,
+        stage: stage || null,
         notes: sanitizeDescription(notes.trim()),
         payMode: selPayMode,
         photoFile: photo,
@@ -171,6 +256,20 @@ export default function AddEntry() {
         partnerCode: cfg.isSolo ? null : selPartner,
         editingId
       })
+
+      if (addToStock && stockMatId && Number(stockQty) > 0) {
+        const [y, m, d] = date.split('-')
+        recordInventoryMovement(activeCompany?.id, {
+          materialId: stockMatId,
+          type: 'in',
+          qty: Number(stockQty),
+          desc: desc.trim() || person.trim(),
+          date: y && m && d ? `${d}/${m}/${y}` : date,
+          projectId: projectId || null,
+          source: 'expense',
+        }, { userId: user?.id, isDemo })
+      }
+
       resetForm()
       setPanel('entries')
     } catch (err) {
@@ -203,7 +302,7 @@ export default function AddEntry() {
       <div className={s.form}>
         {/* Date */}
         <div><label className='lbl'>{t('Date')}</label>
-          <input className='inp' type='date' value={date} onChange={e => setDate(e.target.value)} /></div>
+          <input className='inp' type='date' value={date} onChange={e => { setDate(e.target.value); setDupWarning(null) }} /></div>
 
         {/* Partner buttons */}
         {cfg.isMulti && !isEmp && (
@@ -228,7 +327,7 @@ export default function AddEntry() {
         <div style={{ position: 'relative' }}>
           <label className='lbl'>{t('Person / Company')}</label>
           <input className='inp' placeholder={t('e.g. Sai Mestri, Raju Lorry')} value={person}
-            onChange={e => { setPerson(e.target.value); setShowSug(true) }}
+            onChange={e => { setPerson(e.target.value); setShowSug(true); setDupWarning(null) }}
             onBlur={() => setTimeout(() => setShowSug(false), 150)}
             onFocus={() => setShowSug(true)} autoComplete='off' />
           {showSug && suggestions.length > 0 && (
@@ -248,7 +347,7 @@ export default function AddEntry() {
         <div>
           <label className='lbl'>{t('Amount ({currency})', { currency: sym })}</label>
           <input className='inp' type='text' inputMode='numeric' placeholder={t('0')} value={amt}
-            onChange={e => setAmt(e.target.value.replace(/[^0-9,]/g, ''))}
+            onChange={e => { setAmt(e.target.value.replace(/[^0-9,]/g, '')); setDupWarning(null) }}
             style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-.5px' }} />
           {amt && !isNaN(parseFloat(amt.replace(/,/g, ''))) && (
             <div className={s.amtPreview}>{fmt(parseFloat(amt.replace(/,/g, '')), sym)}</div>
@@ -275,7 +374,7 @@ export default function AddEntry() {
 
         <div>
           <label className="lbl">{t('Project / Site')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
-          <select className="inp" value={projectId} onChange={e => setProjectId(e.target.value)}>
+          <select className="inp" value={projectId} onChange={e => { setProjectId(e.target.value); setStage('') }}>
             <option value="">{t('Company-wide / Unassigned')}</option>
             {projects.map(project => (
               <option key={project.id} value={project.id}>{project.emoji || '📁'} {project.name}</option>
@@ -283,6 +382,45 @@ export default function AddEntry() {
           </select>
           {projectsError && <div style={{fontSize:11,color:'var(--red)',marginTop:4}}>{t('Could not load projects: {error}', { error: projectsError.message })}</div>}
         </div>
+
+        {projectId && projectStages.length > 0 && (
+          <div>
+            <label className="lbl">{t('Construction Stage')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
+            <select className="inp" value={stage} onChange={e => setStage(e.target.value)}>
+              <option value="">{t('No stage')}</option>
+              {projectStages.map(st => (
+                <option key={st} value={st}>{t(st)}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {linkedMaterials.length > 0 && !editingId && (
+          <div className={s.stockBox}>
+            <label className={s.stockToggle}>
+              <input type="checkbox" checked={addToStock} onChange={e => setAddToStock(e.target.checked)} />
+              <span>📦 {t('Also add delivery to Inventory')}</span>
+            </label>
+            {addToStock && (
+              <div className={s.stockGrid}>
+                <select className="inp" value={stockMatId} onChange={e => setStockMatId(e.target.value)}>
+                  {linkedMaterials.map(m => (
+                    <option key={m.id} value={m.id}>{m.emoji} {t(m.name)} ({t(m.unit)})</option>
+                  ))}
+                </select>
+                <input
+                  className="inp"
+                  type="number"
+                  min="0"
+                  inputMode="decimal"
+                  placeholder={t('Qty received')}
+                  value={stockQty}
+                  onChange={e => setStockQty(e.target.value)}
+                />
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Notes */}
         <div><label className='lbl'>{t('Notes')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
@@ -294,7 +432,14 @@ export default function AddEntry() {
           {preview ? (
             <div className={s.photoWrap}>
               <img src={preview} alt={t('receipt')} className={s.photoImg} />
-              <button className={s.clearPhoto} onClick={clearPhoto}>✕ {t('Remove')}</button>
+              <div className={s.photoActionsRow}>
+                {existingPhotoUrl?.startsWith('data:image/') && !isDemo && (
+                  <button type="button" className={s.scanBtn} onClick={scanReceipt} disabled={scanningReceipt}>
+                    {scanningReceipt ? t('Scanning…') : `✨ ${t('Scan Receipt')}`}
+                  </button>
+                )}
+                <button type="button" className={s.clearPhoto} onClick={clearPhoto}>✕ {t('Remove')}</button>
+              </div>
             </div>
           ) : (
             <div className={s.photoBtns}>
@@ -309,9 +454,23 @@ export default function AddEntry() {
           )}
         </div>
 
+        {dupWarning && (
+          <div className={s.dupWarn} role="alert">
+            <span>⚠️ {t('Similar entry already exists: {person} · {amount} on {date}', {
+              person: dupWarning.person,
+              amount: fmt(dupWarning.amount, sym),
+              date: dupWarning.date,
+            })}</span>
+            <button type="button" onClick={() => setDupWarning(null)}>{t('Dismiss')}</button>
+          </div>
+        )}
+
         {/* Save */}
         <button className='btn-amber' onClick={submit} disabled={isSaving} style={{marginTop:8}}>
-          {isSaving ? t('Saving…') : isEmp && employeeNeedsApproval ? t('📤 Submit for Approval') : editingId ? t('✓ Update Entry') : t('💾 Save Entry')}
+          {isSaving ? t('Saving…')
+            : dupWarning ? t('⚠️ Save Duplicate Anyway')
+            : isEmp && employeeNeedsApproval ? t('📤 Submit for Approval')
+            : editingId ? t('✓ Update Entry') : t('💾 Save Entry')}
         </button>
         {editingId && (
           <button className='btn-ghost' onClick={() => { resetForm(); setEditingId(null) }} style={{marginTop:8}}>{t('Cancel')}</button>

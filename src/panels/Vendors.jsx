@@ -1,8 +1,10 @@
 import { useState, useMemo } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { useVendors } from '../hooks/useVendors'
+import { useEntries } from '../hooks/useEntries'
 import { useToast } from '../components/Toast'
 import { fmt, parseDate, getCatInfo, todayISO } from '../lib/supabase'
+import { shareWhatsAppText } from '../lib/shareUtils'
 import s from './Vendors.module.css'
 import Money from '../components/Money'
 import { useI18n } from '../hooks/useI18n'
@@ -15,8 +17,9 @@ export default function Vendors() {
   const { t } = useI18n()
   const toast = useToast()
   const { entries, vendorLedger } = useStore()
-  const { activeCompany } = usePersistedStore()
+  const { activeCompany, activeProjectId } = usePersistedStore()
   const { save, isSaving, remove } = useVendors()
+  const { save: saveExpense } = useEntries()
   const sym = activeCompany?.currency === 'USD' ? '$'
             : activeCompany?.currency === 'EUR' ? '€' : '₹'
 
@@ -31,6 +34,7 @@ export default function Vendors() {
   const [rcDate,  setRcDate]  = useState(todayISO())
   const [rcDesc,  setRcDesc]  = useState('')
   const [rcAmt,   setRcAmt]   = useState('')
+  const [logVendorExpense, setLogVendorExpense] = useState(true)
 
   // Add-new-vendor form state
   const [addName, setAddName] = useState('')
@@ -124,8 +128,37 @@ export default function Vendors() {
     if (!rcAmt || isNaN(+rcAmt) || +rcAmt<=0) { toast(t('Enter a valid amount')); return }
     if (!rcDesc.trim())                         { toast(t('Enter a description')); return }
     await save({ vendorName:selected, type:rcType, date:rcDate, description:rcDesc, amount:+rcAmt })
+    if (rcType === 'payment' && logVendorExpense) {
+      try {
+        await saveExpense({
+          date: rcDate,
+          person: selected,
+          description: rcDesc.trim(),
+          amount: +rcAmt,
+          category: topCats[0]?.[0] || 'Construction Supplies',
+          payMode: 'UPI',
+          projectId: activeProjectId || null,
+        })
+      } catch (err) {
+        toast(t('Payment saved, expense sync failed: {error}', { error: err?.message || '' }))
+      }
+    }
     toast(t(rcType==='credit' ? '📦 Credit recorded' : '💸 Payment recorded'))
     setView('detail')
+  }
+
+  const shareVendorStatement = async () => {
+    if (!selected) return
+    const text = [
+      `*${activeCompany?.name || 'WorkBills'} — Vendor Statement*`,
+      `Vendor: *${selected}*`,
+      `Credit Bills: ${fmt(selCred, sym)}`,
+      `Payments Made: ${fmt(selPaid, sym)}`,
+      `*Outstanding Due: ${fmt(selOut, sym)}*`,
+      `Direct Expense Bills: ${fmt(sel?.total || 0, sym)}`,
+    ].join('\n')
+    const res = await shareWhatsAppText(text, { title: `${selected} — ${t('Vendor Statement')}` })
+    if (res === 'copied') toast(t('✓ Statement copied'))
   }
 
   const handleDelete = async (src, id) => {
@@ -213,6 +246,12 @@ export default function Vendors() {
         <div><label className="lbl">{t('Description')}</label>
           <input className="inp" value={rcDesc} onChange={e=>setRcDesc(e.target.value)}
             placeholder={t(rcType==='credit'?'e.g. 200 bags OPC cement on credit':'e.g. NEFT transfer UTR123456')} /></div>
+        {rcType === 'payment' && (
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+            <input type="checkbox" checked={logVendorExpense} onChange={e => setLogVendorExpense(e.target.checked)} />
+            <span>📋 {t('Also log as Expense entry')}</span>
+          </label>
+        )}
         <button className="btn-amber" onClick={handleRecord} disabled={isSaving}>
           {isSaving?t('Saving…'):rcType==='credit'?t('📦 Record Credit'):t('💸 Record Payment')}
         </button>
@@ -268,6 +307,7 @@ export default function Vendors() {
       <div className={s.detailActions}>
         <button className={s.creditBtn} onClick={()=>openRecord('credit')}>📦 {t('Credit Delivery')}</button>
         <button className={s.payBtn}    onClick={()=>openRecord('payment')}>💸 {t('Record Payment')}</button>
+        <button className={s.creditBtn} onClick={shareVendorStatement}>💬 {t('WhatsApp')}</button>
       </div>
 
       <div className={s.ledgerWrap}>

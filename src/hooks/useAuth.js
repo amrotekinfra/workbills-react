@@ -1,13 +1,21 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useContext, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '../lib/supabase'
+import { QueryClientContext } from '@tanstack/react-query'
+import { supabase, SUPER_ADMIN_EMAIL, TEST_EMAIL } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 import { checkRateLimit, recordFailedAttempt, resetRateLimit, getCountdownString } from '../lib/rateLimiter'
 import { findCompanyForUser } from '../lib/authCompany'
 
+let inFlightShowApp = null
+
 export function useAuth() {
   const navigate = useNavigate()
-  const { setUser, setRole, setProjectIds, setIsDemo, setEntries, setCustomCats, setAuthReady } = useStore()
+  const queryClient = useContext(QueryClientContext)
+  const {
+    setUser, setRole, setProjectIds, setIsDemo,
+    setEntries, setCustomCats, setIncomes, setVendorLedger,
+    setEditingId, setEditingIncomeId, setPanel, setAuthReady,
+  } = useStore()
   const { setActiveCompany, clearActiveCompany } = usePersistedStore()
 
   const getPreferredSlug = () => {
@@ -30,25 +38,33 @@ export function useAuth() {
   }), [setRole, setProjectIds])
 
   // ── Show app after login ───────────────────────────────────
-  const showApp = useCallback(async (user) => {
-    console.log('showApp called', user.email),
+  const showApp = useCallback((user) => {
+    if (!user?.id) return Promise.resolve()
+    if (inFlightShowApp?.userId === user.id) return inFlightShowApp.promise
 
-    setUser(user)
-    setIsDemo(false)
-    setProjectIds([])
+    const promise = (async () => {
+      setUser(user)
+      setIsDemo(false)
+      setProjectIds([])
 
-    const superAdminEmail = import.meta.env.VITE_SUPER_ADMIN || ''
-    if (superAdminEmail && user.email.trim().toLowerCase() === superAdminEmail.toLowerCase()) {
-      navigate('/admin', { replace: true })
-      return
-    }
+      const superAdminEmail = SUPER_ADMIN_EMAIL || ''
+      if (superAdminEmail && user.email.trim().toLowerCase() === superAdminEmail.toLowerCase()) {
+        navigate('/admin', { replace: true })
+        return
+      }
 
-    const preferredSlug = getPreferredSlug()
-    const co = await findCompany(user, preferredSlug)
-    if (!co) { navigate('/register', { replace: true }); return }
+      const preferredSlug = getPreferredSlug()
+      const co = await findCompany(user, preferredSlug)
+      if (!co) { navigate('/register', { replace: true }); return }
 
-    setActiveCompany(co)
-    navigate(preferredSlug ? `/${preferredSlug}` : '/app', { replace: true })
+      setActiveCompany(co)
+      navigate(preferredSlug ? `/${preferredSlug}` : '/app', { replace: true })
+    })().finally(() => {
+      if (inFlightShowApp?.promise === promise) inFlightShowApp = null
+    })
+
+    inFlightShowApp = { userId: user.id, promise }
+    return promise
   }, [setUser, setProjectIds, setIsDemo, findCompany, setActiveCompany, navigate])
 
   // ── Init on mount ──────────────────────────────────────────
@@ -61,7 +77,7 @@ export function useAuth() {
         setAuthReady(true)
         return
       }
-    } catch (e) {
+    } catch {
       console.error('[initAuth] Failed to initialize (safe)')
     }
     // No session found — auth check is complete, guards can now run
@@ -71,7 +87,7 @@ export function useAuth() {
   // ── Google OAuth ───────────────────────────────────────────
   const loginGoogle = useCallback(async () => {
     // Check rate limit
-    const rateLimit = checkRateLimit(import.meta.env.VITE_TEST_EMAIL || 'user@example.com')
+    const rateLimit = checkRateLimit(TEST_EMAIL || 'user@example.com')
     if (rateLimit.limited) {
       const countdown = getCountdownString(rateLimit.minutesRemaining)
       throw new Error(`Too many login attempts. Try again in ${countdown}`)
@@ -88,23 +104,33 @@ export function useAuth() {
       })
       if (error) throw error
       // Success — reset rate limit
-      resetRateLimit(import.meta.env.VITE_TEST_EMAIL || 'user@example.com')
+      resetRateLimit(TEST_EMAIL || 'user@example.com')
     } catch (error) {
       // Track failed attempt
-      recordFailedAttempt(import.meta.env.VITE_TEST_EMAIL || 'user@example.com')
+      recordFailedAttempt(TEST_EMAIL || 'user@example.com')
       throw error
     }
   }, [])
 
   // ── Logout ─────────────────────────────────────────────────
   const logout = useCallback(() => {
+    inFlightShowApp = null
     supabase.auth.signOut({ scope: 'local' }).catch(() => {})
     setUser(null); setRole('owner'); setProjectIds([])
     setIsDemo(false)
     setEntries([]); setCustomCats([])
+    setIncomes([]); setVendorLedger([])
+    setEditingId(null); setEditingIncomeId(null)
+    setPanel('entries')
     clearActiveCompany()
+    queryClient?.clear()
     navigate('/', { replace: true })
-  }, [setUser, setRole, setProjectIds, setIsDemo, setEntries, setCustomCats, clearActiveCompany, navigate])
+  }, [
+    setUser, setRole, setProjectIds, setIsDemo,
+    setEntries, setCustomCats, setIncomes, setVendorLedger,
+    setEditingId, setEditingIncomeId, setPanel,
+    clearActiveCompany, queryClient, navigate,
+  ])
 
   // ── Demo mode ──────────────────────────────────────────────
   const loadDemo = useCallback(() => {

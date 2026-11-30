@@ -69,8 +69,19 @@
 .photoBtn:hover { border-color: var(--brand); background: var(--brand-xlt); color: var(--brand); border-style: solid; }
 .photoWrap     { display: flex; flex-direction: column; gap: 10px; }
 .photoImg      { width: 100%; max-height: 200px; object-fit: cover; border-radius: var(--rs); border: 1.5px solid var(--border-2); box-shadow: var(--shadow); }
-.clearPhoto    { font-size: 13px; font-weight: 700; color: var(--red); background: var(--red-lt); border: 1.5px solid var(--red-md); border-radius: var(--rs); padding: 10px; cursor: pointer; font-family: var(--ff); transition: all var(--trans-fast); }
+.photoActionsRow { display: flex; gap: 8px; flex-wrap: wrap; }
+.scanBtn       { flex: 1; font-size: 13px; font-weight: 700; color: #5b21b6; background: #f5f3ff; border: 1.5px solid #ddd6fe; border-radius: var(--rs); padding: 10px 12px; cursor: pointer; font-family: var(--ff); }
+.scanBtn:disabled { opacity: .6; cursor: wait; }
+.clearPhoto    { flex: 1; font-size: 13px; font-weight: 700; color: var(--red); background: var(--red-lt); border: 1.5px solid var(--red-md); border-radius: var(--rs); padding: 10px; cursor: pointer; font-family: var(--ff); transition: all var(--trans-fast); }
 .clearPhoto:hover { background: var(--red-md); }
+
+.stockBox    { padding: 12px 14px; background: var(--surface); border: 1.5px solid var(--border-2); border-radius: var(--rs); display: flex; flex-direction: column; gap: 10px; }
+.stockToggle { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--txt); cursor: pointer; }
+.stockGrid   { display: grid; grid-template-columns: 1fr 120px; gap: 8px; }
+@media (max-width: 420px) { .stockGrid { grid-template-columns: 1fr; } }
+
+.dupWarn { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: var(--rs); font-size: 12px; font-weight: 700; color: #92400e; }
+.dupWarn button { flex-shrink: 0; font-size: 12px; font-weight: 700; color: #92400e; text-decoration: underline; }
 
 /* ── Tablet: 2-column form layout ── */
 @media (min-width: 720px) {

@@ -22,37 +22,40 @@ export function useEntries() {
     staleTime: 30_000,
     queryFn: async () => {
       setSyncStatus('sync')
+      try {
+        let expenseQuery = supabase.from('expenses').select('*')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: false })
+          .limit(500)
+        if (role === 'employee') expenseQuery = expenseQuery.eq('created_by', user.id)
+        if (projectIds.length) expenseQuery = expenseQuery.in('project_id', projectIds)
 
-      let expenseQuery = supabase.from('expenses').select('*')
-        .eq('company_id', companyId)
-        .order('created_at', { ascending: false })
-        .limit(500)
-      if (role === 'employee') expenseQuery = expenseQuery.eq('created_by', user.id)
-      if (projectIds.length) expenseQuery = expenseQuery.in('project_id', projectIds)
+        const [catsRes, expRes] = await Promise.all([
+          supabase.from('categories').select('*').eq('company_id', companyId).order('created_at'),
+          expenseQuery,
+        ])
 
-      const [catsRes, expRes] = await Promise.all([
-        supabase.from('categories').select('*').eq('company_id', companyId).order('created_at'),
-        expenseQuery,
-      ])
+        if (catsRes.error) throw catsRes.error
+        if (expRes.error)  throw expRes.error
 
-      if (catsRes.error) throw catsRes.error
-      if (expRes.error)  throw expRes.error
+        const cats = (catsRes.data || []).map(r => ({ n: r.name, e: r.emoji, c: r.color }))
+        setCustomCats(cats)
 
-      const cats = (catsRes.data || []).map(r => ({ n: r.name, e: r.emoji, c: r.color }))
-      setCustomCats(cats)
-
-      const entries = (expRes.data || []).map(decodeEntry)
-      setEntries(entries)
-      setSyncStatus('live')
-      return entries
+        const entries = (expRes.data || []).map(decodeEntry)
+        setEntries(entries)
+        setSyncStatus('live')
+        return entries
+      } catch (error) {
+        setSyncStatus('err')
+        throw error
+      }
     },
-    onError: () => setSyncStatus('err')
   })
 
   // ── Save (insert or update) ────────────────────────────────
   const saveMut = useMutation({
     mutationFn: async ({ date, person, description, amount, category, notes, payMode,
-                         photoFile, existingPhotoUrl, partnerCode, projectId, editingId }) => {
+                         photoFile, existingPhotoUrl, partnerCode, projectId, stage, editingId }) => {
 
       if (projectIds.length && !projectIds.includes(String(projectId || ''))) {
         throw new Error('You can only add entries to your assigned project.')
@@ -77,6 +80,7 @@ export function useEntries() {
           existingPhotoUrl, partnerCode, editingId,
           photoData,
           projectId,
+          stage: stage || null,
           queuedAt: new Date().toISOString(),
         }
         addToOfflineQueue(queued)
@@ -84,6 +88,7 @@ export function useEntries() {
           id: queued.id, date: fmtDate(date), person, description, amount, category,
           notes, payMode, photoUrl: existingPhotoUrl, partner: partnerCode,
           project_id: projectId || null,
+          stage: stage || null,
           status: approvalState.status,
           approval_required: approvalState.approval_required,
         })
@@ -95,14 +100,14 @@ export function useEntries() {
 
       let finalPhotoUrl = existingPhotoUrl
       if (photoFile) {
-        const ext = photoFile.name.split('.').pop()
+        const ext = photoFile.name?.split('.').pop() || (photoFile.type === 'image/png' ? 'png' : 'jpg')
         const fn  = `${Date.now()}.${ext}`
         const { error: upErr } = await supabase.storage.from('receipts').upload(fn, photoFile)
         if (upErr) throw new Error('Photo upload failed: ' + upErr.message)
         finalPhotoUrl = supabase.storage.from('receipts').getPublicUrl(fn).data.publicUrl
       }
 
-      const finalDesc = encodeDesc(description, { notes, payMode })
+      const finalDesc = encodeDesc(description, { notes, payMode, stage })
       const isEmp = role === 'employee'
       const approvalState = getExpenseApprovalState(
         role,
@@ -139,6 +144,7 @@ export function useEntries() {
           category,
           notes,
           payMode,
+          stage: stage || null,
           photoUrl: dbRow.photo_url,
           project_id: dbRow.project_id,
           partner: dbRow.partner,
@@ -241,7 +247,7 @@ export function useEntries() {
         date: fmtDate(row.date),
         partner: role === 'employee' ? null : (row.partnerCode || null),
         person: row.person,
-        description: encodeDesc(row.description, { notes: row.notes, payMode: row.payMode }),
+        description: encodeDesc(row.description, { notes: row.notes, payMode: row.payMode, stage: row.stage }),
         amount: row.amount,
         category: row.category,
         photo_url: row.existingPhotoUrl || null,

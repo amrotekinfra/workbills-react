@@ -6,22 +6,30 @@ import { useToast } from '../components/Toast'
 import s from './Budget.module.css'
 import Money from '../components/Money'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
+import { readLocalSlice, syncWorkspaceSlice } from '../lib/companySync'
 
-const storageKey = id => `wb_budgets_${id}`
-
-const loadBudgets = (id) => {
-  try { return JSON.parse(localStorage.getItem(storageKey(id)) || '{}') } catch { return {} }
-}
-const saveBudgets = (id, data) => localStorage.setItem(storageKey(id), JSON.stringify(data))
+const loadBudgets = id => readLocalSlice(id || 'demo', 'budgets', {})
+const saveBudgets = (id, data, syncOpts) => syncWorkspaceSlice(id || 'demo', 'budgets', data, syncOpts)
 
 export default function Budget() {
   const { t } = useI18n()
   const toast = useToast()
-  const { entries, customCats } = useStore()
+  const { entries, customCats, user, isDemo } = useStore()
   const { activeCompany } = usePersistedStore()
   const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
 
   const [budgets, setBudgets] = useState(() => loadBudgets(activeCompany?.id))
+  useEffect(() => {
+    const cid = activeCompany?.id || 'demo'
+    setBudgets(loadBudgets(cid))
+    const onSync = event => {
+      if (event.detail?.companyId === cid && event.detail.namespaces?.includes('budgets')) {
+        setBudgets(loadBudgets(cid))
+      }
+    }
+    window.addEventListener('wb-workspace-sync', onSync)
+    return () => window.removeEventListener('wb-workspace-sync', onSync)
+  }, [activeCompany?.id])
   const [editing, setEditing] = useState(null)   // category name
   const [draft,   setDraft]   = useState('')
   const budgetDialogRef = useRef(null)
@@ -60,7 +68,7 @@ export default function Budget() {
     if (isNaN(val) || val < 0) { toast(t('Enter a valid amount')); return }
     const next = { ...budgets, [editing]: val }
     setBudgets(next)
-    saveBudgets(activeCompany?.id, next)
+    saveBudgets(activeCompany?.id, next, { userId: user?.id, isDemo })
     setEditing(null); setDraft('')
     toast(t('✓ Budget limit saved'))
   }
@@ -69,7 +77,7 @@ export default function Budget() {
     const next = { ...budgets }
     delete next[cat]
     setBudgets(next)
-    saveBudgets(activeCompany?.id, next)
+    saveBudgets(activeCompany?.id, next, { userId: user?.id, isDemo })
     toast(t('Limit removed'))
   }
 

@@ -5,6 +5,7 @@ import { useToast } from '../components/Toast'
 import { parseDate } from '../lib/supabase'
 import { useProjectOptions } from '../hooks/useProjectOptions'
 import { useI18n } from '../hooks/useI18n'
+import { shareWhatsAppText } from '../lib/shareUtils'
 import s from './Journal.module.css'
 
 /* ── Constants ───────────────────────────────────────────────────────────── */
@@ -391,6 +392,26 @@ export default function Journal() {
         )}
 
         <div className={s.detailActions}>
+          <button
+            type="button"
+            className="btn-prim"
+            onClick={async () => {
+              const dayTot = dayExpenses.reduce((sum, e) => sum + (e.amount || 0), 0)
+              const brief = [
+                `*${projectLabel(j.project_id)} — ${j.date}*`,
+                `Weather: ${t(wi.l)} · Progress: ${t(pi.l)}`,
+                j.workers_count > 0 ? `Workers on site: ${j.workers_count}` : null,
+                j.activities ? `Work: ${j.activities}` : null,
+                j.materials ? `Materials: ${j.materials}` : null,
+                j.observations ? `Issues/Notes: ${j.observations}` : null,
+                dayTot > 0 ? `Day Spend: ₹${Math.round(dayTot).toLocaleString('en-IN')} (${dayExpenses.length} entries)` : null,
+              ].filter(Boolean).join('\n')
+              const res = await shareWhatsAppText(brief, { title: `${t('Site Journal')} · ${j.date}` })
+              if (res === 'copied') toast(t('✓ Daily brief copied'))
+            }}
+          >
+            💬 {t('Share Brief')}
+          </button>
           <button className="btn-ghost" onClick={() => openNew(j.date, j.id)}>✏️ {t('Edit Entry')}</button>
           <button className={s.deleteBtn} onClick={() => handleDelete(j.id)}>🗑 {t('Delete')}</button>
         </div>

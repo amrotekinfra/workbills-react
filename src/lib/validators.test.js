@@ -7,7 +7,8 @@ import {
   sanitizeDescription,
   validateUrl,
   validateFields,
-  Validators
+  Validators,
+  findDuplicateExpense,
 } from '../lib/validators'
 
 
@@ -194,6 +195,37 @@ describe('Validators', () => {
       const result = validateFields(values, rules)
       expect(result.isValid).toBe(true)
       expect(Object.keys(result.errors).length).toBe(0)
+    })
+  })
+
+  describe('findDuplicateExpense', () => {
+    const entries = [
+      { id: '1', date: '15/06/2026', person: 'Ravi Traders', amount: 2500, status: 'approved' },
+      { id: '2', date: '16/06/2026', person: 'Suresh', amount: 800, status: 'rejected' },
+    ]
+
+    test('matches duplicate across date format variations and case', () => {
+      const dup = findDuplicateExpense(entries, {
+        date: '2026-06-15',
+        person: '  ravi traders ',
+        amount: '2500',
+      })
+      expect(dup?.id).toBe('1')
+    })
+
+    test('ignores the entry currently being edited and rejected entries', () => {
+      expect(findDuplicateExpense(entries, {
+        date: '2026-06-15',
+        person: 'Ravi Traders',
+        amount: 2500,
+        editingId: '1',
+      })).toBeNull()
+
+      expect(findDuplicateExpense(entries, {
+        date: '16/06/2026',
+        person: 'Suresh',
+        amount: 800,
+      })).toBeNull()
     })
   })
 })

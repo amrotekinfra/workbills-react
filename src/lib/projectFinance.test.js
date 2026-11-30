@@ -1,5 +1,7 @@
 import {
   calculateProjectPartnerFinance,
+  calculateProjectRetention,
+  calculateProjectStages,
   equalPartnerShares,
   isValidPartnerShares,
   resolvePartnerShares,
@@ -67,5 +69,48 @@ describe('project partner finance', () => {
     const shares = equalPartnerShares(['S', 'R', 'P3'])
     expect(shares).toEqual({ S: 33.33, R: 33.33, P3: 33.34 })
     expect(isValidPartnerShares(shares, ['S', 'R', 'P3'])).toBe(true)
+  })
+
+  test('tracks stage-wise BOQ budgets and flags overspend', () => {
+    const stages = calculateProjectStages(
+      [
+        { project_id: 'p1', stage: 'Foundation', amount: 45000, status: 'approved' },
+        { project_id: 'p1', stage: 'Foundation', amount: 10000, status: 'pending' },
+        { project_id: 'p1', stage: 'Structure', amount: 15000, status: 'rejected' },
+        { project_id: 'p2', stage: 'Foundation', amount: 90000, status: 'approved' },
+      ],
+      {
+        id: 'p1',
+        stage_budgets: { Foundation: 50000, Structure: 80000 },
+      },
+    )
+
+    expect(stages).toEqual([
+      { stage: 'Foundation', budget: 50000, spent: 55000, pct: 100, over: true },
+      { stage: 'Structure', budget: 80000, spent: 0, pct: 0, over: false },
+    ])
+  })
+
+  test('calculates client retention held and outstanding release', () => {
+    const retention = calculateProjectRetention(
+      [
+        { project_id: 'p1', amount: 100000 },
+        { project_id: 'p1', amount: 50000 },
+        { project_id: 'p2', amount: 99999 },
+      ],
+      {
+        id: 'p1',
+        retention_pct: 5,
+        retention_released: 2500,
+      },
+    )
+
+    expect(retention).toEqual({
+      retentionPct: 5,
+      billed: 150000,
+      heldTotal: 7500,
+      released: 2500,
+      outstanding: 5000,
+    })
   })
 })

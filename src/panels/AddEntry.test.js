@@ -1,8 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import AddEntry from './AddEntry'
 import { useStore, usePersistedStore } from '../store'
 import { useEntries } from '../hooks/useEntries'
 import { useToast } from '../components/Toast'
+import { askAI } from '../lib/aiClient'
+import { compressImage } from '../lib/imageCompression'
+import { recordInventoryMovement } from '../lib/inventoryStore'
 
 jest.mock('../store', () => ({
   useStore: jest.fn(),
@@ -23,6 +26,19 @@ jest.mock('../hooks/useProjectOptions', () => ({
   useProjectOptions: () => ({ projects: [], error: null }),
 }))
 
+jest.mock('../lib/aiClient', () => ({
+  askAI: jest.fn(),
+}))
+
+jest.mock('../lib/imageCompression', () => ({
+  compressImage: jest.fn(),
+}))
+
+jest.mock('../lib/inventoryStore', () => ({
+  ...jest.requireActual('../lib/inventoryStore'),
+  recordInventoryMovement: jest.fn(),
+}))
+
 jest.mock('../hooks/useI18n', () => ({
   useI18n: () => ({
     t: (key, values = {}) => String(key || '').replace(/\{(\w+)\}/g, (match, name) =>
@@ -32,7 +48,10 @@ jest.mock('../hooks/useI18n', () => ({
 }))
 
 jest.mock('../lib/supabase', () => ({
-  SYS_CATS: [{ n: 'Labour & Wages', e: '👷', c: '#065f46' }],
+  SYS_CATS: [
+    { n: 'Labour & Wages', e: '👷', c: '#065f46' },
+    { n: 'Cement', e: '🧱', c: '#92400e' },
+  ],
   pCode: index => ['S', 'R'][index] || `P${index + 1}`,
   pColor: () => '#3a6652',
   pBg: () => '#edf5f1',
@@ -41,12 +60,21 @@ jest.mock('../lib/supabase', () => ({
 }))
 
 describe('AddEntry panel', () => {
+  let save
+  let toast
+
   beforeEach(() => {
     jest.clearAllMocks()
     sessionStorage.clear()
+    localStorage.clear()
+    global.URL.createObjectURL = jest.fn(() => 'blob:mock-preview')
+    global.URL.revokeObjectURL = jest.fn()
+    save = jest.fn().mockResolvedValue('inserted')
+    toast = jest.fn()
     useStore.mockReturnValue({
       user: { id: 'u1' },
       role: 'employee',
+      isDemo: false,
       entries: [],
       selPartner: 'S',
       selPayMode: 'UPI',
@@ -65,8 +93,8 @@ describe('AddEntry panel', () => {
       },
       activeProjectId: '',
     })
-    useEntries.mockReturnValue({ save: jest.fn(), isSaving: false })
-    useToast.mockReturnValue(jest.fn())
+    useEntries.mockReturnValue({ save, isSaving: false })
+    useToast.mockReturnValue(toast)
   })
 
   test('renders for an employee and updates approval button label as amount changes', () => {
@@ -79,5 +107,100 @@ describe('AddEntry panel', () => {
 
     fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '5000' } })
     expect(screen.getByRole('button', { name: '💾 Save Entry' })).toBeInTheDocument()
+  })
+
+  test('warns before saving a duplicate entry and saves only after confirmation', async () => {
+    useStore.mockReturnValue({
+      user: { id: 'u1' },
+      role: 'owner',
+      isDemo: false,
+      entries: [
+        { id: 'e1', date: '29/11/2026', person: 'Ravi Traders', amount: 1200, status: 'approved' },
+      ],
+      selPartner: 'S',
+      selPayMode: 'UPI',
+      editingId: null,
+      customCats: [],
+      setSelPartner: jest.fn(),
+      setSelPayMode: jest.fn(),
+      setEditingId: jest.fn(),
+      setPanel: jest.fn(),
+    })
+
+    render(<AddEntry />)
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. Sai Mestri, Raju Lorry'), { target: { value: 'Ravi Traders' } })
+    fireEvent.change(screen.getByPlaceholderText('e.g. 50 bags OPC cement'), { target: { value: 'Cement bags' } })
+    fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '1200' } })
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'Labour & Wages' } })
+
+    fireEvent.click(screen.getByRole('button', { name: '💾 Save Entry' }))
+    expect(save).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(/Ravi Traders/)
+
+    fireEvent.click(screen.getByRole('button', { name: '⚠️ Save Duplicate Anyway' }))
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+  })
+
+  test('prompts and records inventory stock-in when saving a linked material expense', async () => {
+    render(<AddEntry />)
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. Sai Mestri, Raju Lorry'), { target: { value: 'Shree Cement' } })
+    fireEvent.change(screen.getByPlaceholderText('e.g. 50 bags OPC cement'), { target: { value: '40 bags OPC' } })
+    fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '16000' } })
+
+    const selects = screen.getAllByRole('combobox')
+    fireEvent.change(selects[0], { target: { value: 'Cement' } })
+
+    const stockCheckbox = screen.getByLabelText(/Also add delivery to Inventory/i)
+    fireEvent.click(stockCheckbox)
+    fireEvent.change(screen.getByPlaceholderText('Qty received'), { target: { value: '40' } })
+
+    fireEvent.click(screen.getByRole('button', { name: '💾 Save Entry' }))
+
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    expect(recordInventoryMovement).toHaveBeenCalledWith(
+      'company-1',
+      expect.objectContaining({
+        materialId: 'mat_cement',
+        type: 'in',
+        qty: 40,
+        source: 'expense',
+      }),
+      { userId: 'u1', isDemo: false },
+    )
+  })
+
+  test('scans an attached receipt photo via AI and pre-fills entry fields', async () => {
+    compressImage.mockResolvedValue({
+      blob: new Blob(['img'], { type: 'image/jpeg' }),
+      dataUrl: 'data:image/jpeg;base64,AQID',
+      name: 'bill.jpg',
+      type: 'image/jpeg',
+    })
+    askAI.mockResolvedValue(JSON.stringify({
+      person: 'UltraTech Supply',
+      description: '25 bags OPC',
+      amount: 9750,
+      category: 'Cement',
+      date: '2026-11-28',
+      payMode: 'UPI',
+      notes: 'INV-442',
+    }))
+
+    const { container } = render(<AddEntry />)
+    const fileInput = container.querySelectorAll('input[type="file"]')[1]
+    const file = new File(['abc'], 'bill.jpg', { type: 'image/jpeg' })
+    fireEvent.change(fileInput, { target: { files: [file] } })
+
+    const scanBtn = await screen.findByRole('button', { name: /Scan Receipt/i })
+    fireEvent.click(scanBtn)
+
+    await waitFor(() => expect(askAI).toHaveBeenCalledWith(expect.objectContaining({
+      imageDataUrl: 'data:image/jpeg;base64,AQID',
+    })))
+    expect(screen.getByPlaceholderText('e.g. Sai Mestri, Raju Lorry')).toHaveValue('UltraTech Supply')
+    expect(screen.getByPlaceholderText('e.g. 50 bags OPC cement')).toHaveValue('25 bags OPC')
+    expect(screen.getByPlaceholderText('0')).toHaveValue('9750')
   })
 })

@@ -20,7 +20,7 @@ export function useProjectOptions() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('projects')
-        .select('id,name,emoji,color')
+        .select('*')
         .eq('company_id', companyId)
         .order('created_at', { ascending: false })
       if (error) throw error

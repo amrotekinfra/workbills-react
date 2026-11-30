@@ -94,4 +94,56 @@ describe('/api/ai worker protection', () => {
     expect(response.status).toBe(404)
     expect(fetchAssets).toHaveBeenCalledTimes(1)
   })
+
+  it('forwards valid base64 receipt imageDataUrl to Anthropic content blocks', async () => {
+    const env = makeEnv()
+    const fetchMock = jest.spyOn(global, 'fetch')
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'user-ocr' }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ content: [{ text: '{"amount":1250}' }] }), { status: 200 }),
+      )
+
+    const request = new Request('https://workbills.example/api/ai', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-token',
+      },
+      body: JSON.stringify({
+        imageDataUrl: 'data:image/jpeg;base64,AQID',
+        messages: [{ role: 'user', content: 'Extract bill fields' }],
+      }),
+    })
+
+    const response = await worker.fetch(request, env)
+    expect(response.status).toBe(200)
+    const sentBody = JSON.parse(fetchMock.mock.calls[1][1].body)
+    expect(Array.isArray(sentBody.messages[0].content)).toBe(true)
+    expect(sentBody.messages[0].content[0]).toEqual({
+      type: 'image',
+      source: { type: 'base64', media_type: 'image/jpeg', data: 'AQID' },
+    })
+  })
+
+  it('rejects invalid imageDataUrl formats with 400', async () => {
+    const env = makeEnv()
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ id: 'user-ocr' }), { status: 200 }),
+    )
+
+    const request = new Request('https://workbills.example/api/ai', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-token',
+      },
+      body: JSON.stringify({
+        imageDataUrl: 'data:text/plain;base64,AA==',
+        messages: [{ role: 'user', content: 'Extract bill fields' }],
+      }),
+    })
+
+    const response = await worker.fetch(request, env)
+    expect(response.status).toBe(400)
+  })
 })

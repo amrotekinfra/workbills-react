@@ -7,7 +7,7 @@ import { useStore, usePersistedStore } from '../store'
 export function useVendors() {
   const {
     user,
-    vendorLedger, setVendorLedger,
+    setVendorLedger,
     addVendorLedger, dropVendorLedger,
     setSyncStatus,
   } = useStore()
@@ -21,18 +21,22 @@ export function useVendors() {
     staleTime: 30_000,
     queryFn:   async () => {
       setSyncStatus('sync')
-      const { data, error } = await supabase
-        .from('vendor_ledger')
-        .select('*')
-        .eq('company_id', companyId)
-        .order('created_at', { ascending: false })
-        .limit(1000)
-      if (error) throw error
-      setVendorLedger(data || [])
-      setSyncStatus('live')
-      return data
+      try {
+        const { data, error } = await supabase
+          .from('vendor_ledger')
+          .select('*')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: false })
+          .limit(1000)
+        if (error) throw error
+        setVendorLedger(data || [])
+        setSyncStatus('live')
+        return data
+      } catch (error) {
+        setSyncStatus('err')
+        throw error
+      }
     },
-    onError: () => setSyncStatus('err'),
   })
 
   // ── Save (insert) a credit or payment row ─────────────────────────────────

@@ -1,3 +1,5 @@
+import { readLocalSlice, syncWorkspaceSlice } from './companySync'
+
 export const csvDownload = (filename, columns, rows) => {
   const escape = value => `"${String(value ?? '').replace(/"/g, '""')}"`
   const csv = [
@@ -17,31 +19,33 @@ export const csvDownload = (filename, columns, rows) => {
 
 export const auditKey = companyId => `wb_audit_${companyId || 'demo'}`
 
-export const addAuditEvent = (companyId, event) => {
-  const key = auditKey(companyId)
-  let items = []
-  try { items = JSON.parse(localStorage.getItem(key) || '[]') } catch { items = [] }
+export const addAuditEvent = (companyId, event, syncOpts) => {
+  const cid = companyId || 'demo'
+  const items = getAuditEvents(cid)
   items.unshift({
     id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
     at: new Date().toISOString(),
     ...event,
   })
-  localStorage.setItem(key, JSON.stringify(items.slice(0, 500)))
-  return items[0]
+  const trimmed = items.slice(0, 500)
+  syncWorkspaceSlice(cid, 'audit', trimmed, syncOpts)
+  return trimmed[0]
 }
 
 export const getAuditEvents = companyId => {
-  try { return JSON.parse(localStorage.getItem(auditKey(companyId)) || '[]') } catch { return [] }
+  const rows = readLocalSlice(companyId || 'demo', 'audit', [])
+  return Array.isArray(rows) ? rows : []
 }
 
 export const recurrenceKey = companyId => `wb_recurrences_${companyId || 'demo'}`
 
 export const getRecurrences = companyId => {
-  try { return JSON.parse(localStorage.getItem(recurrenceKey(companyId)) || '[]') } catch { return [] }
+  const rows = readLocalSlice(companyId || 'demo', 'recurrences', [])
+  return Array.isArray(rows) ? rows : []
 }
 
-export const saveRecurrences = (companyId, items) =>
-  localStorage.setItem(recurrenceKey(companyId), JSON.stringify(items))
+export const saveRecurrences = (companyId, items, syncOpts) =>
+  syncWorkspaceSlice(companyId || 'demo', 'recurrences', items, syncOpts)
 
 export const isRecurrenceDue = item => {
   if (!item?.nextDate) return false

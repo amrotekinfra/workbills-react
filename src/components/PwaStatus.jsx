@@ -37,8 +37,8 @@ export default function PwaStatus() {
     if (media.matches) return
 
     const onInstallPrompt = event => {
-      event.preventDefault()
       if (localStorage.getItem('wb-install-dismissed') === 'true') return
+      event.preventDefault()
       setInstallPrompt(event)
       setShowInstall(true)
     }

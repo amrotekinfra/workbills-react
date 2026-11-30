@@ -93,3 +93,60 @@ export const calculateProjectPartnerFinance = ({
     settlement,
   }
 }
+
+export const DEFAULT_PROJECT_STAGES = [
+  'Foundation',
+  'Structure',
+  'Masonry & Plaster',
+  'Electrical & Plumbing',
+  'Finishing',
+]
+
+export const calculateProjectStages = (entries = [], project = {}) => {
+  const stageBudgets = project?.stage_budgets && typeof project.stage_budgets === 'object'
+    ? project.stage_budgets
+    : {}
+  const spentByStage = {}
+
+  entries.forEach(entry => {
+    if (String(entry.project_id || '') !== String(project?.id || '')) return
+    if (entry.status === 'rejected') return
+    const stageName = entry.stage?.trim()
+    if (!stageName) return
+    spentByStage[stageName] = (spentByStage[stageName] || 0) + (Number(entry.amount) || 0)
+  })
+
+  const stageNames = Array.from(new Set([
+    ...Object.keys(stageBudgets),
+    ...Object.keys(spentByStage),
+  ]))
+
+  return stageNames.map(stage => {
+    const budget = Number(stageBudgets[stage]) || 0
+    const spent = spentByStage[stage] || 0
+    return {
+      stage,
+      budget,
+      spent,
+      pct: budget > 0 ? Math.min(100, (spent / budget) * 100) : 0,
+      over: budget > 0 && spent > budget,
+    }
+  })
+}
+
+export const calculateProjectRetention = (incomes = [], project = {}) => {
+  const retentionPct = Math.max(0, Math.min(100, Number(project?.retention_pct) || 0))
+  const released = Math.max(0, Number(project?.retention_released) || 0)
+  const billed = incomes
+    .filter(row => String(row.project_id || '') === String(project?.id || ''))
+    .reduce((sum, row) => sum + (Number(row.amount) || 0), 0)
+  const heldTotal = (billed * retentionPct) / 100
+  const outstanding = Math.max(0, heldTotal - released)
+  return {
+    retentionPct,
+    billed,
+    heldTotal,
+    released,
+    outstanding,
+  }
+}

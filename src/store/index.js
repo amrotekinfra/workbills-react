@@ -1,12 +1,12 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { P_CODES } from '../lib/supabase'
 import { isSupportedLocale } from '../i18n/locales'
 
 // ── Role permissions ────────────────────────────────────────
 export const ROLE = {
   canSeeSummary:  r => ['owner', 'partner'].includes(r),
   canSeeDash:     r => ['owner', 'partner'].includes(r),
+  canSeeFinance:  r => ['owner', 'partner'].includes(r),
   canEdit:        r => ['owner', 'partner'].includes(r),
   canDelete:      r => ['owner', 'partner'].includes(r),
   canApprove:     r => ['owner', 'partner'].includes(r),
@@ -59,7 +59,7 @@ export const usePersistedStore = create(
 )
 
 // ── Session slice (in-memory only) ──────────────────────────
-export const useStore = create((set, get) => ({
+export const useStore = create((set) => ({
 
   // Auth
   user:     null,

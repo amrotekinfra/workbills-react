@@ -1,8 +1,11 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useStore, usePersistedStore }     from '../store'
-import { fmt, parseDate, getCatInfo, todayISO } from '../lib/supabase'
+import { parseDate, getCatInfo, todayISO } from '../lib/supabase'
 import { useToast }                        from '../components/Toast'
 import { useEntries }                      from '../hooks/useEntries'
+import { readLocalSlice, syncWorkspaceSlice } from '../lib/companySync'
+import { calculateWorkerMuster, formatWorkerSlipWhatsApp, getLast7DaysRange } from '../lib/musterRoll'
+import { shareWhatsAppText }               from '../lib/shareUtils'
 import s from './Workers.module.css'
 import Money from '../components/Money'
 import { useI18n } from '../hooks/useI18n'
@@ -13,19 +16,33 @@ const avatarColor = n => COLORS[(n?.charCodeAt(0)||0) % COLORS.length]
 export default function Workers() {
   const { t } = useI18n()
   const toast = useToast()
-  const { entries, customCats } = useStore()
+  const { entries, customCats, user, isDemo } = useStore()
   const { activeCompany, activeProjectId } = usePersistedStore()
   const { save, isSaving }      = useEntries()
   const sym = activeCompany?.currency === 'USD' ? '$'
             : activeCompany?.currency === 'EUR' ? '€' : '₹'
+  const cid = activeCompany?.id || 'demo'
 
   const [search,   setSearch]   = useState('')
   const [selected, setSelected] = useState(null)
   const [showForm, setShowForm] = useState(false)
-  const attendanceKey = `wb_attendance_${activeCompany?.id || 'demo'}`
-  const [attendance, setAttendance] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(attendanceKey) || '{}') } catch { return {} }
-  })
+  const [attendance, setAttendance] = useState(() => readLocalSlice(cid, 'attendance', {}))
+  const [rates, setRates] = useState(() => readLocalSlice(cid, 'worker_rates', {}))
+
+  useEffect(() => {
+    setAttendance(readLocalSlice(cid, 'attendance', {}))
+    setRates(readLocalSlice(cid, 'worker_rates', {}))
+  }, [cid])
+
+  useEffect(() => {
+    const onSync = event => {
+      if (event.detail?.companyId !== cid) return
+      if (event.detail.namespaces?.includes('attendance')) setAttendance(readLocalSlice(cid, 'attendance', {}))
+      if (event.detail.namespaces?.includes('worker_rates')) setRates(readLocalSlice(cid, 'worker_rates', {}))
+    }
+    window.addEventListener('wb-workspace-sync', onSync)
+    return () => window.removeEventListener('wb-workspace-sync', onSync)
+  }, [cid])
 
   // Record-payment form state
   const [fName, setFName]   = useState('')
@@ -68,9 +85,9 @@ export default function Workers() {
     return Object.keys(personMap).filter(n => n.toLowerCase().includes(fName.toLowerCase())).slice(0,5)
   }, [fName, fSug, personMap])
 
-  const openForm = (namePreset='') => {
-    setFName(namePreset); setFCat('Labour & Wages'); setFAmt('');
-    setFDate(todayISO()); setFDesc(''); setFMode('Cash')
+  const openForm = (namePreset='', { amountPreset='', descPreset='', catPreset='Labour & Wages' } = {}) => {
+    setFName(namePreset); setFCat(catPreset); setFAmt(amountPreset ? String(amountPreset) : '');
+    setFDate(todayISO()); setFDesc(descPreset); setFMode('Cash')
     setShowForm(true)
   }
 
@@ -91,6 +108,50 @@ export default function Workers() {
     })
     toast(t('✅ Payment recorded'))
     setShowForm(false)
+  }
+
+  const todayKey = todayISO()
+  const weekRange = useMemo(() => getLast7DaysRange(todayKey), [todayKey])
+  const selectedMuster = useMemo(() => {
+    if (!selected) return null
+    return calculateWorkerMuster({
+      workerName: selected,
+      attendance,
+      dailyRate: rates[selected] || 0,
+      entries,
+      fromISO: weekRange.fromISO,
+      toISO: weekRange.toISO,
+    })
+  }, [selected, attendance, rates, entries, weekRange])
+
+  const markAttendance = (status) => {
+    if (!selected) return
+    const next = { ...attendance, [todayKey]: { ...(attendance[todayKey] || {}), [selected]: status } }
+    setAttendance(next)
+    syncWorkspaceSlice(cid, 'attendance', next, { userId: user?.id, isDemo })
+    toast(t(status === 'present' ? '✓ Marked present' : status === 'half' ? '✓ Marked half day' : '✓ Marked absent'))
+  }
+
+  const updateRate = value => {
+    if (!selected) return
+    const num = Math.max(0, Number(value) || 0)
+    const next = { ...rates, [selected]: num }
+    setRates(next)
+    syncWorkspaceSlice(cid, 'worker_rates', next, { userId: user?.id, isDemo })
+  }
+
+  const shareSlip = async () => {
+    if (!selected || !selectedMuster) return
+    const text = formatWorkerSlipWhatsApp({
+      companyName: activeCompany?.name,
+      workerName: selected,
+      sym,
+      fromISO: weekRange.fromISO,
+      toISO: weekRange.toISO,
+      muster: selectedMuster,
+    })
+    const res = await shareWhatsAppText(text, { title: `${selected} — ${t('Weekly Wage Slip')}` })
+    if (res === 'copied') toast(t('✓ Wage slip copied'))
   }
 
   // ── FORM VIEW ─────────────────────────────────────────────────────────────
@@ -174,15 +235,6 @@ export default function Workers() {
     </div>
   )
 
-  const todayKey = todayISO()
-  const markAttendance = (status) => {
-    if (!selected) return
-    const next = { ...attendance, [todayKey]: { ...(attendance[todayKey] || {}), [selected]: status } }
-    setAttendance(next)
-    localStorage.setItem(attendanceKey, JSON.stringify(next))
-    toast(t(status === 'present' ? '✓ Marked present' : '✓ Marked absent'))
-  }
-
   // ── DETAIL VIEW ───────────────────────────────────────────────────────────
   if (selected && sel) return (
     <div className={s.panel}>
@@ -192,15 +244,73 @@ export default function Workers() {
         <button className={s.recordBtn} onClick={() => openForm(sel.name)}>{t('+ Record')}</button>
       </div>
 
-      <div className="card" style={{margin:'0 14px 12px',padding:12,display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
-        <div style={{minWidth:0}}>
-          <strong>{t("Today's attendance")}</strong>
-          <div style={{fontSize:11,color:'var(--txt3)'}}>{attendance[todayKey]?.[sel.name] ? t(attendance[todayKey][sel.name]) : t('Not marked')}</div>
+      <div className="card" style={{margin:'0 14px 12px',padding:12,display:'flex',flexDirection:'column',gap:10}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8}}>
+          <div style={{minWidth:0}}>
+            <strong>{t("Today's attendance")}</strong>
+            <div style={{fontSize:11,color:'var(--txt3)'}}>{attendance[todayKey]?.[sel.name] ? t(attendance[todayKey][sel.name]) : t('Not marked')}</div>
+          </div>
+          <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+            <button className="btn-prim" onClick={()=>markAttendance('present')}>✓ {t('Present')}</button>
+            <button className="btn-ghost" style={{width:'auto',minHeight:40,padding:'9px 12px'}} onClick={()=>markAttendance('half')}>½ {t('Half day')}</button>
+            <button className="btn-ghost" style={{width:'auto',minHeight:40,padding:'9px 12px'}} onClick={()=>markAttendance('absent')}>{t('Absent')}</button>
+          </div>
         </div>
-        <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
-          <button className="btn-prim" onClick={()=>markAttendance('present')}>✓ {t('Present')}</button>
-          <button className="btn-ghost" style={{width:'auto',minHeight:40,padding:'9px 16px'}} onClick={()=>markAttendance('absent')}>{t('Absent')}</button>
+
+        <div className={s.musterBar}>
+          <div className={s.rateField}>
+            <label htmlFor="worker-daily-rate" className={s.rateLbl}>{t('Daily rate ({currency})', { currency: sym })}</label>
+            <input
+              id="worker-daily-rate"
+              className="inp"
+              type="number"
+              min="0"
+              inputMode="decimal"
+              placeholder="0"
+              value={rates[sel.name] || ''}
+              onChange={e => updateRate(e.target.value)}
+            />
+          </div>
+          {selectedMuster && (
+            <div className={s.musterStats}>
+              <div className={s.musterRow}>
+                <span>{t('Last 7 days ({days}d)', { days: selectedMuster.effectiveDays })}</span>
+                <strong><Money amount={selectedMuster.earned} sym={sym} size='sm' /></strong>
+              </div>
+              <div className={s.musterRow}>
+                <span>{t('Paid + Advances (7d)')}</span>
+                <strong><Money amount={selectedMuster.wagesPaid + selectedMuster.advances} sym={sym} size='sm' /></strong>
+              </div>
+              <div className={s.musterRow}>
+                <span>{t('Net payable')}</span>
+                <strong className={selectedMuster.netPayable > 0 ? s.accent : ''}>
+                  <Money amount={selectedMuster.netPayable} sym={sym} size='sm' />
+                </strong>
+              </div>
+            </div>
+          )}
         </div>
+
+        {selectedMuster && (
+          <div className={s.musterActions}>
+            {selectedMuster.netPayable > 0 && (
+              <button
+                type="button"
+                className="btn-amber"
+                style={{ minHeight: 40, padding: '8px 14px', fontSize: 13 }}
+                onClick={() => openForm(sel.name, {
+                  amountPreset: Math.round(selectedMuster.netPayable),
+                  descPreset: `Weekly wage settlement (${weekRange.fromISO} to ${weekRange.toISO})`,
+                })}
+              >
+                💸 {t('Settle Net Payable')}
+              </button>
+            )}
+            <button type="button" className="btn-ghost" style={{ minHeight: 40, padding: '8px 14px', fontSize: 13 }} onClick={shareSlip}>
+              💬 {t('WhatsApp Slip')}
+            </button>
+          </div>
+        )}
       </div>
 
       <div className={s.detailKpis}>

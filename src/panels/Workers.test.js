@@ -92,4 +92,36 @@ describe('Workers payment form', () => {
     expect(input).not.toHaveFocus()
     expect(input).not.toHaveAttribute('autofocus')
   })
+
+  test('tracks half-day muster roll, daily rate, and settles net payable', async () => {
+    localStorage.clear()
+    useStore.mockReturnValue({
+      user: { id: 'u1' },
+      isDemo: false,
+      entries: [
+        {
+          id: 'w1',
+          person: 'Raju',
+          category: 'Labour & Wages',
+          amount: 200,
+          date: '29/11/2026',
+          status: 'approved',
+          payMode: 'Cash',
+        },
+      ],
+      customCats: [],
+    })
+
+    render(<Workers />)
+    fireEvent.click(screen.getByText('Raju'))
+
+    fireEvent.change(screen.getByLabelText(/Daily rate/i), { target: { value: '500' } })
+    fireEvent.click(screen.getByRole('button', { name: /Half day/i }))
+
+    const settleBtn = await screen.findByRole('button', { name: /Settle Net Payable/i })
+    fireEvent.click(settleBtn)
+
+    expect(screen.getByPlaceholderText('e.g. Raju Mestri, Suresh Labour')).toHaveValue('Raju')
+    expect(screen.getByPlaceholderText('0')).toHaveValue(50)
+  })
 })

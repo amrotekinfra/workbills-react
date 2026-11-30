@@ -11,33 +11,35 @@ import { supabase } from '../lib/supabase'
 import DemoWelcome from '../components/DemoWelcome'
 import AddEntry   from '../panels/AddEntry'
 import Entries    from '../panels/Entries'
-import Summary    from '../panels/Summary'
-import DailyDash  from '../panels/DailyDash'
-import Approvals  from '../panels/Approvals'
-import Budget     from '../panels/Budget'
-import Categories from '../panels/Categories'
-import Projects   from '../panels/Projects'
-import Team       from '../panels/Team'
-import Workers    from '../panels/Workers'
-import Templates  from '../panels/Templates'
-import WA         from '../panels/WA'
-import SharePanel from '../panels/Share'
-import Vendors    from '../panels/Vendors'
+const Summary    = lazy(() => import('../panels/Summary'))
+const DailyDash  = lazy(() => import('../panels/DailyDash'))
+const Approvals  = lazy(() => import('../panels/Approvals'))
+const Budget     = lazy(() => import('../panels/Budget'))
+const Categories = lazy(() => import('../panels/Categories'))
+const Projects   = lazy(() => import('../panels/Projects'))
+const Team       = lazy(() => import('../panels/Team'))
+const Workers    = lazy(() => import('../panels/Workers'))
+const Templates  = lazy(() => import('../panels/Templates'))
+const WA         = lazy(() => import('../panels/WA'))
+const SharePanel = lazy(() => import('../panels/Share'))
+const Vendors    = lazy(() => import('../panels/Vendors'))
 const Invoice = lazy(() => import('../panels/Invoice'))
 const Inventory = lazy(() => import('../panels/Inventory'))
-import AddIncome  from '../panels/AddIncome'
-import IncomeLedger from '../panels/IncomeLedger'
-import PnL        from '../panels/PnL'
-import Journal    from '../panels/Journal'
+const AddIncome  = lazy(() => import('../panels/AddIncome'))
+const IncomeLedger = lazy(() => import('../panels/IncomeLedger'))
+const PnL        = lazy(() => import('../panels/PnL'))
+const Journal    = lazy(() => import('../panels/Journal'))
 const GSTLedger = lazy(() => import('../panels/GSTLedger'))
 const EquipmentTracker = lazy(() => import('../panels/EquipmentTracker'))
-import AuditLog from '../panels/AuditLog'
+const AuditLog = lazy(() => import('../panels/AuditLog'))
 const AI = lazy(() => import('../panels/AI'))
 const ComplianceDocuments = lazy(() => import('../panels/ComplianceDocuments'))
 import StubPanel  from '../panels/StubPanel'
 import { useProjectOptions } from '../hooks/useProjectOptions'
 import { useI18n } from '../hooks/useI18n'
 import LanguageSelect from '../components/LanguageSelect'
+import AlertsBell from '../components/AlertsBell'
+import { pullWorkspaceSlices } from '../lib/companySync'
 import s from './AppShell.module.css'
 
 const NAV_ITEMS = [
@@ -78,6 +80,9 @@ const BOTTOM_NAV = [
 const canAccessPanel = (id, role, isDemo) => {
   if (id === 'summary') return ROLE.canSeeSummary(role)
   if (id === 'dash') return ROLE.canSeeDash(role)
+  if (['addincome', 'income', 'pnl', 'share', 'invoice', 'budget'].includes(id)) {
+    return ROLE.canSeeFinance(role)
+  }
   if (id === 'gst') return ROLE.canManageGST(role)
   if (id === 'audit') return ROLE.canViewAudit(role)
   if (id === 'compliance') return ROLE.canManageCompliance(role) && !isDemo
@@ -89,7 +94,7 @@ export default function AppShell() {
   const toast = useToast()
   const { t, formatNumber } = useI18n()
   const { logout } = useAuth()
-  const { user, role, isDemo, projectIds, panel, setPanel, entries } = useStore()
+  const { role, isDemo, projectIds, panel, setPanel, entries } = useStore()
   const [authLoading, setAuthLoading] = useState(true)
   const { activeCompany, activeProjectId, setActiveProjectId, offlineQueue } = usePersistedStore()
   const { projects, isLoading: projectsLoading } = useProjectOptions()
@@ -188,6 +193,7 @@ export default function AppShell() {
   useEffect(() => {
     if (!activeCompany?.id || isDemo) return
     refetch()
+    pullWorkspaceSlices(activeCompany.id, { isDemo })
     if (chRef.current)   supabase.removeChannel(chRef.current)
     if (chVLRef.current) supabase.removeChannel(chVLRef.current)
     chRef.current   = startRealtime()
@@ -310,6 +316,7 @@ export default function AppShell() {
             </button>
           )}
           {!isDemo && <button className={s.switchBtn} onClick={() => nav('/login')}>⇄ {t('Switch')}</button>}
+          <AlertsBell onNavigate={go} />
           <LanguageSelect />
           <button className={s.helpBtn} aria-label={t('Help')} onClick={() => setMoreOpen(v=>!v)}>?</button>
           <button className={s.signOutBtn} onClick={logout}>{t('Sign out')}</button>
@@ -322,25 +329,27 @@ export default function AppShell() {
         {/* Desktop sidebar */}
         <aside className={s.sidebar}>
           <nav className={s.sideNav}>
-            {groups.map(g => (
-              <div key={g.label} className={s.navGroup}>
-                {g.label && <div className={s.navGroupLbl}>{t(g.label)}</div>}
-                {g.ids.map(id => {
-                  const item = NAV_ITEMS.find(n => n.id === id)
-                  if (!item || !canAccessPanel(id, role, isDemo)) return null
-                  return (
+            {groups.map(g => {
+              const visibleItems = g.ids
+                .map(id => NAV_ITEMS.find(n => n.id === id))
+                .filter(item => item && canAccessPanel(item.id, role, isDemo))
+              if (visibleItems.length === 0) return null
+              return (
+                <div key={g.label} className={s.navGroup}>
+                  {g.label && <div className={s.navGroupLbl}>{t(g.label)}</div>}
+                  {visibleItems.map(item => (
                     <button
-                      key={id}
-                      className={s.sideItem + (panel===id ? ' '+s.sideItemActive : '') + (item.primary ? ' '+s.sideItemPrimary : '')}
-                      onClick={() => go(id)}
+                      key={item.id}
+                      className={s.sideItem + (panel===item.id ? ' '+s.sideItemActive : '') + (item.primary ? ' '+s.sideItemPrimary : '')}
+                      onClick={() => go(item.id)}
                     >
                       <span className={s.sideIcon}>{item.icon}</span>
                       <span className={s.sideLbl}>{t(item.label)}</span>
                     </button>
-                  )
-                })}
-              </div>
-            ))}
+                  ))}
+                </div>
+              )
+            })}
           </nav>
           <button className={s.sideSignOut} onClick={logout}>{t('Sign out')}</button>
         </aside>
@@ -350,7 +359,7 @@ export default function AppShell() {
           {role && role !== 'owner' && (
             <div className={s.roleBanner}>
               <span className={s.rolePill}>{t(role.toUpperCase())}</span>
-              {role==='employee' ? t('View-only — entries need approval.') : t('Partner access — full dashboard.')}
+              {role==='employee' ? t('Employee access — expenses within your limit auto-approve.') : t('Partner access — full dashboard.')}
             </div>
           )}
           <div className={s.panelWrap}>

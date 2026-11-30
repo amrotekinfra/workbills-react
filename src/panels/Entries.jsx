@@ -21,6 +21,7 @@ export default function Entries() {
   const [selected, setSelected] = useState(new Set())
   const [statusFilter, setStatusFilter] = useState('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
+  const [missingReceiptOnly, setMissingReceiptOnly] = useState(false)
   const [showAdvanced, setShowAdvanced] = useState(false)
   const longRef = useRef()
 
@@ -40,6 +41,7 @@ export default function Entries() {
   const filtered = entries.filter(e => {
     if (statusFilter !== 'all' && (e.status || 'approved') !== statusFilter) return false
     if (categoryFilter !== 'all' && e.category !== categoryFilter) return false
+    if (missingReceiptOnly && e.photoUrl) return false
     if (filterMonth) {
       const p = e.date?.split('/')
       if (!p || p.length !== 3 || `${p[2]}-${p[1]}` !== filterMonth) return false
@@ -105,6 +107,10 @@ export default function Entries() {
             {[...new Set(entries.map(e => e.category).filter(Boolean))].sort().map(cat =>
               <option key={cat} value={cat}>{t(cat)}</option>)}
           </select>
+          <label style={{ gridColumn:'1 / -1', display:'flex', alignItems:'center', gap:8, fontSize:13, fontWeight:700, color:'var(--txt2)', padding:'4px 2px', cursor:'pointer' }}>
+            <input type="checkbox" checked={missingReceiptOnly} onChange={e => setMissingReceiptOnly(e.target.checked)} />
+            <span>📎 {t('Missing receipt photo only')}</span>
+          </label>
         </div>
       )}
 

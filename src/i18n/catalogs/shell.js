@@ -41,6 +41,7 @@ const hindi = {
   'PARTNER': 'साझेदार',
   'EMPLOYEE': 'कर्मचारी',
   'View-only — entries need approval.': 'केवल देखें — प्रविष्टियों के लिए अनुमोदन आवश्यक है।',
+  'Employee access — expenses within your limit auto-approve.': 'कर्मचारी पहुंच — आपकी सीमा के भीतर के खर्च स्वतः स्वीकृत होते हैं।',
   'Partner access — full dashboard.': 'साझेदार की पहुंच — पूरा डैशबोर्ड।',
   'Offline — sync when connected': 'ऑफ़लाइन — कनेक्शन मिलने पर सिंक होगा',
   'Offline — {count} queued entries will sync when connected': 'ऑफ़लाइन — कनेक्शन मिलने पर {count} कतारबद्ध प्रविष्टियां सिंक होंगी',
@@ -55,6 +56,10 @@ const hindi = {
   'We encountered an unexpected error. Try refreshing the page or contact support if the problem persists.': 'एक अप्रत्याशित त्रुटि हुई। पेज को फिर से लोड करें या समस्या बनी रहने पर सहायता से संपर्क करें।',
   'Error details (dev only)': 'त्रुटि का विवरण (केवल डेवलपमेंट में)',
   'Try Again': 'फिर से प्रयास करें',
+  'Back to Entries': 'प्रविष्टियों पर वापस जाएं',
+  'Back to Home': 'होम पर वापस जाएं',
+  'Restricted area': 'प्रतिबंधित क्षेत्र',
+  'Not available for your role': 'आपकी भूमिका के लिए उपलब्ध नहीं है',
 }
 
 const telugu = {
@@ -100,6 +105,7 @@ const telugu = {
   'PARTNER': 'భాగస్వామి',
   'EMPLOYEE': 'ఉద్యోగి',
   'View-only — entries need approval.': 'చూడటానికి మాత్రమే — ఎంట్రీలకు ఆమోదం అవసరం.',
+  'Employee access — expenses within your limit auto-approve.': 'ఉద్యోగి యాక్సెస్ — మీ పరిమితిలోని ఖర్చులు ఆటో-అప్రూవ్ అవుతాయి.',
   'Partner access — full dashboard.': 'భాగస్వామి యాక్సెస్ — పూర్తి డాష్‌బోర్డ్.',
   'Offline — sync when connected': 'ఆఫ్‌లైన్ — కనెక్షన్ వచ్చినప్పుడు సమకాలీకరించబడుతుంది',
   'Offline — {count} queued entries will sync when connected': 'ఆఫ్‌లైన్ — కనెక్షన్ వచ్చినప్పుడు క్యూలోని {count} ఎంట్రీలు సమకాలీకరించబడతాయి',
@@ -114,6 +120,10 @@ const telugu = {
   'We encountered an unexpected error. Try refreshing the page or contact support if the problem persists.': 'అనుకోని లోపం ఎదురైంది. పేజీని మళ్లీ లోడ్ చేయండి లేదా సమస్య కొనసాగితే మద్దతును సంప్రదించండి.',
   'Error details (dev only)': 'లోపం వివరాలు (డెవలప్‌మెంట్‌లో మాత్రమే)',
   'Try Again': 'మళ్లీ ప్రయత్నించండి',
+  'Back to Entries': 'ఎంట్రీలకు తిరిగి వెళ్ళండి',
+  'Back to Home': 'హోమ్‌కు తిరిగి వెళ్ళండి',
+  'Restricted area': 'నిరోధిత ప్రాంతం',
+  'Not available for your role': 'మీ పాత్రకు అందుబాటులో లేదు',
 }
 
 export default { hi: hindi, te: telugu }

@@ -12,10 +12,14 @@ import { useI18n } from '../hooks/useI18n'
 import { getProjects, saveProject, deleteProject } from '../lib/localData'
 import {
   calculateProjectPartnerFinance,
+  calculateProjectRetention,
+  calculateProjectStages,
+  DEFAULT_PROJECT_STAGES,
   equalPartnerShares,
   isValidPartnerShares,
   resolvePartnerShares,
 } from '../lib/projectFinance'
+import { readLocalSlice, syncWorkspaceSlice } from '../lib/companySync'
 import s from './Projects.module.css'
 
 const COLORS = ['#3a6652','#ea580c','#7c3aed','#0891b2','#e8920a','#dc2626','#16a34a','#9333ea']
@@ -34,7 +38,7 @@ const getProjectSetupErrorMessage = (error, t) => {
 export default function Projects() {
   const { t } = useI18n()
   const toast = useToast()
-  const { entries, incomes, isDemo, role, projectIds } = useStore()
+  const { entries, incomes, isDemo, role, projectIds, user } = useStore()
   const { activeCompany } = usePersistedStore()
   const queryClient = useQueryClient()
   const partnerNames = partnerConfig(activeCompany).partners
@@ -54,13 +58,31 @@ export default function Projects() {
   const [color,  setColor]  = useState(COLORS[0])
   const [emoji,  setEmoji]  = useState('📁')
   const [partnerShares, setPartnerShares] = useState(() => equalPartnerShares(partnerCodes))
+  const [stageBudgets, setStageBudgets] = useState({})
+  const [retentionPct, setRetentionPct] = useState('')
+  const [retentionReleased, setRetentionReleased] = useState('')
+  const [projectMeta, setProjectMeta] = useState(() => readLocalSlice(activeCompany?.id || 'demo', 'project_meta', {}))
   const [saving, setSaving] = useState(false)
   const [loadError, setLoadError] = useState('')
   const projectDialogRef = useRef(null)
 
   useDialogAccessibility(showForm, projectDialogRef, () => setShowForm(false))
 
-  useEffect(() => { load() }, [activeCompany?.id])
+  useEffect(() => {
+    setProjectMeta(readLocalSlice(activeCompany?.id || 'demo', 'project_meta', {}))
+    load()
+  }, [activeCompany?.id])
+
+  useEffect(() => {
+    const cid = activeCompany?.id || 'demo'
+    const onSync = event => {
+      if (event.detail?.companyId === cid && event.detail.namespaces?.includes('project_meta')) {
+        setProjectMeta(readLocalSlice(cid, 'project_meta', {}))
+      }
+    }
+    window.addEventListener('wb-workspace-sync', onSync)
+    return () => window.removeEventListener('wb-workspace-sync', onSync)
+  }, [activeCompany?.id])
 
   const load = async () => {
     if (!activeCompany?.id) {
@@ -95,16 +117,23 @@ export default function Projects() {
     setColor(COLORS[0])
     setEmoji('📁')
     setPartnerShares(equalPartnerShares(partnerCodes))
+    setStageBudgets({})
+    setRetentionPct('')
+    setRetentionReleased('')
     setEditing(null)
   }
   const openNew = () => { resetForm(); setShowForm(true) }
   const openEdit = p => {
+    const meta = projectMeta[p.id] || {}
     setName(p.name)
     setSite(p.site || '')
     setBudget(p.budget || '')
     setColor(p.color || COLORS[0])
     setEmoji(p.emoji || '📁')
     setPartnerShares(resolvePartnerShares(p.partner_shares, partnerCodes))
+    setStageBudgets(meta.stage_budgets || p.stage_budgets || {})
+    setRetentionPct(String(meta.retention_pct ?? p.retention_pct ?? ''))
+    setRetentionReleased(String(meta.retention_released ?? p.retention_released ?? ''))
     setEditing(p)
     setShowForm(true)
   }
@@ -131,9 +160,34 @@ export default function Projects() {
     }
 
     try {
+      const cleanStages = Object.fromEntries(
+        Object.entries(stageBudgets)
+          .map(([stage, val]) => [stage, Number(val)])
+          .filter(([, val]) => Number.isFinite(val) && val > 0)
+      )
+      const hasMeta = Object.keys(cleanStages).length > 0 || Number(retentionPct) > 0 || Number(retentionReleased) > 0
+      const persistMeta = savedId => {
+        if (!savedId) return
+        if (!hasMeta && !projectMeta[savedId]) return
+        const nextMeta = { ...projectMeta }
+        if (hasMeta) {
+          nextMeta[savedId] = {
+            stage_budgets: cleanStages,
+            retention_pct: Math.max(0, Math.min(100, Number(retentionPct) || 0)),
+            retention_released: Math.max(0, Number(retentionReleased) || 0),
+          }
+        } else {
+          delete nextMeta[savedId]
+        }
+        setProjectMeta(nextMeta)
+        syncWorkspaceSlice(activeCompany.id, 'project_meta', nextMeta, { userId: user?.id, isDemo })
+      }
+
       if (isDemo) {
         const saved = saveProject(activeCompany.id, { ...row, id: editing?.id || null })
         setProjects(saved)
+        const savedItem = editing ? saved.find(item => item.id === editing.id) : saved[saved.length - 1]
+        persistMeta(savedItem?.id)
         toast(t(editing ? '✓ Project updated' : '✓ Project created'))
       } else {
         const result = await withApiError(
@@ -151,6 +205,7 @@ export default function Projects() {
           toast(t('Project was not returned after saving. Check project table permissions and try again.'))
           return
         }
+        persistMeta(result.data[0].id)
         setProjects(current => editing
           ? current.map(project => project.id === editing.id ? result.data[0] : project)
           : [result.data[0], ...current])
@@ -242,6 +297,14 @@ export default function Projects() {
             const budget = p.budget || 0
             const pct    = budget > 0 ? Math.min(spent / budget * 100, 100) : 0
             const over   = budget > 0 && spent > budget
+            const mergedProject = {
+              ...p,
+              stage_budgets: projectMeta[p.id]?.stage_budgets || p.stage_budgets || {},
+              retention_pct: projectMeta[p.id]?.retention_pct ?? p.retention_pct ?? 0,
+              retention_released: projectMeta[p.id]?.retention_released ?? p.retention_released ?? 0,
+            }
+            const stages = calculateProjectStages(entries, mergedProject)
+            const retention = calculateProjectRetention(incomes, mergedProject)
             return (
               <div key={p.id} className={s.card} style={{ borderTop: `3px solid ${p.color||'var(--brand)'}` }}>
                 <div className={s.cardHead}>
@@ -301,7 +364,40 @@ export default function Projects() {
                       {over && <div className={s.overMsg}>{t('⚠️ Over budget by {amount}', { amount: fmt(spent - budget, sym) })}</div>}
                     </>
                   )}
+                  {retention.retentionPct > 0 && (
+                    <div className={s.retentionBox}>
+                      <div className={s.spendRow}>
+                        <span className={s.spendLabel}>{t('Retention ({pct}%)', { pct: retention.retentionPct })}</span>
+                        <span className={s.spendAmt}>{fmt(retention.heldTotal, sym)}</span>
+                      </div>
+                      <div className={s.retentionSub}>
+                        <span>{t('Released: {amount}', { amount: fmt(retention.released, sym) })}</span>
+                        <span>{t('Due: {amount}', { amount: fmt(retention.outstanding, sym) })}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
+
+                {stages.length > 0 && (
+                  <div className={s.stagesBox}>
+                    <div className={s.partnerFinanceTitle}>{t('Stage BOQ Progress')}</div>
+                    {stages.map(st => (
+                      <div key={st.stage} className={s.stageRow}>
+                        <div className={s.spendRow}>
+                          <span className={s.spendLabel}>{t(st.stage)}</span>
+                          <span className={s.spendAmt + (st.over ? ' ' + s.over : '')}>
+                            {fmt(st.spent, sym)}{st.budget > 0 ? ` / ${fmt(st.budget, sym)}` : ''}
+                          </span>
+                        </div>
+                        {st.budget > 0 && (
+                          <div className={s.budgetBar}>
+                            <div className={s.budgetFill + (st.over ? ' ' + s.budgetOver : '')} style={{ width: `${st.pct}%` }} />
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {partnerFinance && (
                   <div className={s.partnerFinance}>
@@ -388,6 +484,35 @@ export default function Projects() {
             <div className={s.field}>
               <label className={s.lbl}>{t('Budget')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
               <input className="inp" type="number" placeholder={t('Total budget amount')} value={budget} onChange={e => setBudget(e.target.value)} />
+            </div>
+            <div className={s.field}>
+              <label className={s.lbl}>{t('Client Retention')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
+              <div className={s.retentionInputs}>
+                <input className="inp" type="number" min="0" max="100" step="0.5" placeholder={t('Retention %')} value={retentionPct} onChange={e => setRetentionPct(e.target.value)} />
+                <input className="inp" type="number" min="0" placeholder={t('Released amount')} value={retentionReleased} onChange={e => setRetentionReleased(e.target.value)} />
+              </div>
+            </div>
+            <div className={s.field}>
+              <label className={s.lbl}>{t('Stage BOQ Budgets')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
+              {DEFAULT_PROJECT_STAGES.map(stageName => (
+                <div key={stageName} className={s.shareInputRow}>
+                  <label htmlFor={`stage-budget-${stageName}`}>{t(stageName)}</label>
+                  <div>
+                    <input
+                      id={`stage-budget-${stageName}`}
+                      className="inp"
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      value={stageBudgets[stageName] ?? ''}
+                      onChange={event => setStageBudgets(current => ({
+                        ...current,
+                        [stageName]: event.target.value,
+                      }))}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
             {partnerCodes.length > 1 && (
               <div className={s.field}>

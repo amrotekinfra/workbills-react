@@ -316,4 +316,17 @@ describe('remaining business data flows', () => {
     expect(upload).toHaveBeenCalledTimes(1)
     expect(remove).toHaveBeenCalledWith([expect.stringMatching(/^company-1\/.+-work_permit.pdf$/)])
   })
+
+  test('sets syncStatus to err when income, journal, or vendor queries fail', async () => {
+    state.user = { id: 'user-1' }
+    useStore.mockReturnValue(state)
+    const failingQuery = makeQuery({ data: null, error: new Error('network down') })
+    supabase.from.mockReturnValue(failingQuery)
+
+    renderHook(() => useIncome(), { wrapper: makeWrapper() })
+    renderHook(() => useJournal(), { wrapper: makeWrapper() })
+    renderHook(() => useVendors(), { wrapper: makeWrapper() })
+
+    await waitFor(() => expect(state.setSyncStatus).toHaveBeenCalledWith('err'))
+  })
 })

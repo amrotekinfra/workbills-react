@@ -56,7 +56,7 @@ export default {
       }
 
       let payload
-      const bodyResult = await readBodyLimited(request, 80_000)
+      const bodyResult = await readBodyLimited(request, 1_400_000)
       if (bodyResult.tooLarge) return json({ error: 'AI request is too large.' }, 413)
       if (bodyResult.error) return json({ error: 'Invalid AI request.' }, 400)
       try {
@@ -69,12 +69,42 @@ export default {
         return json({ error: 'A message is required.' }, 400)
       }
 
+      if (!payload.imageDataUrl && bodyResult.text.length > 80_000) {
+        return json({ error: 'AI request is too large.' }, 413)
+      }
+
+      let imageBlock = null
+      if (payload.imageDataUrl !== undefined && payload.imageDataUrl !== null) {
+        if (typeof payload.imageDataUrl !== 'string') {
+          return json({ error: 'Invalid receipt image format.' }, 400)
+        }
+        const imgMatch = payload.imageDataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/i)
+        if (!imgMatch || imgMatch[2].length > 1_300_000) {
+          return json({ error: 'Receipt image must be a valid JPEG, PNG, or WebP under 1 MB.' }, 400)
+        }
+        imageBlock = {
+          type: 'image',
+          source: {
+            type: 'base64',
+            media_type: imgMatch[1].toLowerCase(),
+            data: imgMatch[2],
+          },
+        }
+      }
+
       const messages = payload.messages
         .slice(-12)
         .filter(message => message && ['user', 'assistant'].includes(message.role) && typeof message.content === 'string')
         .map(message => ({ role: message.role, content: message.content.slice(0, 6000) }))
 
       if (!messages.length) return json({ error: 'A valid message is required.' }, 400)
+      if (imageBlock) {
+        const lastIdx = messages.length - 1
+        messages[lastIdx] = {
+          role: messages[lastIdx].role,
+          content: [imageBlock, { type: 'text', text: messages[lastIdx].content }],
+        }
+      }
 
       const controller = new AbortController()
       const timeout = setTimeout(() => controller.abort(), 30_000)

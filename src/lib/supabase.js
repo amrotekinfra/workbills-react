@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js'
 
 export const SUPA_URL      = import.meta.env.VITE_SUPABASE_URL
 export const SUPA_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+export const SUPER_ADMIN_EMAIL = import.meta.env.VITE_SUPER_ADMIN || ''
+export const TEST_EMAIL    = import.meta.env.VITE_TEST_EMAIL || 'user@example.com'
 
 export const supabase = createClient(SUPA_URL, SUPA_ANON_KEY, {
   auth: {
@@ -82,7 +84,8 @@ export const getCatInfo = (name, customCats = []) => {
 
 /** Decode pipe-encoded metadata from description */
 export const decodeEntry = row => {
-  let desc = row.description || '', notes = null, payMode = 'UPI', photoUrl = row.photo_url || null
+  let desc = row.description || '', notes = null, payMode = 'UPI', photoUrl = row.photo_url || null, stage = null
+  if (desc.includes(' | 🏗️ ')) { const p = desc.split(' | 🏗️ '); stage = p[1]?.trim() || null; desc = p[0] }
   if (desc.includes(' | 📎 ')) { const p = desc.split(' | 📎 '); photoUrl = photoUrl || p[1]; desc = p[0] }
   if (desc.includes(' | 💳 ')) { const p = desc.split(' | 💳 '); payMode  = p[1]; desc = p[0] }
   if (desc.includes(' | 📝 ')) { const p = desc.split(' | 📝 '); notes    = p[1]; desc = p[0] }
@@ -90,7 +93,7 @@ export const decodeEntry = row => {
   // Robust date normalisation → always DD/MM/YYYY or '' if unparseable
   let date = normDate(row.date)
 
-  return { ...row, date, description: desc, notes, payMode, photoUrl }
+  return { ...row, date, description: desc, notes, payMode, photoUrl, stage }
 }
 
 /** Convert any date string to DD/MM/YYYY, or '' if unparseable */
@@ -118,10 +121,11 @@ export const normDate = (raw) => {
 }
 
 /** Encode metadata back into description */
-export const encodeDesc = (desc, { notes, payMode, photoUrl } = {}) => {
+export const encodeDesc = (desc, { notes, payMode, photoUrl, stage } = {}) => {
   let s = desc
   if (notes)    s += ' | 📝 ' + notes
   s += ' | 💳 ' + (payMode || 'UPI')
   if (photoUrl) s += ' | 📎 ' + photoUrl
+  if (stage)    s += ' | 🏗️ ' + stage
   return s
 }

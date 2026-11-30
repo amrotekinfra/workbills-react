@@ -1,8 +1,9 @@
 import { useI18n } from '../hooks/useI18n'
 import { useState, useMemo, useRef } from 'react'
 import { useEquipment, registerEquipmentToast } from '../hooks/useEquipment'
+import { useEntries } from '../hooks/useEntries'
 import { useToast } from '../components/Toast'
-import { fmt, fmtDate, parseDate, todayISO } from '../lib/supabase'
+import { fmtDate, parseDate, todayISO } from '../lib/supabase'
 import { usePersistedStore } from '../store'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import s from './EquipmentTracker.module.css'
@@ -217,8 +218,9 @@ export default function EquipmentTracker() {
   const toast = useToast()
   registerEquipmentToast(toast)
 
-  const { activeCompany } = usePersistedStore()
+  const { activeCompany, activeProjectId } = usePersistedStore()
   const { hires, isLoading, save, isSaving, recordPay, isPaying, markReturn, remove } = useEquipment()
+  const { save: saveExpense } = useEntries()
 
   // ── UI state ───────────────────────────────────────────────────────────────
   const [filter,     setFilter]     = useState('all')
@@ -227,6 +229,7 @@ export default function EquipmentTracker() {
   const [form,       setForm]       = useState({ ...BLANK })
   const [payHire,    setPayHire]    = useState(null)   // hire being paid
   const [payAmt,     setPayAmt]     = useState('')
+  const [logEqExpense, setLogEqExpense] = useState(true)
   const [returnHire, setReturnHire] = useState(null)   // hire being returned
   const hireDialogRef = useRef(null)
   const paymentDialogRef = useRef(null)
@@ -352,6 +355,21 @@ export default function EquipmentTracker() {
     if (!amt || amt <= 0) { toast(t('Enter a valid amount')); return }
     const newPaid = Math.min((payHire.paid_amount || 0) + amt, payHire.total_cost)
     await recordPay({ id: payHire.id, newPaid, totalCost: payHire.total_cost })
+    if (logEqExpense) {
+      try {
+        await saveExpense({
+          date: todayISO(),
+          person: payHire.vendor_name || payHire.equipment_name,
+          description: `${payHire.equipment_name} hire payment`,
+          amount: amt,
+          category: 'Equipment / Machinery',
+          payMode: 'UPI',
+          projectId: activeProjectId || null,
+        })
+      } catch (err) {
+        toast(t('Payment saved, expense sync failed: {error}', { error: err?.message || '' }))
+      }
+    }
     setPayHire(null)
     setPayAmt('')
   }
@@ -723,6 +741,10 @@ export default function EquipmentTracker() {
                   onClick={() => setPayAmt(String(Math.max(0, payHire.total_cost - payHire.paid_amount)))}
                 >{' '}{t("Pay full outstanding →")}{' '}</button>
               </div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, marginTop: 10, cursor: 'pointer' }}>
+                <input type="checkbox" checked={logEqExpense} onChange={e => setLogEqExpense(e.target.checked)} />
+                <span>📋 {t('Also log as Expense entry')}</span>
+              </label>
             </div>
             <div className={s.sheetFooter}>
               <button className={s.cancelBtn} onClick={() => setPayHire(null)}>{t("Cancel")}</button>

@@ -1,0 +1,101 @@
+.wrap {
+  position: relative;
+}
+
+.bellBtn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--surface);
+}
+
+.popover {
+  position: fixed;
+  top: calc(var(--hdr-h, 62px) + 6px);
+  right: 12px;
+  width: min(340px, calc(100vw - 24px));
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  box-shadow: var(--shadow-lg);
+  z-index: 250;
+  overflow: hidden;
+}
+
+.popHdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-2);
+  font-size: 13px;
+}
+
+.closeBtn {
+  font-size: 15px;
+  color: var(--txt3);
+  padding: 2px 6px;
+}
+
+.empty {
+  padding: 20px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--txt3);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-3);
+  background: var(--surface);
+}
+.item:last-child { border-bottom: none; }
+.item:hover { background: var(--surface-2); }
+
+.sev_danger { border-left: 3px solid #dc2626; }
+.sev_warn { border-left: 3px solid #e8920a; }
+.sev_info { border-left: 3px solid #2563eb; }
+
+.itemIcon { font-size: 18px; flex-shrink: 0; }
+.itemBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.itemTitle { font-size: 13px; font-weight: 700; color: var(--txt); }
+.itemSub { font-size: 11px; color: var(--txt3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev { font-size: 18px; color: var(--txt4); }

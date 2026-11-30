@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation } from '@tanstack/react-query'
 import { supabase, fmtDate, normDate } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 
@@ -16,9 +16,8 @@ export const decodeIncome = row => ({
 // ──────────────────────────────────────────────────────────────────────────────
 
 export function useIncome() {
-  const qc = useQueryClient()
   const {
-    user, role, projectIds,
+    user, projectIds,
     setIncomes, addIncome, patchIncome, dropIncome,
     setSyncStatus,
   } = useStore()
@@ -32,22 +31,26 @@ export function useIncome() {
     staleTime: 30_000,
     queryFn:   async () => {
       setSyncStatus('sync')
-      let incomeQuery = supabase
-        .from('income')
-        .select('*')
-        .eq('company_id', companyId)
-        .order('created_at', { ascending: false })
-        .limit(500)
-      if (projectIds.length) incomeQuery = incomeQuery.in('project_id', projectIds)
-      const { data, error } = await incomeQuery
+      try {
+        let incomeQuery = supabase
+          .from('income')
+          .select('*')
+          .eq('company_id', companyId)
+          .order('created_at', { ascending: false })
+          .limit(500)
+        if (projectIds.length) incomeQuery = incomeQuery.in('project_id', projectIds)
+        const { data, error } = await incomeQuery
 
-      if (error) throw error
-      const rows = (data || []).map(decodeIncome)
-      setIncomes(rows)
-      setSyncStatus('live')
-      return rows
+        if (error) throw error
+        const rows = (data || []).map(decodeIncome)
+        setIncomes(rows)
+        setSyncStatus('live')
+        return rows
+      } catch (error) {
+        setSyncStatus('err')
+        throw error
+      }
     },
-    onError: () => setSyncStatus('err'),
   })
 
   // ── Save (insert or update) ─────────────────────────────────────────────────

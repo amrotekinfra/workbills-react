@@ -58,6 +58,7 @@ jest.mock('../hooks/useI18n', () => ({
 }))
 
 jest.mock('../components/LanguageSelect', () => () => null)
+jest.mock('../components/AlertsBell', () => () => null)
 jest.mock('../components/DemoWelcome', () => () => null)
 
 jest.mock('../panels/Entries', () => () => <div>Entries Panel</div>)
@@ -100,9 +101,20 @@ describe('AppShell employee access and error recovery', () => {
 
     expect(await screen.findByText('Restricted area')).toBeInTheDocument()
     expect(screen.getByText('Not available for your role')).toBeInTheDocument()
+    expect(screen.getByText('Employee access — expenses within your limit auto-approve.')).toBeInTheDocument()
+    expect(screen.queryByText('Income')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /P&L/i })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Back to Entries/ }))
     expect(mockSetPanel).toHaveBeenCalledWith('entries')
+  })
+
+  test('gates financial panels such as PnL for employees', async () => {
+    setupStore('pnl')
+    render(<AppShell />)
+
+    expect(await screen.findByText('Restricted area')).toBeInTheDocument()
+    expect(screen.getByText('Not available for your role')).toBeInTheDocument()
   })
 
   test('keeps shell navigation intact and lets user return to Entries when a panel throws', async () => {

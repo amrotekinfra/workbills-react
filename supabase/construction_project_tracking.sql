@@ -58,3 +58,8 @@ end $$;
 
 create unique index if not exists site_journal_company_date_project_uidx
   on public.site_journal (company_id, date, project_id);
+
+alter table public.projects
+  add column if not exists stage_budgets jsonb not null default '{}'::jsonb,
+  add column if not exists retention_pct numeric not null default 0,
+  add column if not exists retention_released numeric not null default 0;

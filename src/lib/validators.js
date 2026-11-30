@@ -143,3 +143,30 @@ export const Validators = {
     return isNaN(num) || num <= 0 ? 'Enter a positive number' : null
   },
 }
+
+export const normalizeExpenseDate = value => {
+  if (!value) return ''
+  const raw = String(value).trim()
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const [y, m, d] = raw.split('-')
+    return `${d}/${m}/${y}`
+  }
+  return raw
+}
+
+export const findDuplicateExpense = (entries = [], { date, person, amount, editingId } = {}) => {
+  const normPerson = String(person || '').trim().toLowerCase()
+  const normAmount = Number(amount)
+  const normDate = normalizeExpenseDate(date)
+  if (!normPerson || !Number.isFinite(normAmount) || normAmount <= 0 || !normDate) return null
+
+  return entries.find(entry => {
+    if (editingId && String(entry.id) === String(editingId)) return false
+    if (entry.status === 'rejected') return false
+    return (
+      String(entry.person || '').trim().toLowerCase() === normPerson &&
+      Number(entry.amount) === normAmount &&
+      normalizeExpenseDate(entry.date) === normDate
+    )
+  }) || null
+}

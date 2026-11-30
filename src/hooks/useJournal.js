@@ -1,5 +1,5 @@
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { supabase, fmtDate } from '../lib/supabase'
+import { supabase } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 
 export function useJournal() {
@@ -13,19 +13,23 @@ export function useJournal() {
     staleTime: 30_000,
     queryFn: async () => {
       setSyncStatus('sync')
-      let journalQuery = supabase
-        .from('site_journal')
-        .select('*')
-        .eq('company_id', cid)
-        .order('date', { ascending: false })
-        .limit(365)
-      if (projectIds.length) journalQuery = journalQuery.in('project_id', projectIds)
-      const { data, error } = await journalQuery
-      if (error) throw error
-      setSyncStatus('live')
-      return data || []
+      try {
+        let journalQuery = supabase
+          .from('site_journal')
+          .select('*')
+          .eq('company_id', cid)
+          .order('date', { ascending: false })
+          .limit(365)
+        if (projectIds.length) journalQuery = journalQuery.in('project_id', projectIds)
+        const { data, error } = await journalQuery
+        if (error) throw error
+        setSyncStatus('live')
+        return data || []
+      } catch (error) {
+        setSyncStatus('err')
+        throw error
+      }
     },
-    onError: () => setSyncStatus('err'),
   })
 
   const saveMut = useMutation({

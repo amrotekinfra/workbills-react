@@ -90,6 +90,15 @@
 .opt      { font-weight:400; color:var(--txt4); font-size:10px; text-transform:none; letter-spacing:0; }
 .bigAmt   { font-family:var(--ff-display) !important; font-size:24px !important; font-weight:700 !important; letter-spacing:-.03em !important; }
 
+.musterBar { display:grid; grid-template-columns:130px 1fr; gap:10px; align-items:center; padding-top:8px; border-top:1px solid var(--border-3); }
+@media (max-width: 480px) { .musterBar { grid-template-columns:1fr; } }
+.rateField { min-width:0; }
+.rateLbl { display:block; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--txt3); margin-bottom:4px; }
+.musterStats { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.musterRow { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--txt2); }
+.musterActions { display:flex; gap:8px; flex-wrap:wrap; }
+.musterActions > button { flex:1 1 150px; }
+
 .typeRow  { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .typeBtn  { padding:12px; border:2px solid var(--border-2); border-radius:var(--rs); background:var(--surface); font-size:14px; font-weight:700; font-family:var(--ff); cursor:pointer; text-align:center; transition:all var(--trans-fast); box-shadow:var(--shadow-xs); }
 .typeBtn:hover { border-color:var(--brand-md); background:var(--brand-xlt); }
