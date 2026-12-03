@@ -212,6 +212,35 @@ describe('useEntries project-scoped saves', () => {
     expect(setSyncStatus).toHaveBeenCalledWith('err')
   })
 
+  test('blocks partners from editing or deleting an expense created by another user', async () => {
+    useStore.mockReturnValue({
+      user: { id: 'partner-1' },
+      role: 'partner',
+      projectIds: [],
+      setEntries: jest.fn(),
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry: jest.fn(),
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    useStore.getState.mockReturnValue({
+      entries: [{ id: 'expense-other', status: 'approved', created_by: 'partner-2' }],
+    })
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await expect(result.current.save({
+      editingId: 'expense-other',
+      date: '29/11/2026',
+      person: 'Murali',
+      amount: 1000,
+      category: 'Labour & Wages',
+    })).rejects.toThrow('Partners can only edit expenses they created.')
+
+    await expect(result.current.remove('expense-other'))
+      .rejects.toThrow('Partners can only delete expenses they created.')
+  })
+
   test('blocks employees from editing an entry that is no longer pending', async () => {
     useStore.mockReturnValue({
       user: { id: 'employee-1' },

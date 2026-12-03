@@ -17,12 +17,17 @@ export function useEntries() {
   const { user, role, projectIds, setEntries, setCustomCats, addEntry, patchEntry, dropEntry, setSyncStatus } = useStore()
   const { activeCompany, locale, offlineQueue, addToOfflineQueue, removeFromOfflineQueue, updateOfflineQueueRow } = usePersistedStore()
   const companyId = activeCompany?.id
-  const assertEmployeeCanModify = (entry, action) => {
-    if (role === 'employee' && (
-      !entry || entry.created_by !== user?.id || entry.status !== 'pending'
-    )) {
+  const assertCanModifyEntry = (entry, action) => {
+    if (role === 'owner') return
+    if (role === 'partner' && entry?.created_by === user?.id) return
+    if (role === 'employee' && entry?.created_by === user?.id && entry.status === 'pending') return
+    if (role === 'partner') {
+      throw new Error(`Partners can only ${action} expenses they created.`)
+    }
+    if (role === 'employee') {
       throw new Error(`You can only ${action} your own expenses while they are pending approval.`)
     }
+    throw new Error(`You do not have permission to ${action} this expense.`)
   }
 
   // ── Load entries + categories ──────────────────────────────
@@ -77,9 +82,9 @@ export function useEntries() {
     mutationFn: async ({ date, person, description, amount, category, notes, payMode,
                          photoFile, existingPhotoUrl, partnerCode, projectId, stage, editingId }) => {
 
-      if (editingId && role === 'employee') {
+      if (editingId) {
         const entry = useStore.getState?.().entries?.find(row => row.id === editingId)
-        assertEmployeeCanModify(entry, 'edit')
+        assertCanModifyEntry(entry, 'edit')
       }
 
       if (projectIds.length && !projectIds.includes(String(projectId || ''))) {
@@ -204,7 +209,7 @@ export function useEntries() {
   const deleteMut = useMutation({
     mutationFn: async id => {
       const entry = useStore.getState?.().entries?.find(row => row.id === id)
-      assertEmployeeCanModify(entry, 'delete')
+      assertCanModifyEntry(entry, 'delete')
       if (projectIds.length && !projectIds.includes(String(entry?.project_id || ''))) {
         throw new Error('You can only delete entries from your assigned project.')
       }
@@ -222,9 +227,7 @@ export function useEntries() {
   const bulkDeleteMut = useMutation({
     mutationFn: async ids => {
       const entries = useStore.getState().entries
-      if (role === 'employee') {
-        ids.forEach(id => assertEmployeeCanModify(entries.find(row => row.id === id), 'delete'))
-      }
+      ids.forEach(id => assertCanModifyEntry(entries.find(row => row.id === id), 'delete'))
       if (projectIds.length && ids.some(id => !projectIds.includes(String(entries.find(row => row.id === id)?.project_id || '')))) {
         throw new Error('You can only delete entries from your assigned project.')
       }

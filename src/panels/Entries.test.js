@@ -5,10 +5,6 @@ import { useStore, usePersistedStore } from '../store'
 jest.mock('../store', () => ({
   useStore: jest.fn(),
   usePersistedStore: jest.fn(),
-  ROLE: {
-    canEdit: role => ['owner', 'partner'].includes(role),
-    canDelete: role => ['owner', 'partner'].includes(role),
-  },
   partnerConfig: () => ({ isMulti: true, count: 2, partners: ['Subba Rao', 'Ramesh'] }),
 }))
 
@@ -101,6 +97,28 @@ describe('Entries filters', () => {
       ],
       role: 'employee',
       user: { id: 'employee-1' },
+      customCats: [],
+      filterPartner: 'all',
+      filterMonth: null,
+      searchQ: '',
+      isFetching: false,
+      ...setters,
+    })
+
+    render(<Entries />)
+
+    expect(screen.getAllByText('Edit')).toHaveLength(1)
+    expect(screen.getAllByText('Del')).toHaveLength(1)
+  })
+
+  test('lets partners edit and delete only entries they created', () => {
+    useStore.mockReturnValue({
+      entries: [
+        { id: 'own-entry', date: '03/12/2026', person: 'Supplier A', description: 'Materials', amount: 1000, category: 'Materials', partner: 'S', status: 'approved', created_by: 'partner-1' },
+        { id: 'other-entry', date: '03/12/2026', person: 'Supplier B', description: 'Materials', amount: 2000, category: 'Materials', partner: 'R', status: 'approved', created_by: 'partner-2' },
+      ],
+      role: 'partner',
+      user: { id: 'partner-1' },
       customCats: [],
       filterPartner: 'all',
       filterMonth: null,

@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { useStore, usePersistedStore, ROLE, partnerConfig } from '../store'
+import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { useEntries } from '../hooks/useEntries'
 import { useToast } from '../components/Toast'
 import { fmt, parseDate, getCatInfo, pCode, pName, pColor, pBg } from '../lib/supabase'
@@ -85,11 +85,18 @@ export default function Entries() {
 
   const toggleBulk = id => { setSelected(prev => { const n=new Set(prev); n.has(id)?n.delete(id):n.add(id); return n }) }
   const exitBulk   = () => { setBulkMode(false); setSelected(new Set()) }
-  const canManageEntry = entry => ROLE.canEdit(role) || (
-    role === 'employee'
-    && entry.status === 'pending'
-    && entry.created_by === user?.id
-    && !String(entry.id).startsWith('offline-')
+  const canManageEntry = entry => role === 'owner'
+    || (role === 'partner' && entry.created_by === user?.id)
+    || (
+      role === 'employee'
+      && entry.status === 'pending'
+      && entry.created_by === user?.id
+      && !String(entry.id).startsWith('offline-')
+    )
+  const canBulkDelete = role === 'owner' || (
+    role === 'partner'
+    && selected.size > 0
+    && [...selected].every(id => entries.find(entry => entry.id === id)?.created_by === user?.id)
   )
 
   const csvExport = () => {
@@ -188,7 +195,7 @@ export default function Entries() {
           <button className={s.bClose} onClick={exitBulk}>✕</button>
           <span className={s.bCt}>{t('{count} selected', { count: selected.size })}</span>
           <button className={s.bBtn} onClick={csvExport}>⬇ {t('Export')}</button>
-          {ROLE.canDelete(role) && <button className={s.bBtn+' '+s.bDel} onClick={async()=>{ if(!confirm(t('Delete {count}?', { count: selected.size })))return; await bulkDelete([...selected]); exitBulk() }}>🗑 {t('Delete')}</button>}
+          {canBulkDelete && <button className={s.bBtn+' '+s.bDel} onClick={async()=>{ if(!confirm(t('Delete {count}?', { count: selected.size })))return; await bulkDelete([...selected]); exitBulk() }}>🗑 {t('Delete')}</button>}
         </div>
       )}
 
