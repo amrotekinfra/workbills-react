@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useStore, usePersistedStore, ROLE } from '../store'
-import { supabase, fmt } from '../lib/supabase'
+import { supabase, fmt, decodeEntry } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import { useI18n } from '../hooks/useI18n'
@@ -10,20 +11,27 @@ import s from './Approvals.module.css'
 export default function Approvals() {
   const { t } = useI18n()
   const toast = useToast()
-  const { entries, role, patchEntry } = useStore()
+  const { entries, role, user, patchEntry } = useStore()
   const { activeCompany, setActiveCompany } = usePersistedStore()
+  const queryClient = useQueryClient()
   const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
 
   const [rejectId,  setRejectId]  = useState(null)
+  const [correctionRejectId, setCorrectionRejectId] = useState(null)
   const [reason,    setReason]    = useState('')
   const [loading,   setLoading]   = useState({})
+  const [correctionRequests, setCorrectionRequests] = useState([])
+  const [correctionsLoading, setCorrectionsLoading] = useState(false)
   const [approvalLimit, setApprovalLimit] = useState(String(
     activeCompany?.employee_auto_approval_limit ?? DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT
   ))
   const [savingLimit, setSavingLimit] = useState(false)
   const rejectDialogRef = useRef(null)
 
-  useDialogAccessibility(!!rejectId, rejectDialogRef, () => setRejectId(null))
+  useDialogAccessibility(Boolean(rejectId || correctionRejectId), rejectDialogRef, () => {
+    setRejectId(null)
+    setCorrectionRejectId(null)
+  })
 
   const canApprove = ROLE.canApprove(role)
   const canManageApprovalLimit = role === 'owner'
@@ -41,6 +49,44 @@ export default function Approvals() {
   const approved = useMemo(() => entries.filter(e => e.status === 'approved').slice(0,20), [entries])
 
   const setLoad = (id, v) => setLoading(l => ({ ...l, [id]: v }))
+
+  useEffect(() => {
+    let active = true
+    const loadCorrectionRequests = async () => {
+      setCorrectionRequests([])
+      setCorrectionsLoading(false)
+      if (!activeCompany?.id || activeCompany.id === 'demo' || !canApprove) {
+        return
+      }
+
+      setCorrectionsLoading(true)
+      try {
+        const { data, error } = await supabase.from('expense_change_requests')
+          .select('*')
+          .eq('company_id', activeCompany.id)
+          .eq('status', 'pending')
+          .order('requested_at', { ascending: true })
+          .limit(100)
+        if (!active) return
+        if (error) {
+          toast(t('Could not load correction requests: {error}', { error: error.message }))
+        } else {
+          setCorrectionRequests(data || [])
+        }
+      } catch (error) {
+        if (active) {
+          toast(t('Could not load correction requests: {error}', {
+            error: error?.message || String(error),
+          }))
+        }
+      } finally {
+        if (active) setCorrectionsLoading(false)
+      }
+    }
+
+    loadCorrectionRequests()
+    return () => { active = false }
+  }, [activeCompany?.id, canApprove, t, toast])
 
   const saveApprovalLimit = async event => {
     event.preventDefault()
@@ -77,29 +123,141 @@ export default function Approvals() {
 
   const approve = async (id) => {
     if (!canApprove) { toast(t('Only owners/partners can approve')); return }
+    const entry = entries.find(item => item.id === id)
+    if (entry?.created_by === user?.id) {
+      toast(t('You cannot approve an expense you submitted.'))
+      return
+    }
+    if (!Number.isInteger(entry?.version)) {
+      toast(t('Refresh this expense before approving it.'))
+      return
+    }
     setLoad(id, true)
-    const { error } = await supabase.from('expenses').update({ status: 'approved', rejection_reason: null }).eq('id', id)
-    if (error) { toast(t('Failed: {error}', { error: error.message })) }
-    else { patchEntry(id, { status: 'approved', rejection_reason: null }); toast(t('✅ Approved')) }
-    setLoad(id, false)
+    try {
+      const { data, error } = await supabase.from('expenses')
+        .update({ status: 'approved', rejection_reason: null })
+        .eq('id', id)
+        .eq('status', 'pending')
+        .eq('version', entry.version)
+        .select('id')
+        .maybeSingle()
+      if (error) throw error
+      if (!data) throw new Error('This expense changed. Refresh the approvals list and try again.')
+      patchEntry(id, { status: 'approved', rejection_reason: null, version: entry.version + 1 })
+      toast(t('✅ Approved'))
+    } catch (error) {
+      toast(t('Failed: {error}', { error: error.message || String(error) }))
+    } finally {
+      setLoad(id, false)
+    }
   }
 
   const reject = async () => {
     if (!canApprove) { toast(t('Only owners/partners can reject')); return }
-    setLoad(rejectId, true)
-    const { error } = await supabase.from('expenses').update({ status: 'rejected', rejection_reason: reason || t('No reason given') }).eq('id', rejectId)
-    if (error) { toast(t('Failed: {error}', { error: error.message })) }
-    else { patchEntry(rejectId, { status: 'rejected', rejection_reason: reason || t('No reason given') }); toast(t('✕ Rejected')) }
-    setLoad(rejectId, false)
-    setRejectId(null); setReason('')
+    if (correctionRejectId) {
+      const id = correctionRejectId
+      setLoad(`correction-${id}`, true)
+      try {
+        const { error } = await supabase.rpc('review_expense_correction', {
+          p_request_id: id,
+          p_approve: false,
+          p_reason: reason,
+        })
+        if (error) throw error
+        setCorrectionRequests(items => items.filter(item => item.id !== id))
+        toast(t('Correction request rejected'))
+      } catch (error) {
+        toast(t('Failed: {error}', { error: error.message || String(error) }))
+      } finally {
+        setLoad(`correction-${id}`, false)
+      }
+    } else {
+      const entry = entries.find(item => item.id === rejectId)
+      if (entry?.created_by === user?.id) {
+        toast(t('You cannot review an expense you submitted.'))
+        return
+      }
+      if (!Number.isInteger(entry?.version)) {
+        toast(t('Refresh this expense before rejecting it.'))
+        return
+      }
+      setLoad(rejectId, true)
+      try {
+        const rejectionReason = reason || t('No reason given')
+        const { data, error } = await supabase.from('expenses')
+          .update({ status: 'rejected', rejection_reason: rejectionReason })
+          .eq('id', rejectId)
+          .eq('status', 'pending')
+          .eq('version', entry.version)
+          .select('id')
+          .maybeSingle()
+        if (error) throw error
+        if (!data) throw new Error('This expense changed. Refresh the approvals list and try again.')
+        patchEntry(rejectId, {
+          status: 'rejected',
+          rejection_reason: rejectionReason,
+          version: entry.version + 1,
+        })
+        toast(t('✕ Rejected'))
+      } catch (error) {
+        toast(t('Failed: {error}', { error: error.message || String(error) }))
+      } finally {
+        setLoad(rejectId, false)
+      }
+    }
+    setRejectId(null)
+    setCorrectionRejectId(null)
+    setReason('')
   }
 
   const reopen = async (id) => {
+    if (!canApprove) return
+    const entry = entries.find(item => item.id === id)
+    if (!Number.isInteger(entry?.version)) {
+      toast(t('Refresh this expense before reopening it.'))
+      return
+    }
     setLoad(id, true)
-    const { error } = await supabase.from('expenses').update({ status: 'pending', rejection_reason: null }).eq('id', id)
-    if (error) { toast(t('Failed: {error}', { error: error.message })) }
-    else { patchEntry(id, { status: 'pending', rejection_reason: null }); toast(t('↩ Moved back to pending')) }
-    setLoad(id, false)
+    try {
+      const { data, error } = await supabase.from('expenses')
+        .update({ status: 'pending', rejection_reason: null })
+        .eq('id', id)
+        .eq('status', 'rejected')
+        .eq('version', entry.version)
+        .select('id')
+        .maybeSingle()
+      if (error) throw error
+      if (!data) throw new Error('This expense changed. Refresh the approvals list and try again.')
+      patchEntry(id, { status: 'pending', rejection_reason: null, version: entry.version + 1 })
+      toast(t('↩ Moved back to pending'))
+    } catch (error) {
+      toast(t('Failed: {error}', { error: error.message || String(error) }))
+    } finally {
+      setLoad(id, false)
+    }
+  }
+
+  const approveCorrection = async request => {
+    if (!canApprove || request.requested_by === user?.id) {
+      toast(t('You cannot review your own correction request.'))
+      return
+    }
+    setLoad(`correction-${request.id}`, true)
+    try {
+      const { error } = await supabase.rpc('review_expense_correction', {
+        p_request_id: request.id,
+        p_approve: true,
+        p_reason: null,
+      })
+      if (error) throw error
+      setCorrectionRequests(items => items.filter(item => item.id !== request.id))
+      await queryClient.invalidateQueries({ queryKey: ['entries', activeCompany?.id] })
+      toast(t('Correction approved'))
+    } catch (error) {
+      toast(t('Failed: {error}', { error: error.message || String(error) }))
+    } finally {
+      setLoad(`correction-${request.id}`, false)
+    }
   }
 
   const EntryCard = ({ e, actions }) => (
@@ -170,18 +328,22 @@ export default function Approvals() {
           <div className={s.empty}>{t("No pending entries — you're all caught up ✅")}</div>
         ) : pending.map(e => (
           <EntryCard key={e.id} e={e} actions={canApprove && (
-            <>
-              <button
-                className={s.approveBtn}
-                disabled={loading[e.id]}
-                onClick={() => approve(e.id)}
-              >✅ {t('Approve')}</button>
-              <button
-                className={s.rejectBtn}
-                disabled={loading[e.id]}
-                onClick={() => { setRejectId(e.id); setReason('') }}
-              >✕ {t('Reject')}</button>
-            </>
+            e.created_by === user?.id ? (
+              <p className={s.approvalSettingsHelp}>{t('You cannot review an expense you submitted.')}</p>
+            ) : (
+              <>
+                <button
+                  className={s.approveBtn}
+                  disabled={loading[e.id]}
+                  onClick={() => approve(e.id)}
+                >✅ {t('Approve')}</button>
+                <button
+                  className={s.rejectBtn}
+                  disabled={loading[e.id]}
+                  onClick={() => { setRejectId(e.id); setReason('') }}
+                >✕ {t('Reject')}</button>
+              </>
+            )
           )} />
         ))}
       </div>
@@ -203,6 +365,65 @@ export default function Approvals() {
         </div>
       )}
 
+      {(correctionsLoading || correctionRequests.length > 0) && (
+        <div className={s.section}>
+          <div className={s.sectionHdr}>
+            <span className={s.sectionTitle}>{t('✏️ Approved-expense corrections')}</span>
+            <span className={s.badge + ' ' + s.badgePending}>{correctionRequests.length}</span>
+          </div>
+          {correctionsLoading && <div className={s.empty}>{t('Loading correction requests…')}</div>}
+          {correctionRequests.map(request => {
+            const current = decodeEntry({ ...request.before_data, id: request.expense_id })
+            const proposed = decodeEntry({
+              ...request.before_data,
+              ...request.proposed_data,
+              id: request.expense_id,
+            })
+            const changedFields = [
+              ['Date', current.date, proposed.date],
+              ['Person / Company', current.person, proposed.person],
+              ['Amount', fmt(current.amount, sym), fmt(proposed.amount, sym)],
+              ['Category', current.category, proposed.category],
+              ['Description', current.description, proposed.description],
+              ['Partner', current.partner || t('Unassigned'), proposed.partner || t('Unassigned')],
+              ['Project / Site', current.project_id || t('Unassigned'), proposed.project_id || t('Unassigned')],
+            ].filter(([, before, after]) => before !== after)
+            const isOwnRequest = request.requested_by === user?.id
+
+            return (
+              <div className={s.card} key={request.id}>
+                <div className={s.person}>{current.person || t('Expense correction')}</div>
+                <div className={s.desc}>{t('Requested by {email}', { email: request.requested_by_email || t('Team member') })}</div>
+                <div className={s.rejectReason}>{t('Reason')}: {request.reason}</div>
+                <div className={s.meta}>
+                  {changedFields.map(([label, before, after]) => (
+                    <div className={s.tag} key={label}>
+                      {t(label)}: {before || '—'} → {after || '—'}
+                    </div>
+                  ))}
+                </div>
+                {isOwnRequest ? (
+                  <div className={s.empty}>{t('Another owner or partner must review your correction request.')}</div>
+                ) : (
+                  <div className={s.cardActions}>
+                    <button
+                      className={s.approveBtn}
+                      disabled={loading[`correction-${request.id}`]}
+                      onClick={() => approveCorrection(request)}
+                    >✅ {t('Approve correction')}</button>
+                    <button
+                      className={s.rejectBtn}
+                      disabled={loading[`correction-${request.id}`]}
+                      onClick={() => { setCorrectionRejectId(request.id); setReason('') }}
+                    >✕ {t('Reject correction')}</button>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+
       {/* Recently approved */}
       {approved.length > 0 && (
         <div className={s.section}>
@@ -217,15 +438,19 @@ export default function Approvals() {
       )}
 
       {/* Reject reason modal */}
-      {rejectId && (
+      {(rejectId || correctionRejectId) && (
         <>
-          <div className={s.overlay} onClick={() => setRejectId(null)} />
+          <div className={s.overlay} onClick={() => { setRejectId(null); setCorrectionRejectId(null) }} />
           <div ref={rejectDialogRef} className={s.modal + ' rise'} role="dialog" aria-modal="true" aria-labelledby="reject-entry-title" tabIndex={-1}>
             <div className={s.modalHdr}>
-              <h3 id="reject-entry-title">{t('Reject Entry')}</h3>
-              <button className={s.closeBtn} aria-label={t('Close reject entry dialog')} onClick={() => setRejectId(null)}>✕</button>
+              <h3 id="reject-entry-title">{correctionRejectId ? t('Reject correction request') : t('Reject Entry')}</h3>
+              <button className={s.closeBtn} aria-label={t('Close reject entry dialog')} onClick={() => { setRejectId(null); setCorrectionRejectId(null) }}>✕</button>
             </div>
-            <p style={{ fontSize:13, color:'var(--txt3)', marginBottom:12 }}>{t('Provide a reason (shown to the submitter)')}</p>
+            <p style={{ fontSize:13, color:'var(--txt3)', marginBottom:12 }}>
+              {correctionRejectId
+                ? t('Provide a reason with at least four characters.')
+                : t('Provide a reason (shown to the submitter)')}
+            </p>
             <textarea
               className="inp"
               placeholder={t("e.g. Amount doesn't match receipt…")}
@@ -235,8 +460,13 @@ export default function Approvals() {
               style={{ resize:'none' }}
             />
             <div style={{ display:'flex', gap:8, marginTop:12 }}>
-              <button className="btn-ghost" onClick={() => setRejectId(null)}>{t('Cancel')}</button>
-              <button className={s.rejectBtn} style={{ flex:1 }} onClick={reject}>{t('Confirm Reject')}</button>
+              <button className="btn-ghost" onClick={() => { setRejectId(null); setCorrectionRejectId(null) }}>{t('Cancel')}</button>
+              <button
+                className={s.rejectBtn}
+                style={{ flex:1 }}
+                onClick={reject}
+                disabled={Boolean(correctionRejectId) && reason.trim().length < 4}
+              >{t('Confirm Reject')}</button>
             </div>
           </div>
         </>

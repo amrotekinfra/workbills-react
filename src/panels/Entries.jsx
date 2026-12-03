@@ -7,6 +7,7 @@ import s from './Entries.module.css'
 import Money from '../components/Money'
 import { csvDownload } from '../lib/businessTools'
 import { useI18n } from '../hooks/useI18n'
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 
 export default function Entries() {
   const { t, locale } = useI18n()
@@ -23,7 +24,13 @@ export default function Entries() {
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [missingReceiptOnly, setMissingReceiptOnly] = useState(false)
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const [voidIds, setVoidIds] = useState([])
+  const [voidReason, setVoidReason] = useState('')
+  const [voiding, setVoiding] = useState(false)
+  const voidDialogRef = useRef(null)
   const longRef = useRef()
+
+  useDialogAccessibility(voidIds.length > 0, voidDialogRef, () => setVoidIds([]))
 
   // Month chips
   const months = (() => {
@@ -93,11 +100,34 @@ export default function Entries() {
       && entry.created_by === user?.id
       && !String(entry.id).startsWith('offline-')
     )
-  const canBulkDelete = role === 'owner' || (
+  const canBulkDelete = selected.size > 0 && (role === 'owner' || (
     role === 'partner'
-    && selected.size > 0
     && [...selected].every(id => entries.find(entry => entry.id === id)?.created_by === user?.id)
-  )
+  ))
+  const requestVoid = ids => {
+    setVoidIds(ids)
+    setVoidReason('')
+  }
+  const submitVoid = async () => {
+    if (voidReason.trim().length < 4) {
+      toast(t('Enter a reason with at least four characters.'))
+      return
+    }
+    setVoiding(true)
+    try {
+      if (voidIds.length === 1) {
+        await remove({ id: voidIds[0], reason: voidReason })
+      } else {
+        await bulkDelete({ ids: voidIds, reason: voidReason })
+      }
+      if (bulkMode) exitBulk()
+      setVoidIds([])
+    } catch (error) {
+      toast(t('Could not void expense: {error}', { error: error.message || String(error) }))
+    } finally {
+      setVoiding(false)
+    }
+  }
 
   const csvExport = () => {
     const source = bulkMode ? entries.filter(e => selected.has(e.id)) : filtered
@@ -195,7 +225,7 @@ export default function Entries() {
           <button className={s.bClose} onClick={exitBulk}>✕</button>
           <span className={s.bCt}>{t('{count} selected', { count: selected.size })}</span>
           <button className={s.bBtn} onClick={csvExport}>⬇ {t('Export')}</button>
-          {canBulkDelete && <button className={s.bBtn+' '+s.bDel} onClick={async()=>{ if(!confirm(t('Delete {count}?', { count: selected.size })))return; await bulkDelete([...selected]); exitBulk() }}>🗑 {t('Delete')}</button>}
+          {canBulkDelete && <button className={s.bBtn+' '+s.bDel} onClick={() => requestVoid([...selected])}>🧾 {t('Void {count}', { count: selected.size })}</button>}
         </div>
       )}
 
@@ -221,7 +251,7 @@ export default function Entries() {
                       onTap={() => bulkMode && toggleBulk(e.id)}
                       onLongPress={() => { setBulkMode(true); setSelected(new Set([e.id])) }}
                       onEdit={() => { setEditingId(e.id); setPanel('add') }}
-                      onDelete={async() => { if(confirm(t('Delete?'))) await remove(e.id) }}
+                      onDelete={() => requestVoid([e.id])}
                     />
                   ))}
                 </div>
@@ -229,6 +259,40 @@ export default function Entries() {
             )
           })}
         </div>
+      )}
+      {voidIds.length > 0 && (
+        <>
+          <div className={s.overlay} onClick={() => !voiding && setVoidIds([])} />
+          <div
+            ref={voidDialogRef}
+            className={s.voidDialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="void-expense-title"
+            tabIndex={-1}
+          >
+            <h3 id="void-expense-title">{t('Void {count} expense(s)', { count: voidIds.length })}</h3>
+            <p>{t('Voided expenses are excluded from reports but remain in the audit history.')}</p>
+            <label className="lbl" htmlFor="void-expense-reason">{t('Reason')}</label>
+            <textarea
+              id="void-expense-reason"
+              className="inp"
+              rows={3}
+              value={voidReason}
+              onChange={event => setVoidReason(event.target.value)}
+              placeholder={t('Explain why these expenses are being voided')}
+              disabled={voiding}
+            />
+            <div className={s.voidActions}>
+              <button className="btn-ghost" onClick={() => setVoidIds([])} disabled={voiding}>
+                {t('Cancel')}
+              </button>
+              <button className={s.bBtn+' '+s.bDel} onClick={submitVoid} disabled={voiding}>
+                {voiding ? t('Saving…') : t('Confirm void')}
+              </button>
+            </div>
+          </div>
+        </>
       )}
     </div>
   )
@@ -282,7 +346,7 @@ function EntryRow({ entry, cfg, co, sym, customCats, canEdit, canDelete, bulkMod
       {/* Actions behind */}
       <div className={s.swipe}>
         {canEdit  && <button className={s.aEdit} onClick={e=>{e.stopPropagation();close();onEdit()}}>✏️<br/><span>{t('Edit')}</span></button>}
-        {canDelete && <button className={s.aDel} onClick={e=>{e.stopPropagation();close();onDelete()}}>🗑<br/><span>{t('Del')}</span></button>}
+        {canDelete && <button className={s.aDel} onClick={e=>{e.stopPropagation();close();onDelete()}}>🧾<br/><span>{t('Void')}</span></button>}
       </div>
       {/* Row */}
       <div ref={rowRef} className={s.row+(selected?' '+s.rowSel:'')+(bulkMode?' '+s.rowBulk:'')}

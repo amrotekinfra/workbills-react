@@ -213,6 +213,18 @@ describe('Validators', () => {
       expect(dup?.id).toBe('1')
     })
 
+    test('warns for the same payee and amount on an adjacent day despite punctuation', () => {
+      const dup = findDuplicateExpense([
+        { id: 'nearby', date: '15/06/2026', person: 'Ravi Traders, Ltd.', amount: 2500 },
+      ], {
+        date: '2026-06-16',
+        person: 'Ravi Traders Ltd',
+        amount: 2500,
+      })
+
+      expect(dup?.id).toBe('nearby')
+    })
+
     test('ignores the entry currently being edited and rejected entries', () => {
       expect(findDuplicateExpense(entries, {
         date: '2026-06-15',
@@ -225,6 +237,19 @@ describe('Validators', () => {
         date: '16/06/2026',
         person: 'Suresh',
         amount: 800,
+      })).toBeNull()
+    })
+
+    test('ignores voided entries and expenses more than one day apart', () => {
+      const candidates = [
+        { id: 'voided', date: '15/06/2026', person: 'Ravi Traders', amount: 2500, voided_at: '2026-06-16T00:00:00Z' },
+        { id: 'old', date: '12/06/2026', person: 'Ravi Traders', amount: 2500 },
+      ]
+
+      expect(findDuplicateExpense(candidates, {
+        date: '2026-06-15',
+        person: 'Ravi Traders',
+        amount: 2500,
       })).toBeNull()
     })
   })

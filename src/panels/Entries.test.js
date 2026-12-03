@@ -108,7 +108,7 @@ describe('Entries filters', () => {
     render(<Entries />)
 
     expect(screen.getAllByText('Edit')).toHaveLength(1)
-    expect(screen.getAllByText('Del')).toHaveLength(1)
+    expect(screen.getAllByText('Void')).toHaveLength(1)
   })
 
   test('lets partners edit and delete only entries they created', () => {
@@ -130,6 +130,6 @@ describe('Entries filters', () => {
     render(<Entries />)
 
     expect(screen.getAllByText('Edit')).toHaveLength(1)
-    expect(screen.getAllByText('Del')).toHaveLength(1)
+    expect(screen.getAllByText('Void')).toHaveLength(1)
   })
 })

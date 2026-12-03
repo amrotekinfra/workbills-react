@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Approvals from './Approvals'
 import Team from './Team'
 import { supabase } from '../lib/supabase'
@@ -21,19 +22,29 @@ jest.mock('../store', () => {
 
 jest.mock('../components/Toast', () => ({ useToast: jest.fn() }))
 jest.mock('../hooks/useDialogAccessibility', () => ({ useDialogAccessibility: jest.fn() }))
-jest.mock('../hooks/useI18n', () => ({
-  useI18n: () => ({
-    t: (key, values = {}) => String(key || '').replace(/\{(\w+)\}/g, (match, name) =>
-      Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match
-    ),
-  }),
-}))
+jest.mock('../hooks/useI18n', () => {
+  const t = (key, values = {}) => String(key || '').replace(/\{(\w+)\}/g, (match, name) =>
+    Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match
+  )
+  return { useI18n: () => ({ t }) }
+})
 jest.mock('../hooks/useProjectOptions', () => ({
   useProjectOptions: () => ({
     projects: [{ id: 'project-1', name: 'North Site', emoji: '🏗️' }],
     isLoading: false,
   }),
 }))
+
+const renderWithQueryClient = ui => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      {ui}
+    </QueryClientProvider>
+  )
+}
 
 const makeQuery = response => {
   const query = {}
@@ -68,7 +79,7 @@ describe('approval and team access flows', () => {
   test('lets only the owner save the company auto-approval limit', async () => {
     useStore.mockReturnValue({ entries: [], role: 'owner', patchEntry: jest.fn() })
     supabase.rpc.mockResolvedValue({ error: null })
-    render(<Approvals />)
+    renderWithQueryClient(<Approvals />)
 
     fireEvent.change(screen.getByRole('spinbutton', {
       name: 'Employee auto-approval limit (INR)',
@@ -91,26 +102,43 @@ describe('approval and team access flows', () => {
     const pendingEntry = {
       id: 'expense-1',
       status: 'pending',
+      created_by: 'employee-1',
+      version: 1,
       amount: 1250,
       date: '29/11/2026',
       person: 'Ravi',
       category: 'Labour & Wages',
     }
-    useStore.mockReturnValue({ entries: [pendingEntry], role: 'owner', patchEntry })
-    const eq = jest.fn().mockResolvedValue({ error: null })
-    const update = jest.fn(() => ({ eq }))
-    supabase.from.mockReturnValue({ update })
+    useStore.mockReturnValue({
+      entries: [pendingEntry],
+      role: 'owner',
+      user: { id: 'owner-1' },
+      patchEntry,
+    })
+    const expenseBuilder = {}
+    for (const method of ['update', 'eq', 'select']) {
+      expenseBuilder[method] = jest.fn(() => expenseBuilder)
+    }
+    expenseBuilder.maybeSingle = jest.fn().mockResolvedValue({
+      data: { id: 'expense-1' },
+      error: null,
+    })
+    supabase.from.mockImplementation(table => table === 'expenses'
+      ? expenseBuilder
+      : makeQuery({ data: [], error: null }))
 
-    render(<Approvals />)
+    renderWithQueryClient(<Approvals />)
     fireEvent.click(screen.getByRole('button', { name: /Approve/ }))
 
     await waitFor(() => expect(patchEntry).toHaveBeenCalledWith('expense-1', {
       status: 'approved',
       rejection_reason: null,
+      version: 2,
     }))
     expect(supabase.from).toHaveBeenCalledWith('expenses')
-    expect(update).toHaveBeenCalledWith({ status: 'approved', rejection_reason: null })
-    expect(eq).toHaveBeenCalledWith('id', 'expense-1')
+    expect(expenseBuilder.update).toHaveBeenCalledWith({ status: 'approved', rejection_reason: null })
+    expect(expenseBuilder.eq).toHaveBeenCalledWith('id', 'expense-1')
+    expect(expenseBuilder.eq).toHaveBeenCalledWith('version', 1)
     expect(toast).toHaveBeenCalledWith('✅ Approved')
   })
 
@@ -121,7 +149,7 @@ describe('approval and team access flows', () => {
       patchEntry: jest.fn(),
     })
 
-    render(<Approvals />)
+    renderWithQueryClient(<Approvals />)
 
     expect(screen.queryByRole('button', { name: /Approve/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Reject/ })).not.toBeInTheDocument()
@@ -129,18 +157,57 @@ describe('approval and team access flows', () => {
     expect(supabase.from).not.toHaveBeenCalled()
   })
 
+  test('does not let an owner approve their own expense', () => {
+    useStore.mockReturnValue({
+      entries: [{
+        id: 'expense-own',
+        status: 'pending',
+        created_by: 'owner-1',
+        version: 1,
+        amount: 100,
+        person: 'Ravi',
+      }],
+      role: 'owner',
+      user: { id: 'owner-1' },
+      patchEntry: jest.fn(),
+    })
+    supabase.from.mockReturnValue(makeQuery({ data: [], error: null }))
+
+    renderWithQueryClient(<Approvals />)
+
+    expect(screen.getByText('You cannot review an expense you submitted.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Approve/ })).not.toBeInTheDocument()
+    expect(supabase.from).toHaveBeenCalledWith('expense_change_requests')
+  })
+
   test('rejects a pending expense with the provided reason', async () => {
     const patchEntry = jest.fn()
     useStore.mockReturnValue({
-      entries: [{ id: 'expense-1', status: 'pending', amount: 100, person: 'Ravi' }],
+      entries: [{
+        id: 'expense-1',
+        status: 'pending',
+        created_by: 'employee-1',
+        version: 1,
+        amount: 100,
+        person: 'Ravi',
+      }],
       role: 'partner',
+      user: { id: 'partner-1' },
       patchEntry,
     })
-    const eq = jest.fn().mockResolvedValue({ error: null })
-    const update = jest.fn(() => ({ eq }))
-    supabase.from.mockReturnValue({ update })
+    const expenseBuilder = {}
+    for (const method of ['update', 'eq', 'select']) {
+      expenseBuilder[method] = jest.fn(() => expenseBuilder)
+    }
+    expenseBuilder.maybeSingle = jest.fn().mockResolvedValue({
+      data: { id: 'expense-1' },
+      error: null,
+    })
+    supabase.from.mockImplementation(table => table === 'expenses'
+      ? expenseBuilder
+      : makeQuery({ data: [], error: null }))
 
-    render(<Approvals />)
+    renderWithQueryClient(<Approvals />)
     fireEvent.click(screen.getByRole('button', { name: /Reject/ }))
     fireEvent.change(screen.getByPlaceholderText(/Amount doesn't match receipt/), {
       target: { value: 'Receipt is missing' },
@@ -150,8 +217,9 @@ describe('approval and team access flows', () => {
     await waitFor(() => expect(patchEntry).toHaveBeenCalledWith('expense-1', {
       status: 'rejected',
       rejection_reason: 'Receipt is missing',
+      version: 2,
     }))
-    expect(update).toHaveBeenCalledWith({
+    expect(expenseBuilder.update).toHaveBeenCalledWith({
       status: 'rejected',
       rejection_reason: 'Receipt is missing',
     })

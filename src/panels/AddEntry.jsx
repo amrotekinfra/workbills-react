@@ -26,6 +26,9 @@ export default function AddEntry() {
   const { projects, error: projectsError } = useProjectOptions()
   const cfg    = partnerConfig(activeCompany)
   const isEmp  = role === 'employee'
+  const isManager = role === 'owner' || role === 'partner'
+  const editingEntry = editingId ? entries.find(entry => entry.id === editingId) : null
+  const isApprovedEdit = editingEntry?.status === 'approved'
   const sym    = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
   const approvalLimit = activeCompany?.employee_auto_approval_limit ?? DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT
   const allCats = [...SYS_CATS, ...customCats.filter(c => !SYS_CATS.find(sc => sc.n === c.n))]
@@ -48,6 +51,7 @@ export default function AddEntry() {
   const [existingPhotoUrl, setExistingPhotoUrl] = useState(null)
   const [scanningReceipt, setScanningReceipt] = useState(false)
   const [dupWarning, setDupWarning] = useState(null)
+  const [correctionReason, setCorrectionReason] = useState('')
   const [addToStock, setAddToStock] = useState(false)
   const [stockMatId, setStockMatId] = useState('')
   const [stockQty, setStockQty] = useState('')
@@ -105,6 +109,7 @@ export default function AddEntry() {
       setProjectId(e.project_id || '')
       setStage(e.stage || '')
       setNotes(e.notes || '')
+      setCorrectionReason('')
       setSelPayMode(e.payMode || 'UPI')
       if (e.partner) setSelPartner(e.partner)
       if (e.photoUrl) { setExistingPhotoUrl(e.photoUrl); setPreview(e.photoUrl) }
@@ -143,7 +148,7 @@ export default function AddEntry() {
     setDate(todayISO()); setPerson(''); setDesc(''); setAmt(''); setCat(''); setNotes('')
     setProjectId(activeProjectId || ''); setStage('')
     setPhoto(null); setPreview(null); setExistingPhotoUrl(null)
-    setDupWarning(null); setAddToStock(false); setStockQty('')
+    setDupWarning(null); setCorrectionReason(''); setAddToStock(false); setStockQty('')
     setSelPayMode('UPI'); setEditingId(null)
   }
 
@@ -254,6 +259,7 @@ export default function AddEntry() {
         photoFile: photo,
         existingPhotoUrl,
         partnerCode: cfg.isSolo ? null : selPartner,
+        correctionReason,
         editingId
       })
 
@@ -287,7 +293,9 @@ export default function AddEntry() {
     <div className={s.panel}>
       {editingId && (
         <div className={s.editBanner}>
-          {t('✏️ Editing entry')}
+          {isApprovedEdit
+            ? t('✏️ Requesting a correction to an approved expense')
+            : t('✏️ Editing entry')}
           <button onClick={() => { resetForm(); setEditingId(null) }}>✕ {t('Cancel')}</button>
         </div>
       )}
@@ -296,6 +304,11 @@ export default function AddEntry() {
           {t('Expenses up to {amount} are approved automatically; larger expenses require owner/partner approval.', {
             amount: fmt(approvalLimit, sym),
           })}
+        </div>
+      )}
+      {isManager && !editingId && (
+        <div className={s.empNotice}>
+          {t('Another owner or partner must approve this expense before it is included in approved spend.')}
         </div>
       )}
 
@@ -426,6 +439,23 @@ export default function AddEntry() {
         <div><label className='lbl'>{t('Notes')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
           <input className='inp' placeholder={t('Any extra details')} value={notes} onChange={e => setNotes(e.target.value)} /></div>
 
+        {isApprovedEdit && (
+          <div>
+            <label className='lbl'>{t('Correction reason')}</label>
+            <textarea
+              className='inp'
+              rows={3}
+              value={correctionReason}
+              onChange={event => setCorrectionReason(event.target.value)}
+              placeholder={t('Explain why this approved expense needs correction')}
+              required
+            />
+            <div className={s.empNotice}>
+              {t('The current approved amount stays in reports until a different owner or partner approves this correction.')}
+            </div>
+          </div>
+        )}
+
         {/* Photo */}
         <div>
           <label className='lbl'>{t('Receipt photo')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
@@ -470,6 +500,8 @@ export default function AddEntry() {
           {isSaving ? t('Saving…')
             : dupWarning ? t('⚠️ Save Duplicate Anyway')
             : isEmp && employeeNeedsApproval ? t('📤 Submit for Approval')
+            : isApprovedEdit ? t('📤 Submit Correction for Approval')
+            : isManager && !editingId ? t('📤 Submit for Approval')
             : editingId ? t('✓ Update Entry') : t('💾 Save Entry')}
         </button>
         {editingId && (

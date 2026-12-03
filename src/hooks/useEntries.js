@@ -43,6 +43,7 @@ export function useEntries() {
           for (let offset = 0; ; offset += EXPENSE_PAGE_SIZE) {
             let expenseQuery = supabase.from('expenses').select('*')
               .eq('company_id', companyId)
+              .is('voided_at', null)
               .order('created_at', { ascending: false })
               .order('id', { ascending: false })
             if (role === 'employee') expenseQuery = expenseQuery.eq('created_by', user.id)
@@ -80,11 +81,14 @@ export function useEntries() {
   // ── Save (insert or update) ────────────────────────────────
   const saveMut = useMutation({
     mutationFn: async ({ date, person, description, amount, category, notes, payMode,
-                         photoFile, existingPhotoUrl, partnerCode, projectId, stage, editingId }) => {
+                         photoFile, existingPhotoUrl, partnerCode, projectId, stage,
+                         editingId, correctionReason }) => {
 
+      const editingEntry = editingId
+        ? useStore.getState?.().entries?.find(row => row.id === editingId)
+        : null
       if (editingId) {
-        const entry = useStore.getState?.().entries?.find(row => row.id === editingId)
-        assertCanModifyEntry(entry, 'edit')
+        assertCanModifyEntry(editingEntry, 'edit')
       }
 
       if (projectIds.length && !projectIds.includes(String(projectId || ''))) {
@@ -92,6 +96,12 @@ export function useEntries() {
       }
 
       if (!navigator.onLine) {
+        if (editingEntry?.status === 'approved') {
+          throw new Error('Approved-expense corrections require an internet connection.')
+        }
+        if (editingId && !Number.isInteger(editingEntry?.version)) {
+          throw new Error('Refresh this expense before editing it offline.')
+        }
         const approvalState = getExpenseApprovalState(
           role,
           amount,
@@ -108,6 +118,7 @@ export function useEntries() {
           id: queuedId,
           date, person, description, amount, category, notes, payMode,
           existingPhotoUrl, partnerCode, editingId,
+          expectedVersion: editingEntry?.version,
           photoData,
           projectId,
           stage: stage || null,
@@ -160,13 +171,49 @@ export function useEntries() {
       }
 
       if (editingId) {
+        if (!Number.isInteger(editingEntry?.version)) {
+          throw new Error('This expense is missing its version. Refresh and try again.')
+        }
+        if (editingEntry.status === 'approved') {
+          if (String(correctionReason || '').trim().length < 4) {
+            throw new Error('Enter a reason with at least four characters for this correction.')
+          }
+          const proposedData = {
+            date: dbRow.date,
+            person,
+            description: finalDesc,
+            amount,
+            category,
+            partner: dbRow.partner,
+            photo_url: dbRow.photo_url,
+            project_id: dbRow.project_id,
+          }
+          const { data, error } = await supabase.rpc('request_expense_correction', {
+            p_expense_id: editingId,
+            p_reason: correctionReason.trim(),
+            p_proposed_data: proposedData,
+            p_expected_version: editingEntry.version,
+          })
+          if (error) throw error
+          if (!data) throw new Error('The correction request was not saved.')
+          addAuditEvent(companyId, {
+            action: 'Expense correction requested',
+            details: `${person} · ${category} · ₹${amount}`,
+            icon: '📝',
+            actor: user?.email,
+          })
+          toast(translate(locale, 'Correction request submitted for approval'))
+          return 'correction_requested'
+        }
+
         const { data, error } = await supabase.from('expenses')
           .update(dbRow)
           .eq('id', editingId)
+          .eq('version', editingEntry.version)
           .select()
           .maybeSingle()
         if (error) throw error
-        if (!data) throw new Error('This entry is no longer pending approval or you no longer have permission to edit it.')
+        if (!data) throw new Error('This expense changed since you opened it. Refresh and try again.')
         patchEntry(editingId, {
           date: dbRow.date,
           person,
@@ -181,6 +228,8 @@ export function useEntries() {
           partner: dbRow.partner,
           status: data?.status || dbRow.status,
           approval_required: data?.approval_required ?? dbRow.approval_required,
+          version: data.version,
+          updated_at: data.updated_at,
         })
         addAuditEvent(companyId, { action:'Entry updated', details:`${person} · ${category} · ₹${amount}`, icon:'✏️', actor:user?.email })
         toast('✓ Entry updated')
@@ -207,36 +256,48 @@ export function useEntries() {
 
   // ── Delete ─────────────────────────────────────────────────
   const deleteMut = useMutation({
-    mutationFn: async id => {
+    mutationFn: async ({ id, reason }) => {
       const entry = useStore.getState?.().entries?.find(row => row.id === id)
       assertCanModifyEntry(entry, 'delete')
+      if (!navigator.onLine) throw new Error('Voiding an expense requires an internet connection.')
       if (projectIds.length && !projectIds.includes(String(entry?.project_id || ''))) {
         throw new Error('You can only delete entries from your assigned project.')
       }
-      const { data, error } = await supabase.from('expenses').delete().eq('id', id).select('id').maybeSingle()
+      if (String(reason || '').trim().length < 4) {
+        throw new Error('Enter a reason with at least four characters.')
+      }
+      const { error } = await supabase.rpc('void_expense', {
+        p_expense_id: id,
+        p_reason: reason.trim(),
+      })
       if (error) throw error
-      if (!data) throw new Error('This entry is no longer pending approval or you no longer have permission to delete it.')
       dropEntry(id)
-      addAuditEvent(companyId, { action:'Entry deleted', details:`Entry ${id}`, icon:'🗑️', actor:user?.email })
-      toast('Deleted')
-    },
-    onError: err => toast('Delete failed: ' + err.message)
+      addAuditEvent(companyId, { action:'Entry voided', details:`${entry?.person || id} · ${reason.trim()}`, icon:'🧾', actor:user?.email })
+      toast(translate(locale, 'Expense voided'))
+    }
   })
 
   // ── Bulk delete ────────────────────────────────────────────
   const bulkDeleteMut = useMutation({
-    mutationFn: async ids => {
+    mutationFn: async ({ ids, reason }) => {
       const entries = useStore.getState().entries
       ids.forEach(id => assertCanModifyEntry(entries.find(row => row.id === id), 'delete'))
+      if (!navigator.onLine) throw new Error('Voiding expenses requires an internet connection.')
+      if (String(reason || '').trim().length < 4) {
+        throw new Error('Enter a reason with at least four characters.')
+      }
       if (projectIds.length && ids.some(id => !projectIds.includes(String(entries.find(row => row.id === id)?.project_id || '')))) {
         throw new Error('You can only delete entries from your assigned project.')
       }
-      const results = await Promise.all(ids.map(id => supabase.from('expenses').delete().eq('id', id)))
-      const failed = results.find(result => result.error)
-      if (failed?.error) throw failed.error
+      const { data, error } = await supabase.rpc('void_expenses', {
+        p_expense_ids: ids,
+        p_reason: reason.trim(),
+      })
+      if (error) throw error
+      if (data !== ids.length) throw new Error('Not all selected expenses were voided. Refresh and verify the entries.')
       ids.forEach(id => dropEntry(id))
-      addAuditEvent(companyId, { action:'Bulk entries deleted', details:`${ids.length} entries`, icon:'🗑️', actor:user?.email })
-      toast(`🗑 ${ids.length} entries deleted`)
+      addAuditEvent(companyId, { action:'Expenses voided', details:`${ids.length} entries · ${reason.trim()}`, icon:'🧾', actor:user?.email })
+      toast(translate(locale, '{count} expenses voided', { count: ids.length }))
     }
   })
 
@@ -247,7 +308,7 @@ export function useEntries() {
       .channel('exp-' + companyId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: `company_id=eq.${companyId}` },
         payload => {
-          if (payload.eventType === 'INSERT' && hasProjectAccess(payload.new)) {
+          if (payload.eventType === 'INSERT' && !payload.new.voided_at && hasProjectAccess(payload.new)) {
             const entry = decodeEntry(payload.new)
             addEntry(entry)
             if (['owner', 'partner'].includes(role) && entry.status === 'pending') {
@@ -258,7 +319,8 @@ export function useEntries() {
           }
           if (payload.eventType === 'DELETE')  dropEntry(payload.old.id)
           if (payload.eventType === 'UPDATE') {
-            if (hasProjectAccess(payload.new)) patchEntry(payload.new.id, decodeEntry(payload.new))
+            if (payload.new.voided_at) dropEntry(payload.new.id)
+            else if (hasProjectAccess(payload.new)) patchEntry(payload.new.id, decodeEntry(payload.new))
             else dropEntry(payload.new.id)
           }
         })
@@ -278,6 +340,21 @@ export function useEntries() {
       if (projectIds.length && !projectIds.includes(String(row.projectId || ''))) {
         toast('An offline entry is outside your assigned project and was not synced.')
         continue
+      }
+      const queuedEntry = row.editingId
+        ? useStore.getState().entries.find(entry => entry.id === row.editingId)
+        : null
+      if (row.editingId) {
+        try {
+          assertCanModifyEntry(queuedEntry, 'edit')
+        } catch (error) {
+          toast(error.message)
+          continue
+        }
+        if (queuedEntry?.status === 'approved' || !Number.isInteger(row.expectedVersion)) {
+          toast('An offline edit is stale or requires an approved-expense correction. Reopen it online.')
+          continue
+        }
       }
       const approvalState = getExpenseApprovalState(
         role,
@@ -317,9 +394,16 @@ export function useEntries() {
           continue
         }
         const result = row.editingId
-          ? await supabase.from('expenses').update(dbRow).eq('id', row.editingId)
+          ? await supabase.from('expenses').update(dbRow)
+            .eq('id', row.editingId)
+            .eq('version', row.expectedVersion)
+            .select('id')
+            .maybeSingle()
           : await supabase.from('expenses').insert([dbRow])
         resultError = result.error
+        if (!resultError && row.editingId && !result.data) {
+          resultError = new Error('The expense changed while this edit was offline. Reopen and review it.')
+        }
         if (!resultError) break
         if (attempt < 2) {
           await new Promise(resolve => setTimeout(resolve, 150 * (2 ** attempt)))
@@ -351,8 +435,8 @@ export function useEntries() {
     refetch:     query.refetch,
     save:        saveMut.mutateAsync,
     isSaving:    saveMut.isPending,
-    remove:      deleteMut.mutateAsync,
-    bulkDelete:  bulkDeleteMut.mutateAsync,
+    remove:      ({ id, reason }) => deleteMut.mutateAsync({ id, reason }),
+    bulkDelete:  ({ ids, reason }) => bulkDeleteMut.mutateAsync({ ids, reason }),
     startRealtime,
     syncOfflineQueue,
   }

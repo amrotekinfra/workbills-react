@@ -24,10 +24,17 @@ describe('employee expense approval threshold', () => {
     })
   })
 
-  test('does not require approval from owners or partners', () => {
-    expect(getExpenseApprovalState('owner', 50000, 30000)).toEqual({
-      status: 'approved',
-      approval_required: false,
+  test.each(['owner', 'partner'])('requires a different approver for %s expenses', role => {
+    expect(getExpenseApprovalState(role, 50000, 30000)).toEqual({
+      status: 'pending',
+      approval_required: true,
+    })
+  })
+
+  test('does not auto-approve expenses for unknown roles', () => {
+    expect(getExpenseApprovalState('unknown', 50000, 30000)).toEqual({
+      status: 'pending',
+      approval_required: true,
     })
   })
 })

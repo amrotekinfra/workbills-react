@@ -134,7 +134,7 @@ describe('AddEntry panel', () => {
     fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '1200' } })
     fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'Labour & Wages' } })
 
-    fireEvent.click(screen.getByRole('button', { name: '💾 Save Entry' }))
+    fireEvent.click(screen.getByRole('button', { name: '📤 Submit for Approval' }))
     expect(save).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent(/Ravi Traders/)
 

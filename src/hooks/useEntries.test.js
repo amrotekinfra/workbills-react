@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 
 jest.mock('../lib/supabase', () => ({
-  supabase: { from: jest.fn(), channel: jest.fn() },
+  supabase: { from: jest.fn(), channel: jest.fn(), rpc: jest.fn() },
   decodeEntry: row => ({ ...row, decoded: true }),
   encodeDesc: (description, { payMode } = {}) => `${description} | 💳 ${payMode || 'UPI'}`,
   fmtDate: date => date,
@@ -24,7 +24,7 @@ jest.mock('../lib/businessTools', () => ({
 const makeReadQuery = responseForOffset => {
   let offset = 0
   const query = {}
-  for (const method of ['select', 'eq', 'order', 'in']) {
+  for (const method of ['select', 'eq', 'order', 'in', 'is']) {
     query[method] = jest.fn(() => query)
   }
   query.range = jest.fn((start) => {
@@ -57,6 +57,7 @@ describe('useEntries project-scoped saves', () => {
     registerToast(alertToast)
     useStore.getState.mockReturnValue({ entries: [] })
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
+    supabase.rpc.mockReset()
 
     insert = jest.fn()
     select = jest.fn()
@@ -169,7 +170,7 @@ describe('useEntries project-scoped saves', () => {
       description: 'Daily wages | 💳 Cash',
       amount: 1000,
       category: 'Labour & Wages',
-      status: 'approved',
+      status: 'pending',
     }
     select.mockResolvedValue({ data: [databaseRow], error: null })
     const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
@@ -237,8 +238,38 @@ describe('useEntries project-scoped saves', () => {
       category: 'Labour & Wages',
     })).rejects.toThrow('Partners can only edit expenses they created.')
 
-    await expect(result.current.remove('expense-other'))
+    await expect(result.current.remove({ id: 'expense-other', reason: 'duplicate record' }))
       .rejects.toThrow('Partners can only delete expenses they created.')
+  })
+
+  test('voids an eligible expense through the audited server action', async () => {
+    const dropEntry = jest.fn()
+    useStore.mockReturnValue({
+      user: { id: 'owner-1', email: 'owner@example.com' },
+      role: 'owner',
+      projectIds: [],
+      setEntries: jest.fn(),
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry: jest.fn(),
+      dropEntry,
+      setSyncStatus,
+    })
+    useStore.getState.mockReturnValue({
+      entries: [{ id: 'expense-1', person: 'Supplier', status: 'approved', version: 3 }],
+    })
+    supabase.rpc.mockResolvedValue({ data: 4, error: null })
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await act(async () => {
+      await result.current.remove({ id: 'expense-1', reason: 'Entered in error' })
+    })
+
+    expect(supabase.rpc).toHaveBeenCalledWith('void_expense', {
+      p_expense_id: 'expense-1',
+      p_reason: 'Entered in error',
+    })
+    expect(dropEntry).toHaveBeenCalledWith('expense-1')
   })
 
   test('blocks employees from editing an entry that is no longer pending', async () => {
@@ -282,6 +313,8 @@ describe('useEntries project-scoped saves', () => {
       status: 'pending',
       approval_required: true,
       created_by: 'employee-1',
+      version: 2,
+      updated_at: '2026-12-01T10:00:00Z',
     }
     const updateBuilder = {
       update: jest.fn(),
@@ -307,7 +340,7 @@ describe('useEntries project-scoped saves', () => {
       setSyncStatus,
     })
     useStore.getState.mockReturnValue({
-      entries: [{ id: 'expense-pending', status: 'pending', created_by: 'employee-1' }],
+      entries: [{ id: 'expense-pending', status: 'pending', created_by: 'employee-1', version: 1 }],
     })
     usePersistedStore.mockReturnValue({
       activeCompany: { id: 'company-1' },
@@ -340,11 +373,64 @@ describe('useEntries project-scoped saves', () => {
       approval_required: true,
     }))
     expect(updateBuilder.eq).toHaveBeenCalledWith('id', 'expense-pending')
+    expect(updateBuilder.eq).toHaveBeenCalledWith('version', 1)
     expect(patchEntry).toHaveBeenCalledWith('expense-pending', expect.objectContaining({
       amount: 35000,
       status: 'pending',
       approval_required: true,
+      version: 2,
     }))
+  })
+
+  test('submits approved expense changes for a different approver', async () => {
+    const requestId = 'correction-1'
+    const patchEntry = jest.fn()
+    useStore.mockReturnValue({
+      user: { id: 'owner-1', email: 'owner@example.com' },
+      role: 'owner',
+      projectIds: [],
+      setEntries: jest.fn(),
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry,
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    useStore.getState.mockReturnValue({
+      entries: [{
+        id: 'expense-approved',
+        status: 'approved',
+        created_by: 'owner-1',
+        version: 7,
+      }],
+    })
+    supabase.rpc.mockResolvedValue({ data: requestId, error: null })
+    const expenseQuery = makeReadQuery(() => ({ data: [], error: null }))
+    const categoriesQuery = makeReadQuery(() => ({ data: [], error: null }))
+    supabase.from.mockImplementation(table =>
+      table === 'expenses' ? expenseQuery : categoriesQuery
+    )
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await act(async () => {
+      await result.current.save({
+        editingId: 'expense-approved',
+        date: '29/11/2026',
+        person: 'Murali',
+        description: 'Corrected wages',
+        amount: 1200,
+        category: 'Labour & Wages',
+        correctionReason: 'Receipt amount was entered incorrectly',
+      })
+    })
+
+    expect(supabase.rpc).toHaveBeenCalledWith('request_expense_correction', expect.objectContaining({
+      p_expense_id: 'expense-approved',
+      p_reason: 'Receipt amount was entered incorrectly',
+      p_expected_version: 7,
+      p_proposed_data: expect.objectContaining({ amount: 1200, person: 'Murali' }),
+    }))
+    expect(patchEntry).not.toHaveBeenCalled()
   })
 
   test('submits employee expenses for approval without attributing them to a partner', async () => {

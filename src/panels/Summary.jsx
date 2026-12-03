@@ -2,6 +2,7 @@ import { useI18n } from '../hooks/useI18n'
 import { useMemo, useState } from 'react'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { pCode, pColor, pBg, getCatInfo, parseDate } from '../lib/supabase'
+import ExpensePeriodClose from '../components/ExpensePeriodClose'
 import s from './Summary.module.css'
 
 /* ─── Money ──────────────────────────────────────────────────────────────── */
@@ -302,10 +303,13 @@ export default function SummaryPanel() {
 
   /* ── Empty state ── */
   if (!entries.length) return (
-    <div className={s.empty}>
-      <div className={s.emptyIcon}>📊</div>
-      <h3 className={s.emptyTitle}>{t("No data yet")}</h3>
-      <p className={s.emptySub}>{t("Add your first expense to see your summary dashboard")}</p>
+    <div className={s.panel}>
+      <ExpensePeriodClose />
+      <div className={s.empty}>
+        <div className={s.emptyIcon}>📊</div>
+        <h3 className={s.emptyTitle}>{t("No data yet")}</h3>
+        <p className={s.emptySub}>{t("Add your first expense to see your summary dashboard")}</p>
+      </div>
     </div>
   )
 
@@ -320,6 +324,7 @@ export default function SummaryPanel() {
             onClick={() => setPeriod(p.v)}>{t(p.l)}</button>
         ))}
       </div>
+      <ExpensePeriodClose />
 
       {/* ══════════════════════════════════════════
           HERO — gradient card with sparkline

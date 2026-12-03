@@ -154,19 +154,37 @@ export const normalizeExpenseDate = value => {
   return raw
 }
 
+const normalizeDuplicateName = value => String(value || '')
+  .normalize('NFKD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^\p{L}\p{N}]/gu, '')
+  .toLowerCase()
+
+const expenseDay = value => {
+  const normalized = normalizeExpenseDate(value)
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(normalized)
+  if (!match) return null
+  const [, day, month, year] = match
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)))
+  if (date.getUTCDate() !== Number(day) || date.getUTCMonth() !== Number(month) - 1) return null
+  return date.getTime()
+}
+
 export const findDuplicateExpense = (entries = [], { date, person, amount, editingId } = {}) => {
-  const normPerson = String(person || '').trim().toLowerCase()
+  const normPerson = normalizeDuplicateName(person)
   const normAmount = Number(amount)
-  const normDate = normalizeExpenseDate(date)
-  if (!normPerson || !Number.isFinite(normAmount) || normAmount <= 0 || !normDate) return null
+  const targetDay = expenseDay(date)
+  if (!normPerson || !Number.isFinite(normAmount) || normAmount <= 0 || targetDay === null) return null
 
   return entries.find(entry => {
     if (editingId && String(entry.id) === String(editingId)) return false
-    if (entry.status === 'rejected') return false
+    if (entry.status === 'rejected' || entry.voided_at) return false
+    const entryDay = expenseDay(entry.date)
     return (
-      String(entry.person || '').trim().toLowerCase() === normPerson &&
+      normalizeDuplicateName(entry.person) === normPerson &&
       Number(entry.amount) === normAmount &&
-      normalizeExpenseDate(entry.date) === normDate
+      entryDay !== null &&
+      Math.abs(entryDay - targetDay) <= 24 * 60 * 60 * 1000
     )
   }) || null
 }

@@ -105,6 +105,22 @@
 .bBtn:hover   { border-color: var(--brand-md); background: var(--brand-xlt); }
 .bDel  { border-color: var(--red-md); background: var(--red-lt); color: var(--red); }
 .bDel:hover   { background: var(--red-md); }
+.overlay {
+  position: fixed; inset: 0; z-index: 80;
+  background: rgba(15, 23, 42, .48);
+  backdrop-filter: blur(2px);
+}
+.voidDialog {
+  position: fixed; z-index: 81; inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(100vw - 28px));
+  padding: 20px; border: 1px solid var(--border-2); border-radius: 16px;
+  background: var(--surface); box-shadow: var(--shadow-lg);
+}
+.voidDialog h3 { margin: 0 0 8px; color: var(--txt); font-size: 18px; }
+.voidDialog p { margin: 0 0 14px; color: var(--txt3); font-size: 13px; line-height: 1.5; }
+.voidDialog textarea { width: 100%; min-height: 84px; resize: vertical; }
+.voidActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 
 /* ── Date group header ── */
 .dayGroup { }
