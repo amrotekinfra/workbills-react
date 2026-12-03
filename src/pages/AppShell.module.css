@@ -631,6 +631,7 @@
 .demoBannerSub   { font-size: 11px; opacity: 0.65; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .getStartedBtn {
   padding: 8px 14px;
+  min-height: 44px;
   background: linear-gradient(135deg, var(--accent-l), var(--accent-d));
   color: white; border: none; border-radius: 9px;
   font-size: 12px; font-weight: 800;
@@ -643,10 +644,17 @@
 .demoBannerX {
   background: none; border: none;
   color: rgba(255,255,255,0.4);
+  display: grid; place-items: center;
+  width: 44px; height: 44px; padding: 0;
   font-size: 16px; cursor: pointer; flex-shrink: 0;
   transition: color var(--trans-fast);
 }
 .demoBannerX:hover { color: rgba(255,255,255,0.8); }
+@media (max-width: 719px) {
+  .demoBanner { gap: 8px; padding: 6px 10px; }
+  .demoBannerSub { display: none; }
+  .getStartedBtn { padding: 7px 10px; font-size: 11px; }
+}
 
 /* ── CoD FAB ─────────────────────────────────────────────────────────────────── */
 .codFab {
@@ -727,6 +735,9 @@
 .panelWrap {
   width: 100%;
   min-height: 100%;
+}
+@media (max-width: 719px) {
+  .panelWrapWithDemoBanner { padding-bottom: 56px; }
 }
 
 .restrictedPanel {

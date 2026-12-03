@@ -381,60 +381,61 @@ export default function SummaryPanel() {
         </div>
       )}
 
-      {/* ══════════════════════════════════════════
-          KPI CARDS — 2 large + 3 small
-      ══════════════════════════════════════════ */}
-      <div className={s.kpiSection}>
-        <div className={s.kpiBigRow}>
-          <div className={s.kpiBig}>
-            <div className={s.kpiBigAccent} style={{ background: PIE[0] }} />
-            <div className={s.kpiIcon}>{getCatInfo(byCat[0]?.[0], customCats)?.e || '📦'}</div>
-            <div className={s.kpiLbl}>{t("Top Category")}</div>
-            <div className={s.kpiBigVal}>
-              {byCat[0]?.[0]?.split(' & ')[0]?.split('/')[0]?.trim() || '—'}
+      {/* Secondary metrics stay available without crowding the main summary. */}
+      <details className={s.insights}>
+        <summary className={s.insightsToggle}>{t('More insights')}</summary>
+        <div className={s.kpiSection}>
+          <div className={s.kpiBigRow}>
+            <div className={s.kpiBig}>
+              <div className={s.kpiBigAccent} style={{ background: PIE[0] }} />
+              <div className={s.kpiIcon}>{getCatInfo(byCat[0]?.[0], customCats)?.e || '📦'}</div>
+              <div className={s.kpiLbl}>{t("Top Category")}</div>
+              <div className={s.kpiBigVal}>
+                {byCat[0]?.[0]?.split(' & ')[0]?.split('/')[0]?.trim() || '—'}
+              </div>
+              <div className={s.kpiSub}>
+                {byCat[0] ? `${shortAmt(byCat[0][1])} · ${Math.round((byCat[0][1]/total)*100)}%` : '—'}
+              </div>
             </div>
-            <div className={s.kpiSub}>
-              {byCat[0] ? `${shortAmt(byCat[0][1])} · ${Math.round((byCat[0][1]/total)*100)}%` : '—'}
+            <div className={s.kpiBig}>
+              <div className={s.kpiBigAccent} style={{ background: '#e8920a' }} />
+              <div className={s.kpiIcon}>📅</div>
+              <div className={s.kpiLbl}>{t("Busiest Day")}</div>
+              <div className={s.kpiBigVal}>{busiestDay ? fmtShort(busiestDay[0], locale) : '—'}</div>
+              <div className={s.kpiSub}>
+                {busiestDay ? `${shortAmt(busiestDay[1])} · ${t('{count} day', { count: 1 })}` : '—'}
+              </div>
             </div>
           </div>
-          <div className={s.kpiBig}>
-            <div className={s.kpiBigAccent} style={{ background: '#e8920a' }} />
-            <div className={s.kpiIcon}>📅</div>
-            <div className={s.kpiLbl}>{t("Busiest Day")}</div>
-            <div className={s.kpiBigVal}>{busiestDay ? fmtShort(busiestDay[0], locale) : '—'}</div>
-            <div className={s.kpiSub}>
-              {busiestDay ? `${shortAmt(busiestDay[1])} · ${t('{count} day', { count: 1 })}` : '—'}
-            </div>
-          </div>
-        </div>
 
-        <div className={s.kpiSmRow}>
-          <div className={s.kpiSm}>
-            <div className={s.kpiIcon}>📋</div>
-            <div className={s.kpiLbl}>{t("Avg / Entry")}</div>
-            <Money amount={avgEnt} sym={sym} size="sm" className={s.kpiSmVal} />
-            <div className={s.kpiSub}>{spendEntries.length}{' '}{t("entries")}</div>
-          </div>
-          <div className={s.kpiSm}>
-            <div className={s.kpiIcon}>💵</div>
-            <div className={s.kpiLbl}>{t("Cash %")}</div>
-            <div className={s.kpiSmVal}>{cashPct}%</div>
-            <div className={s.kpiSub}>{cashCount}{' '}{t("of")}{' '}{spendEntries.length}</div>
-          </div>
-          <div className={s.kpiSm}>
-            <div className={s.kpiIcon}>🔥</div>
-            <div className={s.kpiLbl}>{t("Highest Bill")}</div>
-            <Money amount={highest?.amount || 0} sym={sym} size="sm" className={s.kpiSmVal} />
-            <div className={s.kpiSub}>{highest?.person || '—'}</div>
+          <div className={s.kpiSmRow}>
+            <div className={s.kpiSm}>
+              <div className={s.kpiIcon}>📋</div>
+              <div className={s.kpiLbl}>{t("Avg / Entry")}</div>
+              <Money amount={avgEnt} sym={sym} size="sm" className={s.kpiSmVal} />
+              <div className={s.kpiSub}>{spendEntries.length}{' '}{t("entries")}</div>
+            </div>
+            <div className={s.kpiSm}>
+              <div className={s.kpiIcon}>💵</div>
+              <div className={s.kpiLbl}>{t("Cash %")}</div>
+              <div className={s.kpiSmVal}>{cashPct}%</div>
+              <div className={s.kpiSub}>{cashCount}{' '}{t("of")}{' '}{spendEntries.length}</div>
+            </div>
+            <div className={s.kpiSm}>
+              <div className={s.kpiIcon}>🔥</div>
+              <div className={s.kpiLbl}>{t("Highest Bill")}</div>
+              <Money amount={highest?.amount || 0} sym={sym} size="sm" className={s.kpiSmVal} />
+              <div className={s.kpiSub}>{highest?.person || '—'}</div>
+            </div>
           </div>
         </div>
-      </div>
+      </details>
 
       {/* ══════════════════════════════════════════
           PARTNER BREAKDOWN (only when multi)
       ══════════════════════════════════════════ */}
       {cfg.isMulti && partnerTotals.length > 0 && (
-        <div className={s.section}>
+        <div className={`${s.section} ${s.partnerSection}`}>
           <div className={s.secHdr}>
             <span className={s.secTitle}>{t("Partner Breakdown")}</span>
             <span className={s.secHint}>{t("tap to expand monthly detail")}</span>
@@ -767,7 +768,7 @@ export default function SummaryPanel() {
       {/* ══════════════════════════════════════════
           BY DAY — card grid at bottom
       ══════════════════════════════════════════ */}
-      <div className={s.section} style={{ marginTop: 10 }}>
+      <div className={`${s.section} ${s.daySection}`} style={{ marginTop: 10 }}>
         <div className={s.secHdr}>
           <span className={s.secTitle}>{t("By Day")}</span>
           <span className={s.secHint}>{t("tap any card to expand")}</span>

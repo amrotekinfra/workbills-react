@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { useEntries } from './useEntries'
 import { supabase } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
@@ -15,10 +15,25 @@ jest.mock('../store', () => ({
   useStore: jest.fn(),
   usePersistedStore: jest.fn(),
 }))
+useStore.getState = jest.fn()
 
 jest.mock('../lib/businessTools', () => ({
   addAuditEvent: jest.fn(),
 }))
+
+const makeReadQuery = responseForOffset => {
+  let offset = 0
+  const query = {}
+  for (const method of ['select', 'eq', 'order', 'in']) {
+    query[method] = jest.fn(() => query)
+  }
+  query.range = jest.fn((start) => {
+    offset = start
+    return query
+  })
+  query.then = (resolve, reject) => Promise.resolve(responseForOffset(offset)).then(resolve, reject)
+  return query
+}
 
 const makeWrapper = () => {
   const queryClient = new QueryClient({
@@ -37,6 +52,7 @@ describe('useEntries project-scoped saves', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    useStore.getState.mockReturnValue({ entries: [] })
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
 
     insert = jest.fn()
@@ -68,6 +84,39 @@ describe('useEntries project-scoped saves', () => {
       updateOfflineQueueRow: jest.fn(),
     })
     supabase.from.mockReturnValue(insertBuilder)
+  })
+
+  test('loads all expense history across API pages', async () => {
+    const firstPage = Array.from({ length: 500 }, (_, index) => ({ id: `expense-${index}` }))
+    const secondPage = [{ id: 'expense-500' }]
+    const expenseQuery = makeReadQuery(offset => ({
+      data: offset === 0 ? firstPage : secondPage,
+      error: null,
+    }))
+    const categoriesQuery = makeReadQuery(() => ({ data: [], error: null }))
+    const setEntries = jest.fn()
+    useStore.mockReturnValue({
+      user: { id: 'owner-1' },
+      role: 'owner',
+      projectIds: ['project-7'],
+      setEntries,
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry: jest.fn(),
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    supabase.from.mockImplementation(table =>
+      table === 'expenses' ? expenseQuery : categoriesQuery
+    )
+
+    renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await waitFor(() => expect(setEntries).toHaveBeenCalledWith(
+      expect.arrayContaining([{ id: 'expense-500', decoded: true }])
+    ))
+    expect(expenseQuery.range.mock.calls).toEqual([[0, 499], [500, 999]])
+    expect(expenseQuery.in).toHaveBeenCalledWith('project_id', ['project-7'])
   })
 
   test('inserts an expense on the assigned project and updates local state', async () => {
@@ -119,8 +168,114 @@ describe('useEntries project-scoped saves', () => {
       category: 'Labour & Wages',
     })).rejects.toThrow('You can only add entries to your assigned project.')
 
-    expect(supabase.from).not.toHaveBeenCalled()
+    expect(supabase.from).not.toHaveBeenCalledWith('expenses')
     expect(setSyncStatus).toHaveBeenCalledWith('err')
+  })
+
+  test('blocks employees from editing an entry that is no longer pending', async () => {
+    useStore.mockReturnValue({
+      user: { id: 'employee-1' },
+      role: 'employee',
+      projectIds: [],
+      setEntries: jest.fn(),
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry: jest.fn(),
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    useStore.getState.mockReturnValue({
+      entries: [{ id: 'expense-approved', status: 'approved', created_by: 'employee-1' }],
+    })
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await expect(result.current.save({
+      editingId: 'expense-approved',
+      date: '29/11/2026',
+      person: 'Murali',
+      amount: 1000,
+      category: 'Labour & Wages',
+    })).rejects.toThrow('You can only edit your own expenses while they are pending approval.')
+
+    expect(supabase.from).not.toHaveBeenCalledWith('expenses')
+  })
+
+  test('allows an employee to update their own pending expense', async () => {
+    const pendingRow = {
+      id: 'expense-pending',
+      company_id: 'company-1',
+      project_id: null,
+      date: '29/11/2026',
+      person: 'Murali',
+      description: 'Updated wages | 💳 Cash',
+      amount: 35000,
+      category: 'Labour & Wages',
+      status: 'pending',
+      approval_required: true,
+      created_by: 'employee-1',
+    }
+    const updateBuilder = {
+      update: jest.fn(),
+      eq: jest.fn(),
+      select: jest.fn(),
+      maybeSingle: jest.fn().mockResolvedValue({ data: pendingRow, error: null }),
+    }
+    updateBuilder.update.mockReturnValue(updateBuilder)
+    updateBuilder.eq.mockReturnValue(updateBuilder)
+    updateBuilder.select.mockReturnValue(updateBuilder)
+    const categoriesQuery = makeReadQuery(() => ({ data: [], error: null }))
+    const patchEntry = jest.fn()
+    const setEntries = jest.fn()
+    useStore.mockReturnValue({
+      user: { id: 'employee-1' },
+      role: 'employee',
+      projectIds: [],
+      setEntries,
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry,
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    useStore.getState.mockReturnValue({
+      entries: [{ id: 'expense-pending', status: 'pending', created_by: 'employee-1' }],
+    })
+    usePersistedStore.mockReturnValue({
+      activeCompany: { id: 'company-1' },
+      offlineQueue: [],
+      addToOfflineQueue: jest.fn(),
+      removeFromOfflineQueue: jest.fn(),
+      updateOfflineQueueRow: jest.fn(),
+    })
+    supabase.from.mockImplementation(table =>
+      table === 'expenses' ? updateBuilder : categoriesQuery
+    )
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await act(async () => {
+      await result.current.save({
+        editingId: 'expense-pending',
+        date: '29/11/2026',
+        person: 'Murali',
+        description: 'Updated wages',
+        amount: 35000,
+        category: 'Labour & Wages',
+        payMode: 'Cash',
+      })
+    })
+
+    expect(updateBuilder.update).toHaveBeenCalledWith(expect.objectContaining({
+      created_by: 'employee-1',
+      amount: 35000,
+      status: 'pending',
+      approval_required: true,
+    }))
+    expect(updateBuilder.eq).toHaveBeenCalledWith('id', 'expense-pending')
+    expect(patchEntry).toHaveBeenCalledWith('expense-pending', expect.objectContaining({
+      amount: 35000,
+      status: 'pending',
+      approval_required: true,
+    }))
   })
 
   test('submits employee expenses for approval without attributing them to a partner', async () => {

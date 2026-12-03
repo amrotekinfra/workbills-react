@@ -15,6 +15,24 @@ describe('localization', () => {
   })
 
   test.each([
+    'More insights',
+    'Filter entries',
+    'Reset filters',
+    'Filter by month',
+    'Filter by partner',
+    'Search entries',
+    'Clear search',
+    'Refresh entries',
+    'Dismiss demo banner',
+  ])(
+    'translates mobile summary and filter labels: %s',
+    label => {
+      expect(translate('hi', label)).not.toBe(label)
+      expect(translate('te', label)).not.toBe(label)
+    }
+  )
+
+  test.each([
     'Advance / Hand Loan',
     'Aggregates & Materials',
     'Cement',

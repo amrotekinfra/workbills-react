@@ -2,6 +2,8 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { supabase, fmtDate } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 
+const VENDOR_LEDGER_PAGE_SIZE = 1000
+
 // ── Hook ─────────────────────────────────────────────────────────────────────
 
 export function useVendors() {
@@ -22,16 +24,23 @@ export function useVendors() {
     queryFn:   async () => {
       setSyncStatus('sync')
       try {
-        const { data, error } = await supabase
-          .from('vendor_ledger')
-          .select('*')
-          .eq('company_id', companyId)
-          .order('created_at', { ascending: false })
-          .limit(1000)
-        if (error) throw error
-        setVendorLedger(data || [])
+        const rows = []
+        for (let offset = 0; ; offset += VENDOR_LEDGER_PAGE_SIZE) {
+          const { data, error } = await supabase
+            .from('vendor_ledger')
+            .select('*')
+            .eq('company_id', companyId)
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+            .range(offset, offset + VENDOR_LEDGER_PAGE_SIZE - 1)
+          if (error) throw error
+          const page = data || []
+          rows.push(...page)
+          if (page.length < VENDOR_LEDGER_PAGE_SIZE) break
+        }
+        setVendorLedger(rows)
         setSyncStatus('live')
-        return data
+        return rows
       } catch (error) {
         setSyncStatus('err')
         throw error

@@ -12,7 +12,7 @@ export default function Entries() {
   const { t, locale } = useI18n()
   const toast = useToast()
   const { activeCompany } = usePersistedStore()
-  const { entries, role, customCats, filterPartner, filterMonth, searchQ,
+  const { entries, role, user, customCats, filterPartner, filterMonth, searchQ,
           setFilterPartner, setFilterMonth, setSearchQ, setPanel, setEditingId, isFetching } = useStore()
   const { remove, bulkDelete, refetch } = useEntries()
   const cfg = partnerConfig(activeCompany)
@@ -32,7 +32,7 @@ export default function Entries() {
       const p = e.date?.split('/')
       if (!p || p.length !== 3) return
       const key = `${p[2]}-${p[1]}`
-      if (!m[key]) m[key] = { key, label: new Date(+p[2], +p[1]-1, 1).toLocaleString(locale === 'hi' ? 'hi-IN' : locale === 'te' ? 'te-IN' : 'en-IN', { month:'short', year:'2-digit' }) }
+      if (!m[key]) m[key] = { key, label: new Date(+p[2], +p[1]-1, 1).toLocaleString(locale === 'hi' ? 'hi-IN' : locale === 'te' ? 'te-IN' : 'en-IN', { month:'short', year:'numeric' }) }
     })
     return Object.values(m).slice(0, 12)
   })()
@@ -58,6 +58,19 @@ export default function Entries() {
   const grouped = filtered.reduce((a, e) => { (a[e.date||'?'] = a[e.date||'?']||[]).push(e); return a }, {})
   const dates   = Object.keys(grouped).sort((a,b) => parseDate(b)-parseDate(a))
   const total   = filtered.reduce((s,e) => s+(e.amount||0), 0)
+  const hasActiveFilters = Boolean(
+    searchQ || filterMonth || filterPartner !== 'all' || statusFilter !== 'all'
+    || categoryFilter !== 'all' || missingReceiptOnly
+  )
+
+  const clearFilters = () => {
+    setSearchQ('')
+    setFilterMonth(null)
+    setFilterPartner('all')
+    setStatusFilter('all')
+    setCategoryFilter('all')
+    setMissingReceiptOnly(false)
+  }
 
   const fmtDayLabel = str => {
     const p = str?.split('/')
@@ -72,6 +85,12 @@ export default function Entries() {
 
   const toggleBulk = id => { setSelected(prev => { const n=new Set(prev); n.has(id)?n.delete(id):n.add(id); return n }) }
   const exitBulk   = () => { setBulkMode(false); setSelected(new Set()) }
+  const canManageEntry = entry => ROLE.canEdit(role) || (
+    role === 'employee'
+    && entry.status === 'pending'
+    && entry.created_by === user?.id
+    && !String(entry.id).startsWith('offline-')
+  )
 
   const csvExport = () => {
     const source = bulkMode ? entries.filter(e => selected.has(e.id)) : filtered
@@ -86,23 +105,23 @@ export default function Entries() {
     <div className={s.panel}>
       {/* Search */}
       <div className={s.search}>
-        <span>🔍</span>
-        <input className={s.searchIn} type='search' placeholder={t('Search entries…')} value={searchQ} onChange={e => setSearchQ(e.target.value)} />
-        {searchQ && <button className={s.clr} onClick={() => setSearchQ('')}>✕</button>}
-        <button className={s.refBtn} onClick={() => refetch()}>{isFetching ? '⏳' : '↻'}</button>
-        <button className={s.refBtn} title={t('Advanced filters')} onClick={() => setShowAdvanced(v => !v)}>☷</button>
-        <button className={s.refBtn} title={t('Export filtered entries')} onClick={csvExport}>⬇</button>
+        <span aria-hidden="true">🔍</span>
+        <input className={s.searchIn} type='search' aria-label={t('Search entries')} placeholder={t('Search entries…')} value={searchQ} onChange={e => setSearchQ(e.target.value)} />
+        {searchQ && <button className={s.clr} aria-label={t('Clear search')} onClick={() => setSearchQ('')}>✕</button>}
+        <button className={s.refBtn} aria-label={t('Refresh entries')} onClick={() => refetch()}>{isFetching ? '⏳' : '↻'}</button>
+        <button className={s.refBtn} aria-label={t('Advanced filters')} aria-expanded={showAdvanced} onClick={() => setShowAdvanced(v => !v)}>☷</button>
+        <button className={s.refBtn} aria-label={t('Export filtered entries')} onClick={csvExport}>⬇</button>
       </div>
 
       {showAdvanced && (
         <div className={`card ${s.advFilters}`}>
-          <select className="inp" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+          <select className="inp" aria-label={t('Filter by status')} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option value="all">{t('All statuses')}</option>
             <option value="approved">{t('Approved')}</option>
             <option value="pending">{t('Pending')}</option>
             <option value="rejected">{t('Rejected')}</option>
           </select>
-          <select className="inp" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
+          <select className="inp" aria-label={t('Filter by category')} value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
             <option value="all">{t('All categories')}</option>
             {[...new Set(entries.map(e => e.category).filter(Boolean))].sort().map(cat =>
               <option key={cat} value={cat}>{t(cat)}</option>)}
@@ -114,29 +133,44 @@ export default function Entries() {
         </div>
       )}
 
+      {(months.length > 1 || cfg.isMulti || hasActiveFilters) && (
+        <div className={s.filterHeading}>
+          <span>{t('Filter entries')}</span>
+          {hasActiveFilters && <button type="button" onClick={clearFilters}>{t('Reset filters')}</button>}
+        </div>
+      )}
+
       {/* Month chips */}
       {months.length > 1 && (
-        <div className={s.chips}>
-          <button className={s.chip+(filterMonth===null?' '+s.chipOn:'')} onClick={() => setFilterMonth(null)}>{t('All')}</button>
-          {months.map(m => (
-            <button key={m.key} className={s.chip+(filterMonth===m.key?' '+s.chipOn:'')}
-              onClick={() => setFilterMonth(filterMonth===m.key?null:m.key)}>{m.label}</button>
-          ))}
+        <div className={s.filterGroup}>
+          <div className={s.filterGroupLabel}>{t('Filter by month')}</div>
+          <div className={s.chips} role="group" aria-label={t('Filter by month')}>
+            <button className={s.chip+(filterMonth===null?' '+s.chipOn:'')} aria-pressed={filterMonth === null} onClick={() => setFilterMonth(null)}>{t('All')}</button>
+            {months.map(m => (
+              <button key={m.key} className={s.chip+(filterMonth===m.key?' '+s.chipOn:'')}
+                aria-pressed={filterMonth === m.key}
+                onClick={() => setFilterMonth(filterMonth===m.key?null:m.key)}>{m.label}</button>
+            ))}
+          </div>
         </div>
       )}
 
       {/* Partner tabs */}
       {cfg.isMulti && (
-        <div className={s.pTabs}>
-          <button className={s.pTab+(filterPartner==='all'?' '+s.pTabOn:'')} onClick={() => setFilterPartner('all')}>{t('All')}</button>
-          {cfg.partners.map((name, i) => {
-            const code = pCode(i)
-            return (
-              <button key={code} className={s.pTab+(filterPartner===code?' '+s.pTabOn:'')}
-                style={filterPartner===code ? { background:pColor(code), color:'white' } : {}}
-                onClick={() => setFilterPartner(filterPartner===code?'all':code)}>{name}</button>
-            )
-          })}
+        <div className={s.filterGroup}>
+          <div className={s.filterGroupLabel}>{t('Filter by partner')}</div>
+          <div className={s.pTabs} role="group" aria-label={t('Filter by partner')}>
+            <button className={s.pTab+(filterPartner==='all'?' '+s.pTabOn:'')} aria-pressed={filterPartner === 'all'} onClick={() => setFilterPartner('all')}>{t('All')}</button>
+            {cfg.partners.map((name, i) => {
+              const code = pCode(i)
+              return (
+                <button key={code} className={s.pTab+(filterPartner===code?' '+s.pTabOn:'')}
+                  aria-pressed={filterPartner === code}
+                  style={filterPartner===code ? { background:pColor(code), color:'white' } : {}}
+                  onClick={() => setFilterPartner(filterPartner===code?'all':code)}>{name}</button>
+              )
+            })}
+          </div>
         </div>
       )}
 
@@ -154,7 +188,7 @@ export default function Entries() {
           <button className={s.bClose} onClick={exitBulk}>✕</button>
           <span className={s.bCt}>{t('{count} selected', { count: selected.size })}</span>
           <button className={s.bBtn} onClick={csvExport}>⬇ {t('Export')}</button>
-          <button className={s.bBtn+' '+s.bDel} onClick={async()=>{ if(!confirm(t('Delete {count}?', { count: selected.size })))return; await bulkDelete([...selected]); exitBulk() }}>🗑 {t('Delete')}</button>
+          {ROLE.canDelete(role) && <button className={s.bBtn+' '+s.bDel} onClick={async()=>{ if(!confirm(t('Delete {count}?', { count: selected.size })))return; await bulkDelete([...selected]); exitBulk() }}>🗑 {t('Delete')}</button>}
         </div>
       )}
 
@@ -175,7 +209,7 @@ export default function Entries() {
                 <div className={s.entriesGrid}>
                   {items.map(e => (
                     <EntryRow key={e.id} entry={e} cfg={cfg} co={activeCompany} sym={sym} customCats={customCats}
-                      canEdit={ROLE.canEdit(role)} canDelete={ROLE.canDelete(role)}
+                      canEdit={canManageEntry(e)} canDelete={canManageEntry(e)}
                       bulkMode={bulkMode} selected={selected.has(e.id)}
                       onTap={() => bulkMode && toggleBulk(e.id)}
                       onLongPress={() => { setBulkMode(true); setSelected(new Set([e.id])) }}

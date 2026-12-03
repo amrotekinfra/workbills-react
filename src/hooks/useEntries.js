@@ -6,6 +6,8 @@ import { useStore, usePersistedStore } from '../store'
 import { addAuditEvent } from '../lib/businessTools'
 import { getExpenseApprovalState } from '../lib/expenseApproval'
 
+const EXPENSE_PAGE_SIZE = 500
+
 let toastFn = null
 export const registerToast = fn => { toastFn = fn }
 const toast = msg => toastFn?.(msg)
@@ -14,6 +16,13 @@ export function useEntries() {
   const { user, role, projectIds, setEntries, setCustomCats, addEntry, patchEntry, dropEntry, setSyncStatus } = useStore()
   const { activeCompany, offlineQueue, addToOfflineQueue, removeFromOfflineQueue, updateOfflineQueueRow } = usePersistedStore()
   const companyId = activeCompany?.id
+  const assertEmployeeCanModify = (entry, action) => {
+    if (role === 'employee' && (
+      !entry || entry.created_by !== user?.id || entry.status !== 'pending'
+    )) {
+      throw new Error(`You can only ${action} your own expenses while they are pending approval.`)
+    }
+  }
 
   // ── Load entries + categories ──────────────────────────────
   const query = useQuery({
@@ -23,25 +32,35 @@ export function useEntries() {
     queryFn: async () => {
       setSyncStatus('sync')
       try {
-        let expenseQuery = supabase.from('expenses').select('*')
-          .eq('company_id', companyId)
-          .order('created_at', { ascending: false })
-          .limit(500)
-        if (role === 'employee') expenseQuery = expenseQuery.eq('created_by', user.id)
-        if (projectIds.length) expenseQuery = expenseQuery.in('project_id', projectIds)
+        const fetchExpenses = async () => {
+          const allRows = []
+          for (let offset = 0; ; offset += EXPENSE_PAGE_SIZE) {
+            let expenseQuery = supabase.from('expenses').select('*')
+              .eq('company_id', companyId)
+              .order('created_at', { ascending: false })
+              .order('id', { ascending: false })
+            if (role === 'employee') expenseQuery = expenseQuery.eq('created_by', user.id)
+            if (projectIds.length) expenseQuery = expenseQuery.in('project_id', projectIds)
 
-        const [catsRes, expRes] = await Promise.all([
+            const { data, error } = await expenseQuery.range(offset, offset + EXPENSE_PAGE_SIZE - 1)
+            if (error) throw error
+            const page = data || []
+            allRows.push(...page)
+            if (page.length < EXPENSE_PAGE_SIZE) return allRows
+          }
+        }
+
+        const [catsRes, expenseRows] = await Promise.all([
           supabase.from('categories').select('*').eq('company_id', companyId).order('created_at'),
-          expenseQuery,
+          fetchExpenses(),
         ])
 
         if (catsRes.error) throw catsRes.error
-        if (expRes.error)  throw expRes.error
 
         const cats = (catsRes.data || []).map(r => ({ n: r.name, e: r.emoji, c: r.color }))
         setCustomCats(cats)
 
-        const entries = (expRes.data || []).map(decodeEntry)
+        const entries = expenseRows.map(decodeEntry)
         setEntries(entries)
         setSyncStatus('live')
         return entries
@@ -56,6 +75,11 @@ export function useEntries() {
   const saveMut = useMutation({
     mutationFn: async ({ date, person, description, amount, category, notes, payMode,
                          photoFile, existingPhotoUrl, partnerCode, projectId, stage, editingId }) => {
+
+      if (editingId && role === 'employee') {
+        const entry = useStore.getState?.().entries?.find(row => row.id === editingId)
+        assertEmployeeCanModify(entry, 'edit')
+      }
 
       if (projectIds.length && !projectIds.includes(String(projectId || ''))) {
         throw new Error('You can only add entries to your assigned project.')
@@ -136,6 +160,7 @@ export function useEntries() {
           .select()
           .maybeSingle()
         if (error) throw error
+        if (!data) throw new Error('This entry is no longer pending approval or you no longer have permission to edit it.')
         patchEntry(editingId, {
           date: dbRow.date,
           person,
@@ -177,12 +202,14 @@ export function useEntries() {
   // ── Delete ─────────────────────────────────────────────────
   const deleteMut = useMutation({
     mutationFn: async id => {
-      const entry = useStore.getState().entries.find(row => row.id === id)
+      const entry = useStore.getState?.().entries?.find(row => row.id === id)
+      assertEmployeeCanModify(entry, 'delete')
       if (projectIds.length && !projectIds.includes(String(entry?.project_id || ''))) {
         throw new Error('You can only delete entries from your assigned project.')
       }
-      const { error } = await supabase.from('expenses').delete().eq('id', id)
+      const { data, error } = await supabase.from('expenses').delete().eq('id', id).select('id').maybeSingle()
       if (error) throw error
+      if (!data) throw new Error('This entry is no longer pending approval or you no longer have permission to delete it.')
       dropEntry(id)
       addAuditEvent(companyId, { action:'Entry deleted', details:`Entry ${id}`, icon:'🗑️', actor:user?.email })
       toast('Deleted')
@@ -194,6 +221,9 @@ export function useEntries() {
   const bulkDeleteMut = useMutation({
     mutationFn: async ids => {
       const entries = useStore.getState().entries
+      if (role === 'employee') {
+        ids.forEach(id => assertEmployeeCanModify(entries.find(row => row.id === id), 'delete'))
+      }
       if (projectIds.length && ids.some(id => !projectIds.includes(String(entries.find(row => row.id === id)?.project_id || '')))) {
         throw new Error('You can only delete entries from your assigned project.')
       }

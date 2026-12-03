@@ -1,0 +1,117 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import Entries from './Entries'
+import { useStore, usePersistedStore } from '../store'
+
+jest.mock('../store', () => ({
+  useStore: jest.fn(),
+  usePersistedStore: jest.fn(),
+  ROLE: {
+    canEdit: role => ['owner', 'partner'].includes(role),
+    canDelete: role => ['owner', 'partner'].includes(role),
+  },
+  partnerConfig: () => ({ isMulti: true, count: 2, partners: ['Subba Rao', 'Ramesh'] }),
+}))
+
+jest.mock('../hooks/useEntries', () => ({
+  useEntries: () => ({
+    remove: jest.fn(),
+    bulkDelete: jest.fn(),
+    refetch: jest.fn(),
+  }),
+}))
+
+jest.mock('../components/Toast', () => ({
+  useToast: () => jest.fn(),
+}))
+
+jest.mock('../hooks/useI18n', () => ({
+  useI18n: () => ({
+    locale: 'en',
+    t: (key, values = {}) => key.replace(/\{(\w+)\}/g, (match, name) =>
+      Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : match
+    ),
+    formatNumber: value => Number(value).toLocaleString('en-IN'),
+  }),
+}))
+
+jest.mock('../lib/supabase', () => ({
+  fmt: (amount, symbol) => `${symbol}${Number(amount || 0).toLocaleString('en-IN')}`,
+  parseDate: value => {
+    const [day, month, year] = value.split('/').map(Number)
+    return new Date(year, month - 1, day)
+  },
+  getCatInfo: () => ({ e: '📦', c: '#0369a1' }),
+  pCode: index => ['S', 'R'][index],
+  pName: () => 'Subba Rao',
+  pColor: () => '#0369a1',
+  pBg: () => '#e0f2fe',
+}))
+
+describe('Entries filters', () => {
+  const setters = {
+    setFilterPartner: jest.fn(),
+    setFilterMonth: jest.fn(),
+    setSearchQ: jest.fn(),
+    setPanel: jest.fn(),
+    setEditingId: jest.fn(),
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    useStore.mockReturnValue({
+      entries: [
+        { id: '1', date: '03/12/2026', person: 'Cement Depot', description: 'Cement', amount: 1000, category: 'Materials', partner: 'S', status: 'approved' },
+        { id: '2', date: '20/12/2025', person: 'Reddy Tiles', description: 'Tiles', amount: 500, category: 'Materials', partner: 'R', status: 'approved' },
+      ],
+      role: 'owner',
+      user: { id: 'owner-1' },
+      customCats: [],
+      filterPartner: 'S',
+      filterMonth: '2026-12',
+      searchQ: 'cement',
+      isFetching: false,
+      ...setters,
+    })
+    usePersistedStore.mockReturnValue({
+      activeCompany: { currency: 'INR' },
+    })
+  })
+
+  test('shows labeled month and partner filters with full years and reset action', () => {
+    render(<Entries />)
+
+    expect(screen.getByRole('group', { name: 'Filter by month' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Filter by partner' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Dec 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Dec 2025' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
+
+    expect(setters.setSearchQ).toHaveBeenCalledWith('')
+    expect(setters.setFilterMonth).toHaveBeenCalledWith(null)
+    expect(setters.setFilterPartner).toHaveBeenCalledWith('all')
+  })
+
+  test('lets employees edit and delete only their own pending entries', () => {
+    useStore.mockReturnValue({
+      entries: [
+        { id: 'pending-own', date: '03/12/2026', person: 'Worker A', amount: 1000, category: 'Labour', status: 'pending', created_by: 'employee-1' },
+        { id: 'approved-own', date: '03/12/2026', person: 'Worker B', amount: 2000, category: 'Labour', status: 'approved', created_by: 'employee-1' },
+        { id: 'pending-other', date: '03/12/2026', person: 'Worker C', amount: 3000, category: 'Labour', status: 'pending', created_by: 'employee-2' },
+      ],
+      role: 'employee',
+      user: { id: 'employee-1' },
+      customCats: [],
+      filterPartner: 'all',
+      filterMonth: null,
+      searchQ: '',
+      isFetching: false,
+      ...setters,
+    })
+
+    render(<Entries />)
+
+    expect(screen.getAllByText('Edit')).toHaveLength(1)
+    expect(screen.getAllByText('Del')).toHaveLength(1)
+  })
+})

@@ -1,27 +1,66 @@
 import { useI18n } from '../hooks/useI18n'
 import { useState, useMemo } from 'react'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
-import { fmt, parseDate, pCode, pName, pColor, pBg, getCatInfo, SYS_CATS } from '../lib/supabase'
+import { fmt, fmtDate, parseDate, pCode, getCatInfo } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { shareHtmlDocument, printHtmlDocument, shareWhatsAppText } from '../lib/shareUtils'
+import { csvDownload } from '../lib/businessTools'
+import { useVendors } from '../hooks/useVendors'
 import s from './Share.module.css'
 
 const PERIODS = [
   { v:'month', l:'This Month' },
   { v:'last',  l:'Last Month' },
   { v:'all',   l:'All Time' },
+  { v:'custom', l:'Custom range' },
 ]
+
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}[character]))
+
+const isInReportPeriod = (value, { period, dateFrom, dateTo, currentMonth, currentYear }) => {
+  const date = parseDate(value)
+  if (period === 'month') {
+    return date.getMonth() === currentMonth && date.getFullYear() === currentYear
+  }
+  if (period === 'last') {
+    const lastMonth = new Date(currentYear, currentMonth - 1, 1)
+    return date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear()
+  }
+  if (period === 'custom') {
+    if (dateFrom && dateTo && dateFrom > dateTo) return false
+    const start = dateFrom ? parseDate(fmtDate(dateFrom)) : null
+    const end = dateTo ? parseDate(fmtDate(dateTo)) : null
+    return (!start || date >= start) && (!end || date <= end)
+  }
+  return true
+}
+
+const safeFilenamePart = value => String(value || 'report')
+  .normalize('NFKD')
+  .replace(/[^a-zA-Z0-9._-]+/g, '-')
+  .replace(/^-+|-+$/g, '')
+  .slice(0, 80) || 'report'
 
 export default function SharePanel() {
   const { t } = useI18n()
   const { locale } = useI18n()
   const toast = useToast()
-  const { entries, customCats } = useStore()
+  const { entries, customCats, vendorLedger = [] } = useStore()
   const { activeCompany } = usePersistedStore()
+  const { isLoading: vendorsLoading } = useVendors()
   const cfg = partnerConfig(activeCompany)
   const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
 
   const [period,     setPeriod]     = useState('month')
+  const [selectedPayee, setSelectedPayee] = useState('')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
   const [inclCats,   setInclCats]   = useState(true)
   const [inclPeople, setInclPeople] = useState(true)
   const [inclList,   setInclList]   = useState(true)
@@ -29,35 +68,112 @@ export default function SharePanel() {
   const [generating, setGenerating] = useState(false)
 
   const now = new Date()
-  const src = useMemo(() => {
-    const approved = entries.filter(e => e.status !== 'rejected')
-    if (period === 'month') return approved.filter(e => {
-      const d = parseDate(e.date)
-      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
-    })
-    if (period === 'last') {
-      const lm = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-      return approved.filter(e => {
-        const d = parseDate(e.date)
-        return d.getMonth() === lm.getMonth() && d.getFullYear() === lm.getFullYear()
-      })
+  const currentMonth = now.getMonth()
+  const currentYear = now.getFullYear()
+  const invalidDateRange = period === 'custom' && dateFrom && dateTo && dateFrom > dateTo
+  const payees = useMemo(() => {
+    const names = new Map()
+    for (const name of [
+      ...entries.map(entry => entry.person),
+      ...vendorLedger.map(record => record.vendor_name),
+    ]) {
+      const trimmed = name?.trim()
+      if (trimmed && !names.has(trimmed.toLocaleLowerCase())) {
+        names.set(trimmed.toLocaleLowerCase(), trimmed)
+      }
     }
-    return approved
-  }, [entries, period])
+    return [...names.values()].sort((a, b) => a.localeCompare(b, locale))
+  }, [entries, vendorLedger, locale])
+
+  const src = useMemo(() => {
+    return entries.filter(entry => {
+      if (entry.status === 'rejected' || !isInReportPeriod(entry.date, {
+        period, dateFrom, dateTo, currentMonth, currentYear,
+      })) return false
+      return !selectedPayee
+        || entry.person?.trim().toLocaleLowerCase() === selectedPayee.toLocaleLowerCase()
+    })
+  }, [entries, period, dateFrom, dateTo, selectedPayee, currentMonth, currentYear])
+
+  const vendorTransactions = useMemo(() => {
+    if (!selectedPayee) return []
+    return vendorLedger.filter(record =>
+      record.vendor_name?.trim().toLocaleLowerCase() === selectedPayee.toLocaleLowerCase()
+      && isInReportPeriod(record.date, {
+        period, dateFrom, dateTo, currentMonth, currentYear,
+      })
+    )
+  }, [vendorLedger, selectedPayee, period, dateFrom, dateTo, currentMonth, currentYear])
 
   const periodLabel = period === 'month'
     ? now.toLocaleString(`${locale}-IN`, { month:'long', year:'numeric' })
     : period === 'last'
     ? new Date(now.getFullYear(), now.getMonth()-1, 1).toLocaleString(`${locale}-IN`, { month:'long', year:'numeric' })
+    : period === 'custom'
+    ? dateFrom && dateTo
+      ? `${fmtDate(dateFrom)} – ${fmtDate(dateTo)}`
+      : dateFrom
+      ? t('From {date}', { date: fmtDate(dateFrom) })
+      : dateTo
+      ? t('Through {date}', { date: fmtDate(dateTo) })
+      : t('All Time')
     : t('All Time')
 
-  const total      = src.reduce((t, e) => t + (e.amount||0), 0)
-  const byCat      = Object.entries(src.reduce((m,e) => { m[e.category]=(m[e.category]||0)+(e.amount||0); return m }, {})).sort((a,b)=>b[1]-a[1])
-  const byPerson   = Object.entries(src.reduce((m,e) => { if(e.person) m[e.person]=(m[e.person]||0)+(e.amount||0); return m }, {})).sort((a,b)=>b[1]-a[1])
+  const pendingExpenses = selectedPayee ? src.filter(entry => entry.status === 'pending') : []
+  const approvedExpenses = selectedPayee ? src.filter(entry => entry.status !== 'pending') : src
+  const pendingExpenseTotal = pendingExpenses.reduce((sum, entry) => sum + (entry.amount || 0), 0)
+  const vendorCredits = vendorTransactions
+    .filter(record => record.type === 'credit')
+    .reduce((sum, record) => sum + (record.amount || 0), 0)
+  const vendorPayments = vendorTransactions
+    .filter(record => record.type === 'payment')
+    .reduce((sum, record) => sum + (record.amount || 0), 0)
+  const total = approvedExpenses.reduce((sum, entry) => sum + (entry.amount || 0), 0)
+  const byCat = Object.entries(approvedExpenses.reduce((map, entry) => {
+    map[entry.category] = (map[entry.category] || 0) + (entry.amount || 0)
+    return map
+  }, {})).sort((a, b) => b[1] - a[1])
+  const byPerson = Object.entries(approvedExpenses.reduce((map, entry) => {
+    if (entry.person) map[entry.person] = (map[entry.person] || 0) + (entry.amount || 0)
+    return map
+  }, {})).sort((a, b) => b[1] - a[1])
+  const statementTransactions = selectedPayee
+    ? [
+      ...src.map(entry => ({
+        source: 'Expense',
+        date: entry.date,
+        payee: entry.person || '',
+        description: entry.description || '',
+        type: entry.category || '',
+        amount: entry.amount || 0,
+        status: entry.status || 'approved',
+        payMode: entry.payMode || '',
+      })),
+      ...vendorTransactions.map(record => ({
+        source: 'Vendor ledger',
+        date: record.date,
+        payee: record.vendor_name || '',
+        description: record.description || '',
+        type: record.type === 'credit' ? 'Credit delivery' : 'Payment',
+        amount: record.amount || 0,
+        status: 'Recorded',
+        payMode: '',
+      })),
+    ].sort((a, b) => parseDate(b.date) - parseDate(a.date))
+    : src.map(entry => ({
+      source: 'Expense',
+      date: entry.date,
+      payee: entry.person || '',
+      description: entry.description || '',
+      type: entry.category || '',
+      amount: entry.amount || 0,
+      status: entry.status || 'approved',
+      payMode: entry.payMode || '',
+    }))
 
   // Settlement (2-partner)
   let settlement = null
-  if (cfg.count === 2) {
+  if (!selectedPayee && cfg.count === 2) {
     const [c0, c1] = [pCode(0), pCode(1)]
     const [n0, n1] = [cfg.partners[0], cfg.partners[1]]
     const [t0, t1] = [
@@ -72,28 +188,41 @@ export default function SharePanel() {
     const catRows = byCat.map(([name, amt]) => {
       const info = getCatInfo(name, customCats)
       const pct  = total > 0 ? Math.round(amt/total*100) : 0
-      return `<tr><td>${info.e} ${t(name)}</td><td>${sym}${amt.toLocaleString('en-IN')}</td><td>${pct}%</td></tr>`
+      return `<tr><td>${escapeHtml(info.e)} ${escapeHtml(t(name))}</td><td>${escapeHtml(sym)}${amt.toLocaleString('en-IN')}</td><td>${pct}%</td></tr>`
     }).join('')
 
     const peopleRows = byPerson.slice(0, 20).map(([name, amt]) =>
-      `<tr><td>${name}</td><td>${sym}${amt.toLocaleString('en-IN')}</td></tr>`
+      `<tr><td>${escapeHtml(name)}</td><td>${escapeHtml(sym)}${amt.toLocaleString('en-IN')}</td></tr>`
     ).join('')
 
-    const entryRows = [...src].sort((a,b)=>parseDate(b.date)-parseDate(a.date)).map(e =>
-      `<tr><td>${e.date}</td><td>${e.person||''}</td><td>${e.description||''}</td><td>${t(e.category)}</td><td style="text-align:right;font-weight:700">${sym}${(e.amount||0).toLocaleString('en-IN')}</td><td>${t(e.payMode||'')}</td></tr>`
+    const entryRows = statementTransactions.map(transaction =>
+      `<tr><td>${escapeHtml(transaction.date)}</td><td>${escapeHtml(transaction.source)}</td><td>${escapeHtml(transaction.payee)}</td><td>${escapeHtml(transaction.description)}</td><td>${escapeHtml(t(transaction.type))}</td><td>${escapeHtml(t(transaction.status))}</td><td style="text-align:right;font-weight:700">${escapeHtml(sym)}${transaction.amount.toLocaleString('en-IN')}</td><td>${escapeHtml(t(transaction.payMode))}</td></tr>`
     ).join('')
 
     const settleHTML = settlement ? `
       <div class="card">
         <h2>${t('Settlement')}</h2>
         <table><tr><th>${t('Partner')}</th><th>${t('Spent')}</th></tr>
-          <tr><td>${settlement.n0}</td><td>${sym}${settlement.t0.toLocaleString('en-IN')}</td></tr>
-          <tr><td>${settlement.n1}</td><td>${sym}${settlement.t1.toLocaleString('en-IN')}</td></tr>
+          <tr><td>${escapeHtml(settlement.n0)}</td><td>${escapeHtml(sym)}${settlement.t0.toLocaleString('en-IN')}</td></tr>
+          <tr><td>${escapeHtml(settlement.n1)}</td><td>${escapeHtml(sym)}${settlement.t1.toLocaleString('en-IN')}</td></tr>
         </table>
         <p class="settle">${Math.abs(settlement.diff) < 1
           ? t('✅ Both partners are settled')
-          : `💸 ${t('{debtor} owes {creditor}:', { debtor: settlement.diff > 0 ? settlement.n1 : settlement.n0, creditor: settlement.diff > 0 ? settlement.n0 : settlement.n1 })} <strong>${sym}${Math.abs(settlement.diff).toLocaleString('en-IN')}</strong>`
+          : `💸 ${escapeHtml(t('{debtor} owes {creditor}:', { debtor: settlement.diff > 0 ? settlement.n1 : settlement.n0, creditor: settlement.diff > 0 ? settlement.n0 : settlement.n1 }))} <strong>${escapeHtml(sym)}${Math.abs(settlement.diff).toLocaleString('en-IN')}</strong>`
         }</p>
+      </div>` : ''
+
+    const companyName = escapeHtml(activeCompany?.name || t('Company'))
+    const companyEmoji = escapeHtml(activeCompany?.emoji || '💼')
+    const statementTotals = selectedPayee ? `
+      <div class="card">
+        <h2>${t('Statement totals')}</h2>
+        <table>
+          <tr><td>${t('Approved expenses')}</td><td style="text-align:right">${escapeHtml(sym)}${total.toLocaleString('en-IN')}</td></tr>
+          <tr><td>${t('Pending expenses (not included above)')}</td><td style="text-align:right">${escapeHtml(sym)}${pendingExpenseTotal.toLocaleString('en-IN')}</td></tr>
+          <tr><td>${t('Vendor ledger credits')}</td><td style="text-align:right">${escapeHtml(sym)}${vendorCredits.toLocaleString('en-IN')}</td></tr>
+          <tr><td>${t('Vendor ledger payments')}</td><td style="text-align:right">${escapeHtml(sym)}${vendorPayments.toLocaleString('en-IN')}</td></tr>
+        </table>
       </div>` : ''
 
     return `<!DOCTYPE html>
@@ -101,7 +230,7 @@ export default function SharePanel() {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${activeCompany?.emoji||'💼'} ${activeCompany?.name||t('Company')} — ${t('Expense Report')} ${periodLabel}</title>
+<title>${companyEmoji} ${companyName} — ${escapeHtml(t(selectedPayee ? 'Payee statement' : 'Expense Report'))} ${escapeHtml(periodLabel)}</title>
 <style>
   * { box-sizing:border-box; margin:0; padding:0 }
   body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:#f8faf9; color:#1a1a1a; padding:24px; }
@@ -126,15 +255,17 @@ export default function SharePanel() {
 </head>
 <body>
 <div class="header">
-  <h1>${activeCompany?.emoji||'💼'} ${activeCompany?.name||t('Company')}</h1>
-  <p>${t('Expense Report')} · ${periodLabel} · ${t('Generated {date}', { date: new Date().toLocaleDateString(`${locale}-IN`, { day:'numeric', month:'long', year:'numeric' }) })}</p>
+  <h1>${companyEmoji} ${companyName}</h1>
+  <p>${escapeHtml(t(selectedPayee ? 'Payee statement' : 'Expense Report'))}${selectedPayee ? ` · ${escapeHtml(selectedPayee)}` : ''} · ${escapeHtml(periodLabel)} · ${escapeHtml(t('Generated {date}', { date: new Date().toLocaleDateString(`${locale}-IN`, { day:'numeric', month:'long', year:'numeric' }) }))}</p>
 </div>
 
 <div class="kpis">
-  <div class="kpi"><div class="val">${sym}${total.toLocaleString('en-IN')}</div><div class="lbl">${t('Total Spend')}</div></div>
-  <div class="kpi"><div class="val">${src.length}</div><div class="lbl">${t('Entries')}</div></div>
+  <div class="kpi"><div class="val">${escapeHtml(sym)}${total.toLocaleString('en-IN')}</div><div class="lbl">${t(selectedPayee ? 'Approved expenses' : 'Total Spend')}</div></div>
+  <div class="kpi"><div class="val">${selectedPayee ? statementTransactions.length : src.length}</div><div class="lbl">${t('Entries')}</div></div>
   <div class="kpi"><div class="val">${byCat.length}</div><div class="lbl">${t('Categories')}</div></div>
 </div>
+
+${statementTotals}
 
 ${inclCats && byCat.length > 0 ? `
 <div class="card">
@@ -152,19 +283,19 @@ ${inclPeople && byPerson.length > 0 ? `
 
 ${inclSettle && settlement ? settleHTML : ''}
 
-${inclList && src.length > 0 ? `
+${inclList && statementTransactions.length > 0 ? `
 <div class="card">
-  <h2>${t('All Entries ({count})', { count: src.length })}</h2>
-  <table><thead><tr><th>${t('Date')}</th><th>${t('Person')}</th><th>${t('Description')}</th><th>${t('Category')}</th><th style="text-align:right">${t('Amount')}</th><th>${t('Mode')}</th></tr></thead>
+  <h2>${t('All Entries ({count})', { count: statementTransactions.length })}</h2>
+  <table><thead><tr><th>${t('Date')}</th><th>${t('Source')}</th><th>${t('Person')}</th><th>${t('Description')}</th><th>${t('Category')}</th><th>${t('Status')}</th><th style="text-align:right">${t('Amount')}</th><th>${t('Mode')}</th></tr></thead>
   <tbody>${entryRows}</tbody></table>
 </div>` : ''}
 
-<div class="footer">Generated by WorkBills · workbills.app/${activeCompany?.slug||activeCompany?.id||''}</div>
+<div class="footer">Generated by WorkBills · workbills.app/${escapeHtml(activeCompany?.slug || activeCompany?.id || '')}</div>
 </body>
 </html>`
   }
 
-  const reportFilename = `${activeCompany?.name||'report'}-${periodLabel.replace(/\s/g,'-')}.html`.toLowerCase()
+  const reportFilename = `${safeFilenamePart(activeCompany?.name)}-${safeFilenamePart(selectedPayee || 'report')}-${safeFilenamePart(periodLabel)}.html`.toLowerCase()
 
   const generateHTML = async () => {
     setGenerating(true)
@@ -190,6 +321,26 @@ ${inclList && src.length > 0 ? `
     }
   }
 
+  const exportCSV = () => {
+    const columns = [
+      t('Date'), t('Source'), t('Person'), t('Description'), t('Category'),
+      t('Amount'), t('Status'), t('Mode'),
+    ]
+    const rows = statementTransactions.map(transaction => [
+      transaction.date,
+      t(transaction.source),
+      transaction.payee,
+      transaction.description,
+      t(transaction.type),
+      transaction.amount,
+      t(transaction.status),
+      t(transaction.payMode),
+    ])
+    const filename = `${safeFilenamePart(activeCompany?.name)}-${safeFilenamePart(selectedPayee || 'report')}-${safeFilenamePart(periodLabel)}.csv`.toLowerCase()
+    csvDownload(filename, columns, rows)
+    toast(t('⬇ {count} statement transactions exported', { count: rows.length }))
+  }
+
   const shareWhatsAppSummary = async () => {
     const topCats = byCat.slice(0, 5)
       .map(([name, amt]) => `• ${t(name)}: ${sym}${amt.toLocaleString('en-IN')}`)
@@ -200,9 +351,14 @@ ${inclList && src.length > 0 ? `
           : `\n💸 ${t('{debtor} owes {creditor}:', { debtor: settlement.diff > 0 ? settlement.n1 : settlement.n0, creditor: settlement.diff > 0 ? settlement.n0 : settlement.n1 })} ${sym}${Math.abs(settlement.diff).toLocaleString('en-IN')}`)
       : ''
     const summary = [
-      `${activeCompany?.emoji || '💼'} *${activeCompany?.name || t('Company')} — ${t('Expense Report')}*`,
+      `${activeCompany?.emoji || '💼'} *${activeCompany?.name || t('Company')} — ${t(selectedPayee ? 'Payee statement' : 'Expense Report')}*`,
+      selectedPayee ? `${t('Payee')}: ${selectedPayee}` : '',
       `${t('Period')}: ${periodLabel}`,
-      `${t('Total Spend')}: *${sym}${total.toLocaleString('en-IN')}* (${src.length} ${t('entries')})`,
+      `${t(selectedPayee ? 'Approved expenses' : 'Total Spend')}: *${sym}${total.toLocaleString('en-IN')}* (${src.length} ${t('entries')})`,
+      pendingExpenseTotal > 0 ? `${t('Pending expenses (not included above)')}: ${sym}${pendingExpenseTotal.toLocaleString('en-IN')}` : '',
+      vendorTransactions.length
+        ? `${t('Vendor ledger credits')}: ${sym}${vendorCredits.toLocaleString('en-IN')}\n${t('Vendor ledger payments')}: ${sym}${vendorPayments.toLocaleString('en-IN')}`
+        : '',
       topCats ? `\n*${t('Top Categories')}*\n${topCats}` : '',
       settleText,
     ].filter(Boolean).join('\n')
@@ -236,12 +392,44 @@ ${inclList && src.length > 0 ? `
         </div>
       </div>
 
+      <div className={s.statementFilters}>
+        <label className={s.filterField}>
+          <span>{t('Individual payee / vendor')}</span>
+          <select value={selectedPayee} onChange={event => setSelectedPayee(event.target.value)}>
+            <option value="">{t('All payees')}</option>
+            {payees.map(name => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </label>
+        {period === 'custom' && (
+          <div className={s.dateFields}>
+            <label className={s.filterField}>
+              <span>{t('From date')}</span>
+              <input type="date" value={dateFrom} onChange={event => setDateFrom(event.target.value)} />
+            </label>
+            <label className={s.filterField}>
+              <span>{t('To date')}</span>
+              <input type="date" value={dateTo} onChange={event => setDateTo(event.target.value)} />
+            </label>
+          </div>
+        )}
+        {invalidDateRange && <p className={s.rangeError}>{t('Start date must be on or before end date')}</p>}
+        {selectedPayee && vendorsLoading && <p className={s.filterHint}>{t('Loading vendor transactions…')}</p>}
+      </div>
+
       {/* Stats preview */}
       <div className={s.previewKpis}>
-        <div className={s.pk}><div className={s.pkVal}>{fmt(total,sym)}</div><div className={s.pkLbl}>{t("Total")}</div></div>
-        <div className={s.pk}><div className={s.pkVal}>{src.length}</div><div className={s.pkLbl}>{t("Entries")}</div></div>
+        <div className={s.pk}><div className={s.pkVal}>{fmt(total,sym)}</div><div className={s.pkLbl}>{t(selectedPayee ? 'Approved expenses' : 'Total')}</div></div>
+        <div className={s.pk}><div className={s.pkVal}>{selectedPayee ? statementTransactions.length : src.length}</div><div className={s.pkLbl}>{t("Entries")}</div></div>
         <div className={s.pk}><div className={s.pkVal}>{byCat.length}</div><div className={s.pkLbl}>{t("Categories")}</div></div>
       </div>
+      {selectedPayee && (pendingExpenseTotal > 0 || vendorTransactions.length > 0) && (
+        <div className={s.statementBreakdown}>
+          {pendingExpenseTotal > 0 && <span>{t('Pending')}: {fmt(pendingExpenseTotal, sym)}</span>}
+          {vendorTransactions.length > 0 && (
+            <span>{t('Vendor ledger')}: {t('Credits')} {fmt(vendorCredits, sym)} · {t('Payments')} {fmt(vendorPayments, sym)}</span>
+          )}
+        </div>
+      )}
 
       {/* Include sections */}
       <div className={s.section}>
@@ -285,25 +473,30 @@ ${inclList && src.length > 0 ? `
       )}
 
       {/* Generate button */}
-      {src.length === 0 ? (
-        <div className="empty-state">
-          <div className="icon">📊</div>
-          <p>{t('No entries for {period}', { period: periodLabel })}</p>
-        </div>
+      {(selectedPayee ? statementTransactions.length : src.length) === 0 ? (
+        invalidDateRange ? null : (
+          <div className="empty-state">
+            <div className="icon">📊</div>
+            <p>{t('No entries for {period}', { period: periodLabel })}</p>
+          </div>
+        )
       ) : (
         <div className={s.actions}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <button type="button" className="btn-amber" onClick={generateHTML} disabled={generating}>
-              {generating ? t('Generating…') : t('📤 Share / Download Report ({count})', { count: src.length })}
+            <button type="button" className="btn-amber" onClick={generateHTML} disabled={generating || invalidDateRange || (selectedPayee && vendorsLoading)}>
+              {generating ? t('Generating…') : t('📤 Share / Download Report ({count})', { count: selectedPayee ? statementTransactions.length : src.length })}
             </button>
-            <button type="button" className="btn-sm" onClick={printReport}>
+            <button type="button" className="btn-sm" onClick={printReport} disabled={invalidDateRange || (selectedPayee && vendorsLoading)}>
               {t('🖨️ Print / Save PDF')}
             </button>
-            <button type="button" className="btn-sm" onClick={shareWhatsAppSummary}>
+            <button type="button" className="btn-sm" onClick={shareWhatsAppSummary} disabled={invalidDateRange || (selectedPayee && vendorsLoading)}>
               {t('💬 WhatsApp Summary')}
             </button>
+            <button type="button" className="btn-sm" onClick={exportCSV} disabled={invalidDateRange || (selectedPayee && vendorsLoading)}>
+              {t('⬇ Export CSV')}
+            </button>
           </div>
-          <div className={s.hint}>{' '}{t("Shares via iOS Share Sheet, prints cleanly to PDF, or downloads as an HTML report.")}{' '}</div>
+          <div className={s.hint}>{t("Shares via iOS Share Sheet, prints cleanly to PDF, or downloads as an HTML report.")}</div>
         </div>
       )}
     </div>

@@ -23,7 +23,7 @@ jest.mock('../store', () => {
 
 const makeQuery = response => {
   const query = {}
-  for (const method of ['select', 'eq', 'order', 'limit', 'in', 'insert', 'update', 'delete', 'upsert']) {
+  for (const method of ['select', 'eq', 'order', 'limit', 'range', 'in', 'insert', 'update', 'delete', 'upsert']) {
     query[method] = jest.fn(() => query)
   }
   query.then = (resolve, reject) => Promise.resolve(response).then(resolve, reject)
@@ -186,6 +186,22 @@ describe('remaining business data flows', () => {
       amount: 2500,
     })])
     expect(state.addVendorLedger).toHaveBeenCalledWith(savedRow)
+  })
+
+  test('loads vendor ledger history across pages beyond the API page limit', async () => {
+    state.user = { id: 'owner-1' }
+    useStore.mockReturnValue(state)
+    const firstPage = Array.from({ length: 1000 }, (_, index) => ({ id: `vendor-${index}` }))
+    const secondPage = [{ id: 'vendor-1000' }]
+    const firstQuery = makeQuery({ data: firstPage, error: null })
+    const secondQuery = makeQuery({ data: secondPage, error: null })
+    supabase.from.mockReturnValueOnce(firstQuery).mockReturnValueOnce(secondQuery)
+
+    renderHook(() => useVendors(), { wrapper: makeWrapper() })
+
+    await waitFor(() => expect(state.setVendorLedger).toHaveBeenCalledWith([...firstPage, ...secondPage]))
+    expect(firstQuery.range).toHaveBeenCalledWith(0, 999)
+    expect(secondQuery.range).toHaveBeenCalledWith(1000, 1999)
   })
 
   test('records equipment payment with the correct partial-payment status', async () => {

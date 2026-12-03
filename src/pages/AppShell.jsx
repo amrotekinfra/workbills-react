@@ -105,6 +105,7 @@ export default function AppShell() {
   const codDialogRef = useRef(null)
   const [moreOpen,    setMoreOpen]    = useState(false)
   const [demoBannerDismissed, setDemoBannerDismissed] = useState(false)
+  const showDemoBanner = isDemo && !demoBannerDismissed
   const chRef    = useRef(null)
   const chVLRef  = useRef(null)
   const mainRef  = useRef(null)
@@ -362,7 +363,7 @@ export default function AppShell() {
               {role==='employee' ? t('Employee access — expenses within your limit auto-approve.') : t('Partner access — full dashboard.')}
             </div>
           )}
-          <div className={s.panelWrap}>
+          <div className={`${s.panelWrap} ${showDemoBanner ? s.panelWrapWithDemoBanner : ''}`}>
             <ErrorBoundary
               key={panel}
               resetKey={panel}
@@ -418,15 +419,15 @@ export default function AppShell() {
       )}
 
       {/* Demo banner */}
-      {isDemo && !demoBannerDismissed && (
-        <div className={s.demoBanner}>
+      {showDemoBanner && (
+        <aside className={s.demoBanner} aria-label={t('Demo Mode')}>
           <div className={s.demoBannerLeft}>
             <div className={s.demoBannerTitle}>{t('Demo Mode')}</div>
             <div className={s.demoBannerSub}>{t('Exploring sample data from {name}', { name: activeCompany?.name })}</div>
           </div>
           <button className={s.getStartedBtn} onClick={()=>nav('/register')}>{t('Get started')} →</button>
           <button className={s.demoBannerX} aria-label={t('Dismiss demo banner')} onClick={()=>setDemoBannerDismissed(true)}>✕</button>
-        </div>
+        </aside>
       )}
 
       {/* Close of Day FAB */}
