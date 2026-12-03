@@ -1,4 +1,5 @@
 const translations = [
+  ['New expense awaiting approval: {person}', '{person} का नया खर्च मंज़ूरी की प्रतीक्षा में है', '{person} యొక్క కొత్త ఖర్చు ఆమోదం కోసం వేచి ఉంది'],
   ['Image paste is not available here. Please choose the screenshot from Gallery.', 'यहाँ चित्र पेस्ट करना उपलब्ध नहीं है। कृपया गैलरी से स्क्रीनशॉट चुनें।', 'ఇక్కడ చిత్రాన్ని పేస్ట్ చేయడం సాధ్యం కాదు. దయచేసి గ్యాలరీ నుంచి స్క్రీన్‌షాట్‌ను ఎంచుకోండి.'],
   ['✓ Screenshot attached', '✓ स्क्रीनशॉट संलग्न है', '✓ స్క్రీన్‌షాట్ జతచేయబడింది'],
   ['✓ Screenshot attached — save the entry to upload it', '✓ स्क्रीनशॉट संलग्न है — अपलोड करने के लिए प्रविष्टि सहेजें', '✓ స్క్రీన్‌షాట్ జతచేయబడింది — అప్‌లోడ్ చేయడానికి ఎంట్రీని సేవ్ చేయండి'],
@@ -233,8 +234,9 @@ const translations = [
   ['Remove', 'हटाएँ', 'తొలగించండి'],
   ['Retry all', 'सभी को फिर से आज़माएँ', 'అన్నింటినీ మళ్లీ ప్రయత్నించండి'],
   ['Application update available', 'ऐप का अपडेट उपलब्ध है', 'యాప్ అప్‌డేట్ అందుబాటులో ఉంది'],
-  ['Update ready — save or close your open form first', 'अपडेट तैयार है — पहले खुला फ़ॉर्म सहेजें या बंद करें', 'అప్‌డేట్ సిద్ధంగా ఉంది — ముందుగా తెరిచిన ఫారమ్‌ను సేవ్ చేయండి లేదా మూసివేయండి'],
+  ['Update ready — finish your current task first', 'अपडेट तैयार है — पहले अपना मौजूदा काम पूरा करें', 'అప్‌డేట్ సిద్ధంగా ఉంది — ముందుగా మీ ప్రస్తుత పనిని పూర్తి చేయండి'],
   ['A new WorkBills version is ready', 'WorkBills का नया संस्करण तैयार है', 'WorkBills కొత్త వెర్షన్ సిద్ధంగా ఉంది'],
+  ['Updating WorkBills…', 'WorkBills अपडेट हो रहा है…', 'WorkBills అప్‌డేట్ అవుతోంది…'],
   ['Update now', 'अभी अपडेट करें', 'ఇప్పుడే అప్‌డేట్ చేయండి'],
   ['Loading WorkBills…', 'WorkBills लोड हो रहा है…', 'WorkBills లోడ్ అవుతోంది…'],
   ['Demo', 'डेमो', 'డెమో'],

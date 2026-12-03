@@ -12,6 +12,8 @@ describe('localization', () => {
     expect(translate('hi', 'Language')).toBe('भाषा')
     expect(translate('te', 'Offline — {count} queued entries will sync when connected', { count: 3 }))
       .toBe('ఆఫ్‌లైన్ — కనెక్షన్ వచ్చినప్పుడు క్యూలోని 3 ఎంట్రీలు సమకాలీకరించబడతాయి')
+    expect(translate('te', 'New expense awaiting approval: {person}', { person: 'Ravi' }))
+      .toBe('Ravi యొక్క కొత్త ఖర్చు ఆమోదం కోసం వేచి ఉంది')
   })
 
   test.each([
@@ -63,6 +65,7 @@ describe('localization', () => {
 
   test('translates PWA install and offline queue messages', () => {
     expect(translate('hi', 'Install WorkBills for quick access')).not.toBe('Install WorkBills for quick access')
+    expect(translate('hi', 'Updating WorkBills…')).not.toBe('Updating WorkBills…')
     expect(translate('te', '{count} offline entries', { count: 2 })).toContain('2')
     expect(translate('te', 'Retry {count} · {error}', { count: 3, error: 'Sync failed' })).toContain('3')
   })

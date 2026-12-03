@@ -5,6 +5,7 @@ import { supabase, decodeEntry, encodeDesc, fmtDate } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 import { addAuditEvent } from '../lib/businessTools'
 import { getExpenseApprovalState } from '../lib/expenseApproval'
+import { translate } from '../i18n'
 
 const EXPENSE_PAGE_SIZE = 500
 
@@ -14,7 +15,7 @@ const toast = msg => toastFn?.(msg)
 
 export function useEntries() {
   const { user, role, projectIds, setEntries, setCustomCats, addEntry, patchEntry, dropEntry, setSyncStatus } = useStore()
-  const { activeCompany, offlineQueue, addToOfflineQueue, removeFromOfflineQueue, updateOfflineQueueRow } = usePersistedStore()
+  const { activeCompany, locale, offlineQueue, addToOfflineQueue, removeFromOfflineQueue, updateOfflineQueueRow } = usePersistedStore()
   const companyId = activeCompany?.id
   const assertEmployeeCanModify = (entry, action) => {
     if (role === 'employee' && (
@@ -243,7 +244,15 @@ export function useEntries() {
       .channel('exp-' + companyId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses', filter: `company_id=eq.${companyId}` },
         payload => {
-          if (payload.eventType === 'INSERT' && hasProjectAccess(payload.new)) addEntry(decodeEntry(payload.new))
+          if (payload.eventType === 'INSERT' && hasProjectAccess(payload.new)) {
+            const entry = decodeEntry(payload.new)
+            addEntry(entry)
+            if (['owner', 'partner'].includes(role) && entry.status === 'pending') {
+              toast(`🔔 ${translate(locale, 'New expense awaiting approval: {person}', {
+                person: entry.person || 'Employee',
+              })}`)
+            }
+          }
           if (payload.eventType === 'DELETE')  dropEntry(payload.old.id)
           if (payload.eventType === 'UPDATE') {
             if (hasProjectAccess(payload.new)) patchEntry(payload.new.id, decodeEntry(payload.new))

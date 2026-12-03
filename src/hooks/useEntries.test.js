@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { useEntries } from './useEntries'
+import { registerToast, useEntries } from './useEntries'
 import { supabase } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 
 jest.mock('../lib/supabase', () => ({
-  supabase: { from: jest.fn() },
+  supabase: { from: jest.fn(), channel: jest.fn() },
   decodeEntry: row => ({ ...row, decoded: true }),
   encodeDesc: (description, { payMode } = {}) => `${description} | 💳 ${payMode || 'UPI'}`,
   fmtDate: date => date,
@@ -49,9 +49,12 @@ describe('useEntries project-scoped saves', () => {
   let select
   let addEntry
   let setSyncStatus
+  let alertToast
 
   beforeEach(() => {
     jest.clearAllMocks()
+    alertToast = jest.fn()
+    registerToast(alertToast)
     useStore.getState.mockReturnValue({ entries: [] })
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
 
@@ -117,6 +120,43 @@ describe('useEntries project-scoped saves', () => {
     ))
     expect(expenseQuery.range.mock.calls).toEqual([[0, 499], [500, 999]])
     expect(expenseQuery.in).toHaveBeenCalledWith('project_id', ['project-7'])
+  })
+
+  test('notifies owners and partners when a pending expense arrives in realtime', () => {
+    const channel = {
+      on: jest.fn(),
+      subscribe: jest.fn(),
+    }
+    channel.on.mockReturnValue(channel)
+    channel.subscribe.mockReturnValue(channel)
+    supabase.channel.mockReturnValue(channel)
+    useStore.mockReturnValue({
+      user: null,
+      role: 'owner',
+      projectIds: [],
+      setEntries: jest.fn(),
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry: jest.fn(),
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    usePersistedStore.mockReturnValue({
+      activeCompany: { id: 'company-1' },
+      locale: 'te',
+      offlineQueue: [],
+    })
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+    act(() => result.current.startRealtime())
+    const onChange = channel.on.mock.calls[0][2]
+
+    act(() => onChange({
+      eventType: 'INSERT',
+      new: { id: 'expense-new', person: 'Ravi', amount: 35000, status: 'pending' },
+    }))
+
+    expect(addEntry).toHaveBeenCalledWith(expect.objectContaining({ id: 'expense-new' }))
+    expect(alertToast).toHaveBeenCalledWith('🔔 Ravi యొక్క కొత్త ఖర్చు ఆమోదం కోసం వేచి ఉంది')
   })
 
   test('inserts an expense on the assigned project and updates local state', async () => {

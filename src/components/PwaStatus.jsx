@@ -5,19 +5,21 @@ import { captureMessage } from '../lib/sentry'
 import { useI18n } from '../hooks/useI18n'
 import s from './PwaStatus.module.css'
 
+const SAFE_UPDATE_PANELS = new Set(['entries', 'summary', 'dash', 'pnl', 'share', 'audit'])
+
 export default function PwaStatus() {
   const { t } = useI18n()
   const [installPrompt, setInstallPrompt] = useState(null)
   const [showInstall, setShowInstall] = useState(false)
   const [showIosInstall, setShowIosInstall] = useState(false)
   const [showQueue, setShowQueue] = useState(false)
-  const { editingId, editingIncomeId } = useStore()
+  const { editingId, editingIncomeId, panel } = useStore()
   const offlineQueue = usePersistedStore(state => state.offlineQueue)
   const removeOfflineQueueRow = usePersistedStore(state => state.removeFromOfflineQueue)
   const resetOfflineQueueRetries = usePersistedStore(state => state.resetOfflineQueueRetries)
 
   const {
-    needRefresh: [needRefresh, setNeedRefresh],
+    needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(swUrl, registration) {
@@ -31,6 +33,16 @@ export default function PwaStatus() {
       window.addEventListener('online', registerBackgroundSync)
     },
   })
+
+  const activeEditor = Boolean(
+    editingId || editingIncomeId || !SAFE_UPDATE_PANELS.has(panel)
+  )
+
+  useEffect(() => {
+    if (!needRefresh || activeEditor) return
+    const timer = window.setTimeout(() => updateServiceWorker(true), 1200)
+    return () => window.clearTimeout(timer)
+  }, [needRefresh, activeEditor, updateServiceWorker])
 
   useEffect(() => {
     const media = window.matchMedia('(display-mode: standalone)')
@@ -87,8 +99,6 @@ export default function PwaStatus() {
     setShowInstall(false)
   }
 
-  const activeEditor = Boolean(editingId || editingIncomeId)
-
   return (
     <>
       {showInstall && (
@@ -140,17 +150,10 @@ export default function PwaStatus() {
         </div>
       )}
       {needRefresh && (
-        <div className={s.banner} role="alert" aria-label={t('Application update available')}>
-          <span>{activeEditor ? t('Update ready — save or close your open form first') : t('A new WorkBills version is ready')}</span>
-          <button
-            type="button"
-            className={s.primary}
-            disabled={activeEditor}
-            onClick={() => updateServiceWorker(true)}
-          >
-            {t('Update now')}
-          </button>
-          <button type="button" className={s.secondary} onClick={() => setNeedRefresh(false)}>{t('Later')}</button>
+        <div className={s.banner} role="status" aria-label={t('Application update available')}>
+          <span>{activeEditor
+            ? t('Update ready — finish your current task first')
+            : t('Updating WorkBills…')}</span>
         </div>
       )}
     </>
