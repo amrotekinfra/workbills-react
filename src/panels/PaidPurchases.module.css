@@ -1,0 +1,381 @@
+.panel {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 18px 14px 40px;
+  color: var(--txt);
+}
+
+.header {
+  margin-bottom: 16px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 850;
+  letter-spacing: -.03em;
+}
+
+.header p {
+  margin: 6px 0 0;
+  color: var(--txt3);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.form,
+.listSection {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card, #fff);
+  box-shadow: 0 4px 18px rgba(24, 39, 31, .05);
+}
+
+.form h2,
+.listHeader h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.grid label,
+.fullWidth,
+.inventoryRow label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.grid label > span,
+.fullWidth > span,
+.inventoryRow label > span {
+  color: var(--txt2);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.fullWidth {
+  grid-column: 1 / -1;
+}
+
+.photoSection,
+.inventorySection {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.photoSection h3 {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 14px;
+}
+
+.photoSection small {
+  color: var(--txt4);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.photoActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.photoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--brand);
+  background: var(--bg, #fff);
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.photoButton input {
+  display: none;
+}
+
+.photoPreview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.photoPreview img {
+  width: min(220px, 100%);
+  max-height: 220px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f8faf9;
+}
+
+.hint {
+  margin: 0;
+  color: var(--txt3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.checkboxLabel {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--txt2);
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.checkboxLabel input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--brand);
+}
+
+.inventoryRows {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg, #f8faf9);
+}
+
+.inventoryRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, .7fr) 36px;
+  align-items: end;
+  gap: 8px;
+}
+
+.removeRow {
+  width: 36px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--red, #b91c1c);
+  background: #fff;
+  cursor: pointer;
+}
+
+.listHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.listHeader > span {
+  color: var(--txt3);
+  font-size: 12px;
+}
+
+.invoiceList {
+  display: grid;
+  gap: 10px;
+}
+
+.invoiceCard {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--bg, #fff);
+}
+
+.invoiceHead,
+.invoiceFoot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.invoiceHead h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.invoiceHead p,
+.description {
+  margin: 4px 0 0;
+  color: var(--txt3);
+  font-size: 12px;
+}
+
+.amount {
+  flex: 0 0 auto;
+  font-size: 17px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--txt3);
+  font-size: 11px;
+}
+
+.meta span {
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: var(--card, #fff);
+}
+
+.invoiceFoot {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.paidBadge,
+.pendingBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.paidBadge {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.pendingBadge {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.stockSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: var(--txt3);
+  font-size: 11px;
+}
+
+.stockSummary span {
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: var(--card, #fff);
+}
+
+.empty {
+  padding: 24px 12px;
+  color: var(--txt3);
+  text-align: center;
+  font-size: 13px;
+}
+
+.error,
+.warning {
+  margin: 10px 0;
+  padding: 11px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  color: #991b1b;
+  background: #fef2f2;
+}
+
+.warning {
+  color: #854d0e;
+  background: #fefce8;
+}
+
+.overlay {
+  position: fixed;
+  z-index: 120;
+  inset: 0;
+  background: rgba(15, 23, 42, .58);
+  backdrop-filter: blur(3px);
+}
+
+.photoDialog {
+  position: fixed;
+  z-index: 121;
+  inset: 5vh 4vw;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  max-width: 900px;
+  margin: auto;
+  padding: 12px;
+  border-radius: 15px;
+  background: var(--card, #fff);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .28);
+}
+
+.photoDialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.photoDialogHead h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.photoDialog > img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+@media (max-width: 560px) {
+  .panel {
+    padding: 14px 10px 30px;
+  }
+
+  .form,
+  .listSection {
+    padding: 13px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .invoiceHead {
+    align-items: flex-start;
+  }
+
+  .photoDialog {
+    inset: 3vh 3vw;
+    padding: 9px;
+  }
+}
