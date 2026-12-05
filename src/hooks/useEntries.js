@@ -27,12 +27,17 @@ export function useEntries() {
   const assertCanModifyEntry = (entry, action) => {
     if (role === 'owner') return
     if (role === 'partner' && entry?.created_by === user?.id) return
-    if (role === 'employee' && entry?.created_by === user?.id && entry.status === 'pending') return
+    if (role === 'employee'
+      && entry?.created_by === user?.id
+      && (entry.status === 'pending' || (action === 'edit' && entry.status === 'approved'))) return
     if (role === 'partner') {
       throw new Error(`Partners can only ${action} expenses they created.`)
     }
     if (role === 'employee') {
-      throw new Error(`You can only ${action} your own expenses while they are pending approval.`)
+      const rule = action === 'edit'
+        ? 'edit your own pending expenses or request corrections to your approved expenses'
+        : 'delete your own expenses while they are pending approval'
+      throw new Error(`You can only ${rule}.`)
     }
     throw new Error(`You do not have permission to ${action} this expense.`)
   }

@@ -6,6 +6,7 @@ import { fmt, parseDate, getCatInfo, pCode, pName, pColor, pBg } from '../lib/su
 import s from './Entries.module.css'
 import Money from '../components/Money'
 import { csvDownload } from '../lib/businessTools'
+import { shareWhatsAppText } from '../lib/shareUtils'
 import { useI18n } from '../hooks/useI18n'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 
@@ -94,6 +95,14 @@ export default function Entries() {
   const exitBulk   = () => { setBulkMode(false); setSelected(new Set()) }
   const canManageEntry = entry => role === 'owner'
     || (role === 'partner' && entry.created_by === user?.id)
+  const canEditEntry = entry => canManageEntry(entry)
+    || (
+      role === 'employee'
+      && entry.created_by === user?.id
+      && (entry.status === 'pending' || entry.status === 'approved')
+      && !String(entry.id).startsWith('offline-')
+    )
+  const canDeleteEntry = entry => canManageEntry(entry)
     || (
       role === 'employee'
       && entry.status === 'pending'
@@ -104,6 +113,29 @@ export default function Entries() {
     role === 'partner'
     && [...selected].every(id => entries.find(entry => entry.id === id)?.created_by === user?.id)
   ))
+  const shareMyEntries = async () => {
+    const source = filtered.filter(entry => entry.created_by === user?.id)
+    if (!source.length) {
+      toast(t('No entries to share'))
+      return
+    }
+
+    const ordered = [...source].sort((a, b) => parseDate(b.date) - parseDate(a.date))
+    const total = source.reduce((sum, entry) => sum + (entry.amount || 0), 0)
+    const title = `${activeCompany?.name || t('Company')} — ${t('My expense report')}`
+    const message = [
+      `💼 *${title}*`,
+      `${t('Entries')}: ${source.length}`,
+      `${t('Total')}: *${fmt(total, sym)}*`,
+      '',
+      ...ordered.map(entry =>
+        `• ${entry.date} · ${entry.person || ''} · ${t(entry.category)} · ${fmt(entry.amount, sym)} · ${t(entry.status || 'approved')}`
+      ),
+    ].join('\n')
+    const mode = await shareWhatsAppText(message, { title })
+    if (mode === 'copied') toast(t('📋 Summary copied to clipboard'))
+    else if (mode === 'unavailable') toast(t('Share not available on this device'), 'err')
+  }
   const requestVoid = ids => {
     setVoidIds(ids)
     setVoidReason('')
@@ -147,6 +179,10 @@ export default function Entries() {
         {searchQ && <button className={s.clr} aria-label={t('Clear search')} onClick={() => setSearchQ('')}>✕</button>}
         <button className={s.refBtn} aria-label={t('Refresh entries')} onClick={() => refetch()}>{isFetching ? '⏳' : '↻'}</button>
         <button className={s.refBtn} aria-label={t('Advanced filters')} aria-expanded={showAdvanced} onClick={() => setShowAdvanced(v => !v)}>☷</button>
+        {role === 'employee' && (
+          <button className={s.refBtn} aria-label={t('Share my entries on WhatsApp')}
+            title={t('Share my entries on WhatsApp')} onClick={shareMyEntries}>💬</button>
+        )}
         <button className={s.refBtn} aria-label={t('Export filtered entries')} onClick={csvExport}>⬇</button>
       </div>
 
@@ -246,7 +282,7 @@ export default function Entries() {
                 <div className={s.entriesGrid}>
                   {items.map(e => (
                     <EntryRow key={e.id} entry={e} cfg={cfg} co={activeCompany} sym={sym} customCats={customCats}
-                      canEdit={canManageEntry(e)} canDelete={canManageEntry(e)}
+                      canEdit={canEditEntry(e)} canDelete={canDeleteEntry(e)}
                       bulkMode={bulkMode} selected={selected.has(e.id)}
                       onTap={() => bulkMode && toggleBulk(e.id)}
                       onLongPress={() => { setBulkMode(true); setSelected(new Set([e.id])) }}

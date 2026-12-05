@@ -323,7 +323,7 @@ describe('useEntries project-scoped saves', () => {
     expect(dropEntry).toHaveBeenCalledWith('expense-1')
   })
 
-  test('blocks employees from editing an entry that is no longer pending', async () => {
+  test('blocks employees from editing another employee approved entry', async () => {
     useStore.mockReturnValue({
       user: { id: 'employee-1' },
       role: 'employee',
@@ -336,7 +336,7 @@ describe('useEntries project-scoped saves', () => {
       setSyncStatus,
     })
     useStore.getState.mockReturnValue({
-      entries: [{ id: 'expense-approved', status: 'approved', created_by: 'employee-1' }],
+      entries: [{ id: 'expense-approved', status: 'approved', created_by: 'employee-2' }],
     })
     const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
 
@@ -346,9 +346,52 @@ describe('useEntries project-scoped saves', () => {
       person: 'Murali',
       amount: 1000,
       category: 'Labour & Wages',
-    })).rejects.toThrow('You can only edit your own expenses while they are pending approval.')
+    })).rejects.toThrow('You can only edit your own pending expenses or request corrections to your approved expenses.')
 
     expect(supabase.from).not.toHaveBeenCalledWith('expenses')
+  })
+
+  test('submits an employee own auto-approved expense as a correction request', async () => {
+    const patchEntry = jest.fn()
+    useStore.mockReturnValue({
+      user: { id: 'employee-1', email: 'employee@example.com' },
+      role: 'employee',
+      projectIds: [],
+      setEntries: jest.fn(),
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry,
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    useStore.getState.mockReturnValue({
+      entries: [{
+        id: 'expense-auto-approved',
+        status: 'approved',
+        created_by: 'employee-1',
+        version: 2,
+      }],
+    })
+    supabase.rpc.mockResolvedValue({ data: 'correction-employee-1', error: null })
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await act(async () => {
+      await result.current.save({
+        editingId: 'expense-auto-approved',
+        date: '29/11/2026',
+        person: 'Murali',
+        description: 'Corrected wages',
+        amount: 1100,
+        category: 'Labour & Wages',
+        correctionReason: 'Receipt amount was entered incorrectly',
+      })
+    })
+
+    expect(supabase.rpc).toHaveBeenCalledWith('request_expense_correction', expect.objectContaining({
+      p_expense_id: 'expense-auto-approved',
+      p_expected_version: 2,
+    }))
+    expect(patchEntry).not.toHaveBeenCalled()
   })
 
   test('allows an employee to update their own pending expense', async () => {

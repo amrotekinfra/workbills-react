@@ -596,8 +596,12 @@ begin
     raise exception 'Partners can request corrections only for expenses they created'
       using errcode = '42501';
   end if;
-  if member_role is null or member_role not in ('owner', 'partner') then
-    raise exception 'Only owners and partners can request approved-expense corrections'
+  if member_role = 'employee' and expense_row.created_by is distinct from auth.uid() then
+    raise exception 'Employees can request corrections only for expenses they created'
+      using errcode = '42501';
+  end if;
+  if member_role is null or member_role not in ('owner', 'partner', 'employee') then
+    raise exception 'Only company members can request approved-expense corrections'
       using errcode = '42501';
   end if;
   lock table public.expense_change_requests in row exclusive mode;

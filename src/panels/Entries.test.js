@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Entries from './Entries'
 import { useStore, usePersistedStore } from '../store'
+import { shareWhatsAppText } from '../lib/shareUtils'
 
 jest.mock('../store', () => ({
   useStore: jest.fn(),
@@ -18,6 +19,10 @@ jest.mock('../hooks/useEntries', () => ({
 
 jest.mock('../components/Toast', () => ({
   useToast: () => jest.fn(),
+}))
+
+jest.mock('../lib/shareUtils', () => ({
+  shareWhatsAppText: jest.fn(),
 }))
 
 jest.mock('../hooks/useI18n', () => ({
@@ -71,6 +76,7 @@ describe('Entries filters', () => {
     usePersistedStore.mockReturnValue({
       activeCompany: { currency: 'INR' },
     })
+    shareWhatsAppText.mockResolvedValue('shared')
   })
 
   test('shows labeled month and partner filters with full years and reset action', () => {
@@ -88,7 +94,7 @@ describe('Entries filters', () => {
     expect(setters.setFilterPartner).toHaveBeenCalledWith('all')
   })
 
-  test('lets employees edit and delete only their own pending entries', () => {
+  test('lets employees edit their own approved entries and edit/delete pending entries only', () => {
     useStore.mockReturnValue({
       entries: [
         { id: 'pending-own', date: '03/12/2026', person: 'Worker A', amount: 1000, category: 'Labour', status: 'pending', created_by: 'employee-1' },
@@ -107,8 +113,34 @@ describe('Entries filters', () => {
 
     render(<Entries />)
 
-    expect(screen.getAllByText('Edit')).toHaveLength(1)
+    expect(screen.getAllByText('Edit')).toHaveLength(2)
     expect(screen.getAllByText('Void')).toHaveLength(1)
+  })
+
+  test('shares only the employee own filtered entries through the device share sheet', async () => {
+    useStore.mockReturnValue({
+      entries: [
+        { id: 'own-entry', date: '03/12/2026', person: 'Cement Depot', amount: 1000, category: 'Materials', status: 'approved', created_by: 'employee-1' },
+        { id: 'other-entry', date: '03/12/2026', person: 'Reddy Tiles', amount: 500, category: 'Materials', status: 'approved', created_by: 'employee-2' },
+      ],
+      role: 'employee',
+      user: { id: 'employee-1' },
+      customCats: [],
+      filterPartner: 'all',
+      filterMonth: null,
+      searchQ: '',
+      isFetching: false,
+      ...setters,
+    })
+
+    render(<Entries />)
+    fireEvent.click(screen.getByRole('button', { name: 'Share my entries on WhatsApp' }))
+
+    await waitFor(() => expect(shareWhatsAppText).toHaveBeenCalledWith(
+      expect.stringContaining('Cement Depot'),
+      expect.objectContaining({ title: expect.stringContaining('My expense report') })
+    ))
+    expect(shareWhatsAppText.mock.calls[0][0]).not.toContain('Reddy Tiles')
   })
 
   test('lets partners edit and delete only entries they created', () => {
