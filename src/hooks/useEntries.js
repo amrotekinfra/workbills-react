@@ -9,6 +9,13 @@ import { translate } from '../i18n'
 
 const EXPENSE_PAGE_SIZE = 500
 
+const makeReceiptPath = (companyId, userId, extension) => {
+  const fileId = globalThis.crypto?.randomUUID
+    ? globalThis.crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  return `${companyId}/${userId}/${fileId}.${extension}`
+}
+
 let toastFn = null
 export const registerToast = fn => { toastFn = fn }
 const toast = msg => toastFn?.(msg)
@@ -142,7 +149,7 @@ export function useEntries() {
       let finalPhotoUrl = existingPhotoUrl
       if (photoFile) {
         const ext = photoFile.name?.split('.').pop() || (photoFile.type === 'image/png' ? 'png' : 'jpg')
-        const fn  = `${Date.now()}.${ext}`
+        const fn = makeReceiptPath(companyId, user.id, ext)
         const { error: upErr } = await supabase.storage.from('receipts').upload(fn, photoFile)
         if (upErr) throw new Error('Photo upload failed: ' + upErr.message)
         finalPhotoUrl = supabase.storage.from('receipts').getPublicUrl(fn).data.publicUrl
@@ -381,7 +388,7 @@ export function useEntries() {
           const response = await fetch(row.photoData)
           const blob = await response.blob()
           const ext = blob.type === 'image/png' ? 'png' : 'jpg'
-          const fn = `${Date.now()}-${row.id}.${ext}`
+          const fn = makeReceiptPath(companyId, user.id, ext)
           const { error: upErr } = await supabase.storage.from('receipts').upload(fn, blob)
           if (upErr) {
             resultError = upErr

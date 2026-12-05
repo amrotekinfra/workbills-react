@@ -46,7 +46,7 @@ create policy "Company members can read assigned paid purchase invoices"
     exists (
       select 1
       from public.users u
-      where u.id = auth.uid()
+      where lower(u.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
         and u.company_id = paid_purchase_invoices.company_id
         and u.role in ('owner', 'partner', 'employee')
         and (
@@ -97,7 +97,7 @@ begin
   select u.role, u.project_ids
   into actor_role, actor_project_ids
   from public.users u
-  where u.id = auth.uid()
+  where lower(u.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
     and u.company_id = p_company_id
   limit 1;
 
@@ -260,7 +260,7 @@ create policy "Company members can upload their paid invoice photos"
     bucket_id = 'paid-purchase-invoices'
     and exists (
       select 1 from public.users u
-      where u.id = auth.uid()
+      where lower(u.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
         and u.company_id::text = split_part(name, '/', 1)
         and auth.uid()::text = split_part(name, '/', 2)
         and u.role in ('owner', 'partner', 'employee')
@@ -277,7 +277,7 @@ create policy "Company members can view assigned paid invoice photos"
       select 1
       from public.paid_purchase_invoices i
       join public.users u
-        on u.id = auth.uid()
+        on lower(u.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
        and u.company_id = i.company_id
       where i.photo_path = name
         and u.role in ('owner', 'partner', 'employee')
@@ -301,7 +301,7 @@ create policy "Company members can remove their unlinked paid invoice photos"
     and auth.uid()::text = split_part(name, '/', 2)
     and exists (
       select 1 from public.users u
-      where u.id = auth.uid()
+      where lower(u.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
         and u.company_id::text = split_part(name, '/', 1)
         and u.role in ('owner', 'partner', 'employee')
     )

@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 
 jest.mock('../lib/supabase', () => ({
-  supabase: { from: jest.fn(), channel: jest.fn(), rpc: jest.fn() },
+  supabase: { from: jest.fn(), channel: jest.fn(), rpc: jest.fn(), storage: { from: jest.fn() } },
   decodeEntry: row => ({ ...row, decoded: true }),
   encodeDesc: (description, { payMode } = {}) => `${description} | 💳 ${payMode || 'UPI'}`,
   fmtDate: date => date,
@@ -58,6 +58,7 @@ describe('useEntries project-scoped saves', () => {
     useStore.getState.mockReturnValue({ entries: [] })
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
     supabase.rpc.mockReset()
+    supabase.storage.from.mockReset()
 
     insert = jest.fn()
     select = jest.fn()
@@ -197,6 +198,56 @@ describe('useEntries project-scoped saves', () => {
       category: 'Labour & Wages',
     })])
     expect(addEntry).toHaveBeenCalledWith({ ...databaseRow, decoded: true })
+  })
+
+  test('uploads receipt photos under the authenticated company and user path', async () => {
+    const databaseRow = {
+      id: 'expense-photo',
+      company_id: 'company-1',
+      project_id: 'project-7',
+      person: 'Murali',
+      amount: 1000,
+      category: 'Labour & Wages',
+    }
+    select.mockResolvedValue({ data: [databaseRow], error: null })
+    const upload = jest.fn().mockResolvedValue({ error: null })
+    const getPublicUrl = jest.fn(path => ({
+      data: { publicUrl: `https://storage.example/receipts/${path}` },
+    }))
+    supabase.storage.from.mockReturnValue({ upload, getPublicUrl })
+    useStore.mockReturnValue({
+      user: { id: 'owner-1', email: 'owner@example.com' },
+      role: 'owner',
+      projectIds: ['project-7'],
+      setEntries: jest.fn(),
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry: jest.fn(),
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    const photoFile = new Blob(['receipt image'], { type: 'image/jpeg' })
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await act(async () => {
+      await result.current.save({
+        date: '29/11/2026',
+        person: 'Murali',
+        description: 'Daily wages',
+        amount: 1000,
+        category: 'Labour & Wages',
+        projectId: 'project-7',
+        photoFile,
+      })
+    })
+
+    const uploadedPath = upload.mock.calls[0][0]
+    expect(uploadedPath).toMatch(/^company-1\/owner-1\/.+\.jpg$/)
+    expect(upload).toHaveBeenCalledWith(uploadedPath, photoFile)
+    expect(getPublicUrl).toHaveBeenCalledWith(uploadedPath)
+    expect(insert).toHaveBeenCalledWith([expect.objectContaining({
+      photo_url: `https://storage.example/receipts/${uploadedPath}`,
+    })])
   })
 
   test('rejects saves outside assigned projects before making an API request', async () => {
