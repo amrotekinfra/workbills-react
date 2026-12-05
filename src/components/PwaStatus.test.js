@@ -58,12 +58,14 @@ describe('PwaStatus automatic updates', () => {
     storeState.panel = 'add'
     const { rerender } = render(<PwaStatus />)
 
-    expect(screen.getByText('Update ready — finish your current task first')).toBeInTheDocument()
+    expect(screen.queryByText('Update ready — finish your current task first')).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
     act(() => jest.advanceTimersByTime(2000))
     expect(updateServiceWorker).not.toHaveBeenCalled()
 
     storeState.panel = 'entries'
     rerender(<PwaStatus />)
+    expect(screen.getByRole('status', { name: 'Updating WorkBills' })).toBeInTheDocument()
     act(() => jest.advanceTimersByTime(1200))
 
     expect(updateServiceWorker).toHaveBeenCalledWith(true)

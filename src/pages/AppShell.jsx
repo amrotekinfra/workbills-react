@@ -26,6 +26,7 @@ const Vendors    = lazy(() => import('../panels/Vendors'))
 const Invoice = lazy(() => import('../panels/Invoice'))
 const PaidPurchases = lazy(() => import('../panels/PaidPurchases'))
 const CashAdvances = lazy(() => import('../panels/CashAdvances'))
+const CashAdvanceOverview = lazy(() => import('../components/CashAdvanceOverview'))
 const Inventory = lazy(() => import('../panels/Inventory'))
 const AddIncome  = lazy(() => import('../panels/AddIncome'))
 const IncomeLedger = lazy(() => import('../panels/IncomeLedger'))
@@ -235,7 +236,7 @@ export default function AppShell() {
 
     switch (panel) {
       case 'add':       return <AddEntry />
-      case 'entries':   return <Entries />
+      case 'entries':   return <><CashAdvanceOverview /><Entries /></>
       case 'summary':   return <Summary />
       case 'dash':      return <DailyDash />
       case 'journal':   return <Journal />

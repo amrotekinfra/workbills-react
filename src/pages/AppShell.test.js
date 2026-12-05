@@ -62,6 +62,7 @@ jest.mock('../components/AlertsBell', () => () => null)
 jest.mock('../components/DemoWelcome', () => () => null)
 
 jest.mock('../panels/Entries', () => () => <div>Entries Panel</div>)
+jest.mock('../components/CashAdvanceOverview', () => () => null)
 jest.mock('../panels/AddEntry', () => () => <div>Add Entry Panel</div>)
 jest.mock('../panels/Templates', () => () => {
   throw new Error('Unexpected panel crash')

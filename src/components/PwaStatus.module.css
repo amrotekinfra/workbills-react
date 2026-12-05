@@ -23,6 +23,50 @@
   min-width: 0;
 }
 
+.updateOverlay {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, .72);
+  backdrop-filter: blur(4px);
+}
+
+.updateCard {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(340px, 100%);
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--txt);
+  text-align: center;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .24);
+}
+
+.updateCard > span:last-child {
+  color: var(--txt3);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.updateSpinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--border);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: pwaSpin .8s linear infinite;
+}
+
+@keyframes pwaSpin {
+  to { transform: rotate(360deg); }
+}
+
 .primary,
 .secondary {
   min-height: 36px;

@@ -1,0 +1,114 @@
+.overview {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--card, #fff);
+  box-shadow: 0 4px 18px rgba(24, 39, 31, .05);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 850;
+}
+
+.header p {
+  margin: 4px 0 0;
+  color: var(--txt3);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.header button,
+.overview button {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--brand);
+  border-radius: 9px;
+  color: #fff;
+  background: var(--brand);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.summaryList {
+  display: grid;
+  gap: 9px;
+}
+
+.summary {
+  display: grid;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 11px;
+  background: var(--bg, #f8faf9);
+}
+
+.employee {
+  font-size: 12px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.metrics > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.metrics span {
+  color: var(--txt3);
+  font-size: 10px;
+}
+
+.metrics strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remaining strong {
+  color: var(--brand);
+}
+
+.overdrawn strong {
+  color: var(--red, #b91c1c);
+}
+
+.empty,
+.overview > p {
+  margin: 0;
+  color: var(--txt3);
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .overview {
+    margin: 0 10px 12px;
+  }
+
+  .header {
+    flex-direction: column;
+  }
+
+  .metrics strong {
+    font-size: 12px;
+  }
+}

@@ -1,6 +1,6 @@
 
 
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase, decodeEntry, encodeDesc, fmtDate } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 import { addAuditEvent } from '../lib/businessTools'
@@ -23,6 +23,7 @@ const toast = msg => toastFn?.(msg)
 export function useEntries() {
   const { user, role, projectIds, setEntries, setCustomCats, addEntry, patchEntry, dropEntry, setSyncStatus } = useStore()
   const { activeCompany, locale, offlineQueue, addToOfflineQueue, removeFromOfflineQueue, updateOfflineQueueRow } = usePersistedStore()
+  const queryClient = useQueryClient()
   const companyId = activeCompany?.id
   const assertCanModifyEntry = (entry, action) => {
     if (role === 'owner') return
@@ -266,6 +267,7 @@ export function useEntries() {
         return 'inserted'
       }
     },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employee-cash-advances', companyId] }),
     onError: err => { setSyncStatus('err'); toast('Save failed: ' + err.message) }
   })
 
@@ -289,7 +291,8 @@ export function useEntries() {
       dropEntry(id)
       addAuditEvent(companyId, { action:'Entry voided', details:`${entry?.person || id} · ${reason.trim()}`, icon:'🧾', actor:user?.email })
       toast(translate(locale, 'Expense voided'))
-    }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employee-cash-advances', companyId] })
   })
 
   // ── Bulk delete ────────────────────────────────────────────
@@ -313,7 +316,8 @@ export function useEntries() {
       ids.forEach(id => dropEntry(id))
       addAuditEvent(companyId, { action:'Expenses voided', details:`${ids.length} entries · ${reason.trim()}`, icon:'🧾', actor:user?.email })
       toast(translate(locale, '{count} expenses voided', { count: ids.length }))
-    }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employee-cash-advances', companyId] })
   })
 
   // ── Realtime subscription ──────────────────────────────────
@@ -441,6 +445,7 @@ export function useEntries() {
       setSyncStatus('live')
       toast(`✓ Synced ${synced} offline entry${synced === 1 ? '' : 'ies'}`)
       query.refetch()
+      queryClient.invalidateQueries({ queryKey: ['employee-cash-advances', companyId] })
     }
     return synced
   }

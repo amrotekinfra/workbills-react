@@ -417,9 +417,9 @@ export default function AddEntry() {
 
         {isEmp && !editingId && (
           <div>
-            <label className="lbl" htmlFor="cash-advance-select">{t('Cash advance used')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
+            <label className="lbl" htmlFor="cash-advance-select">{t('Specific cash advance')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
             <select id="cash-advance-select" className="inp" value={advanceId} onChange={e => setAdvanceId(e.target.value)}>
-              <option value="">{t('Not using an advance')}</option>
+              <option value="">{t('Automatic (oldest advances first)')}</option>
               {availableAdvances.map(advance => (
                 <option key={advance.id} value={advance.id}>
                   {advance.received_date} · {fmt(Number(advance.balance), sym)} {t('remaining')}
@@ -427,7 +427,7 @@ export default function AddEntry() {
               ))}
             </select>
             <div style={{fontSize:11,color:'var(--txt3)',marginTop:4}}>
-              {t('Link this expense to money already received; it stays separate from income.')}
+              {t('Unlinked expenses are automatically counted against available advances, oldest first.')}
             </div>
             {cashAdvancesError && (
               <div role="alert" style={{fontSize:11,color:'var(--red)',marginTop:4}}>

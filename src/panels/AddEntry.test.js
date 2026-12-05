@@ -164,7 +164,7 @@ describe('AddEntry panel', () => {
     fireEvent.change(screen.getByPlaceholderText('e.g. 50 bags OPC cement'), { target: { value: 'Cement delivery' } })
     fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '500' } })
     fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'Labour & Wages' } })
-    fireEvent.change(screen.getByLabelText(/Cash advance used/), { target: { value: 'advance-1' } })
+    fireEvent.change(screen.getByLabelText(/Specific cash advance/), { target: { value: 'advance-1' } })
 
     fireEvent.click(screen.getByRole('button', { name: '💾 Save Entry' }))
     await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({

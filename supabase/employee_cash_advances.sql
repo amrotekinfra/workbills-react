@@ -222,6 +222,8 @@ as $$
 declare
   advance_row public.employee_cash_advances%rowtype;
   already_spent numeric;
+  employee_spent numeric;
+  total_employee_advances numeric;
 begin
   if new.advance_id is null then
     return new;
@@ -229,8 +231,7 @@ begin
 
   select * into advance_row
   from public.employee_cash_advances
-  where id = new.advance_id
-  for update;
+  where id = new.advance_id;
   if not found then
     raise exception 'The selected cash advance does not exist'
       using errcode = '23503';
@@ -247,6 +248,14 @@ begin
     raise exception 'Choose the project assigned to this cash advance'
       using errcode = '22023';
   end if;
+
+  perform 1
+  from public.employee_cash_advances a
+  where a.company_id = advance_row.company_id
+    and a.employee_id = advance_row.employee_id
+  order by a.id
+  for update;
+
   if new.status = 'rejected' or new.voided_at is not null then
     return new;
   end if;
@@ -261,6 +270,26 @@ begin
 
   if already_spent + new.amount > advance_row.amount then
     raise exception 'This expense exceeds the remaining cash advance balance'
+      using errcode = '23514';
+  end if;
+
+  select coalesce(sum(e.amount), 0)
+  into employee_spent
+  from public.expenses e
+  where e.company_id = advance_row.company_id
+    and e.created_by = advance_row.employee_id
+    and e.id is distinct from new.id
+    and coalesce(e.status, 'approved') <> 'rejected'
+    and e.voided_at is null;
+
+  select coalesce(sum(a.amount), 0)
+  into total_employee_advances
+  from public.employee_cash_advances a
+  where a.company_id = advance_row.company_id
+    and a.employee_id = advance_row.employee_id;
+
+  if employee_spent + new.amount > total_employee_advances then
+    raise exception 'This expense exceeds the employee cash advance balance'
       using errcode = '23514';
   end if;
 

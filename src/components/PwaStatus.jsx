@@ -149,11 +149,13 @@ export default function PwaStatus() {
           )}
         </div>
       )}
-      {needRefresh && (
-        <div className={s.banner} role="status" aria-label={t('Application update available')}>
-          <span>{activeEditor
-            ? t('Update ready — finish your current task first')
-            : t('Updating WorkBills…')}</span>
+      {needRefresh && !activeEditor && (
+        <div className={s.updateOverlay} role="status" aria-label={t('Updating WorkBills')}>
+          <div className={s.updateCard}>
+            <span className={s.updateSpinner} aria-hidden="true" />
+            <strong>{t('Updating WorkBills…')}</strong>
+            <span>{t('Installing the latest version. WorkBills will reopen automatically.')}</span>
+          </div>
         </div>
       )}
     </>
