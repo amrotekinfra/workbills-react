@@ -31,6 +31,10 @@ jest.mock('../hooks/useComplianceDocuments', () => ({
   }),
 }))
 
+jest.mock('../hooks/useCashAdvances', () => ({
+  useCashAdvances: () => ({ advances: [] }),
+}))
+
 describe('AlertsBell', () => {
   beforeEach(() => {
     localStorage.clear()

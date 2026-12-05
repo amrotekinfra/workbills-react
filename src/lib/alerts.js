@@ -8,6 +8,8 @@ export const buildAlerts = ({
   vendorLedger = [],
   hires = [],
   complianceDocs = [],
+  cashAdvances = [],
+  cashAdvancesError = null,
   inventoryData = { materials: [], movements: [] },
 }) => {
   const alerts = []
@@ -24,6 +26,31 @@ export const buildAlerts = ({
       title: `${pendingCount} pending approval${pendingCount === 1 ? '' : 's'}`,
       subtitle: isOwnerOrPartner ? 'Review and approve team expenses' : 'Awaiting owner/partner review',
     })
+  }
+
+  if (isOwnerOrPartner && !isDemo && cashAdvancesError) {
+    alerts.push({
+      id: 'cash-advances-unavailable',
+      panel: 'advances',
+      severity: 'danger',
+      icon: '💵',
+      title: 'Cash advance notifications unavailable',
+      subtitle: 'Open Cash Advances to check the connection',
+    })
+  } else {
+    const pendingAdvanceCount = isOwnerOrPartner && !isDemo
+      ? cashAdvances.filter(advance => !advance.acknowledged_at).length
+      : 0
+    if (pendingAdvanceCount > 0) {
+      alerts.push({
+        id: 'cash-advances',
+        panel: 'advances',
+        severity: 'warn',
+        icon: '💵',
+        title: `${pendingAdvanceCount} cash advance${pendingAdvanceCount === 1 ? '' : 's'} to review`,
+        subtitle: 'Review employee-reported cash advances',
+      })
+    }
   }
 
   // 2. Low or out-of-stock materials

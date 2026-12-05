@@ -7,6 +7,7 @@ import { findDuplicateExpense, sanitizeName, sanitizeDescription, validateAmount
 import { DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT, getExpenseApprovalState } from '../lib/expenseApproval'
 import { DEFAULT_PROJECT_STAGES } from '../lib/projectFinance'
 import { useProjectOptions } from '../hooks/useProjectOptions'
+import { useCashAdvances } from '../hooks/useCashAdvances'
 import { useI18n } from '../hooks/useI18n'
 import { compressImage } from '../lib/imageCompression'
 import { askAI } from '../lib/aiClient'
@@ -24,6 +25,7 @@ export default function AddEntry() {
           setSelPartner, setSelPayMode, setEditingId, setPanel } = useStore()
   const { save, isSaving } = useEntries()
   const { projects, error: projectsError } = useProjectOptions()
+  const { advances, error: cashAdvancesError } = useCashAdvances()
   const cfg    = partnerConfig(activeCompany)
   const isEmp  = role === 'employee'
   const isManager = role === 'owner' || role === 'partner'
@@ -44,6 +46,7 @@ export default function AddEntry() {
   ).approval_required
   const [cat,    setCat]    = useState('')
   const [projectId, setProjectId] = useState(activeProjectId || '')
+  const [advanceId, setAdvanceId] = useState('')
   const [stage,  setStage]  = useState('')
   const [notes,  setNotes]  = useState('')
   const [photo,  setPhoto]  = useState(null)
@@ -64,6 +67,10 @@ export default function AddEntry() {
     cat ? inventoryData.materials.filter(m => m.linkedCat === cat) : [],
     [cat, inventoryData.materials]
   )
+  const availableAdvances = useMemo(() => advances.filter(advance =>
+    Number(advance.balance) > 0
+    && (!advance.project_id || String(advance.project_id) === String(projectId))
+  ), [advances, projectId])
 
   const selectedProject = useMemo(() =>
     projects.find(p => String(p.id) === String(projectId || '')),
@@ -107,6 +114,7 @@ export default function AddEntry() {
       setAmt(String(e.amount || ''))
       setCat(e.category || '')
       setProjectId(e.project_id || '')
+      setAdvanceId(e.advance_id || '')
       setStage(e.stage || '')
       setNotes(e.notes || '')
       setCorrectionReason('')
@@ -147,6 +155,7 @@ export default function AddEntry() {
     previewUrlRef.current = null
     setDate(todayISO()); setPerson(''); setDesc(''); setAmt(''); setCat(''); setNotes('')
     setProjectId(activeProjectId || ''); setStage('')
+    setAdvanceId('')
     setPhoto(null); setPreview(null); setExistingPhotoUrl(null)
     setDupWarning(null); setCorrectionReason(''); setAddToStock(false); setStockQty('')
     setSelPayMode('UPI'); setEditingId(null)
@@ -253,6 +262,7 @@ export default function AddEntry() {
         amount,
         category: cat,
         projectId: projectId || null,
+        advanceId: advanceId || null,
         stage: stage || null,
         notes: sanitizeDescription(notes.trim()),
         payMode: selPayMode,
@@ -387,7 +397,16 @@ export default function AddEntry() {
 
         <div>
           <label className="lbl">{t('Project / Site')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
-          <select className="inp" value={projectId} onChange={e => { setProjectId(e.target.value); setStage('') }}>
+          <select
+            className="inp"
+            value={projectId}
+            disabled={Boolean(editingEntry?.advance_id)}
+            onChange={e => {
+              setProjectId(e.target.value)
+              setStage('')
+              if (!editingEntry?.advance_id) setAdvanceId('')
+            }}
+          >
             <option value="">{t('Company-wide / Unassigned')}</option>
             {projects.map(project => (
               <option key={project.id} value={project.id}>{project.emoji || '📁'} {project.name}</option>
@@ -395,6 +414,33 @@ export default function AddEntry() {
           </select>
           {projectsError && <div style={{fontSize:11,color:'var(--red)',marginTop:4}}>{t('Could not load projects: {error}', { error: projectsError.message })}</div>}
         </div>
+
+        {isEmp && !editingId && (
+          <div>
+            <label className="lbl" htmlFor="cash-advance-select">{t('Cash advance used')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
+            <select id="cash-advance-select" className="inp" value={advanceId} onChange={e => setAdvanceId(e.target.value)}>
+              <option value="">{t('Not using an advance')}</option>
+              {availableAdvances.map(advance => (
+                <option key={advance.id} value={advance.id}>
+                  {advance.received_date} · {fmt(Number(advance.balance), sym)} {t('remaining')}
+                </option>
+              ))}
+            </select>
+            <div style={{fontSize:11,color:'var(--txt3)',marginTop:4}}>
+              {t('Link this expense to money already received; it stays separate from income.')}
+            </div>
+            {cashAdvancesError && (
+              <div role="alert" style={{fontSize:11,color:'var(--red)',marginTop:4}}>
+                {t('Could not load cash advances: {error}', { error: cashAdvancesError.message })}
+              </div>
+            )}
+          </div>
+        )}
+        {editingId && editingEntry?.advance_id && (
+          <div style={{fontSize:12,color:'var(--txt3)'}}>
+            {t('This expense is linked to a cash advance.')}
+          </div>
+        )}
 
         {projectId && projectStages.length > 0 && (
           <div>

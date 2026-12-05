@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { useEquipment } from '../hooks/useEquipment'
 import { useComplianceDocuments } from '../hooks/useComplianceDocuments'
+import { useCashAdvances } from '../hooks/useCashAdvances'
 import { loadInventoryData } from '../lib/inventoryStore'
 import { buildAlerts } from '../lib/alerts'
 import { useI18n } from '../hooks/useI18n'
@@ -13,6 +14,7 @@ export default function AlertsBell({ onNavigate }) {
   const { activeCompany } = usePersistedStore()
   const { hires } = useEquipment()
   const { documents: complianceDocs } = useComplianceDocuments()
+  const { advances: cashAdvances, error: cashAdvancesError } = useCashAdvances({ realtime: true })
   const [open, setOpen] = useState(false)
   const [inventoryData, setInventoryData] = useState(() => loadInventoryData(activeCompany?.id))
   const wrapRef = useRef(null)
@@ -52,8 +54,10 @@ export default function AlertsBell({ onNavigate }) {
     vendorLedger,
     hires,
     complianceDocs,
+    cashAdvances,
+    cashAdvancesError,
     inventoryData,
-  }), [role, isDemo, entries, vendorLedger, hires, complianceDocs, inventoryData])
+  }), [role, isDemo, entries, vendorLedger, hires, complianceDocs, cashAdvances, cashAdvancesError, inventoryData])
 
   return (
     <div ref={wrapRef} className={s.wrap}>

@@ -1,0 +1,194 @@
+.panel {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 18px 14px 40px;
+  color: var(--txt);
+}
+
+.header {
+  margin-bottom: 16px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 850;
+  letter-spacing: -.03em;
+}
+
+.header p,
+.hint {
+  margin: 6px 0 0;
+  color: var(--txt3);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.form,
+.listSection {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card, #fff);
+  box-shadow: 0 4px 18px rgba(24, 39, 31, .05);
+}
+
+.form h2,
+.listHeader h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.grid label,
+.fullWidth {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.grid label > span {
+  color: var(--txt2);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.fullWidth {
+  grid-column: 1 / -1;
+}
+
+.listHeader,
+.cardHead,
+.cardFoot,
+.balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.listHeader > span,
+.cardHead p {
+  color: var(--txt3);
+  font-size: 12px;
+}
+
+.advanceList {
+  display: grid;
+  gap: 10px;
+}
+
+.advanceCard {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--bg, #fff);
+}
+
+.cardHead {
+  align-items: flex-start;
+}
+
+.cardHead h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.cardHead p {
+  margin: 4px 0 0;
+}
+
+.amount {
+  font-size: 17px;
+  white-space: nowrap;
+}
+
+.balance {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  color: var(--txt3);
+  font-size: 12px;
+}
+
+.balance strong {
+  color: var(--brand);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--txt3);
+  font-size: 11px;
+}
+
+.meta span {
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: var(--card, #fff);
+}
+
+.cardFoot {
+  flex-wrap: wrap;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+
+.reviewed,
+.pending {
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.reviewed {
+  color: #166534;
+}
+
+.pending {
+  color: #92400e;
+}
+
+.empty {
+  padding: 24px 12px;
+  color: var(--txt3);
+  text-align: center;
+  font-size: 13px;
+}
+
+.error {
+  margin: 10px 0;
+  padding: 11px 12px;
+  border-radius: 10px;
+  color: #991b1b;
+  background: #fef2f2;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .panel {
+    padding: 14px 10px 30px;
+  }
+
+  .form,
+  .listSection {
+    padding: 13px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

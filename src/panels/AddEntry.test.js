@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import AddEntry from './AddEntry'
 import { useStore, usePersistedStore } from '../store'
 import { useEntries } from '../hooks/useEntries'
+import { useCashAdvances } from '../hooks/useCashAdvances'
 import { useToast } from '../components/Toast'
 import { askAI } from '../lib/aiClient'
 import { compressImage } from '../lib/imageCompression'
@@ -16,6 +17,10 @@ jest.mock('../store', () => ({
 
 jest.mock('../hooks/useEntries', () => ({
   useEntries: jest.fn(),
+}))
+
+jest.mock('../hooks/useCashAdvances', () => ({
+  useCashAdvances: jest.fn(),
 }))
 
 jest.mock('../components/Toast', () => ({
@@ -94,6 +99,7 @@ describe('AddEntry panel', () => {
       activeProjectId: '',
     })
     useEntries.mockReturnValue({ save, isSaving: false })
+    useCashAdvances.mockReturnValue({ advances: [], error: null })
     useToast.mockReturnValue(toast)
   })
 
@@ -140,6 +146,30 @@ describe('AddEntry panel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '⚠️ Save Duplicate Anyway' }))
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+  })
+
+  test('links a new expense to a selected cash advance', async () => {
+    useCashAdvances.mockReturnValue({
+      advances: [{
+        id: 'advance-1',
+        balance: 900,
+        project_id: null,
+        received_date: '2026-11-28',
+      }],
+      error: null,
+    })
+    render(<AddEntry />)
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. Sai Mestri, Raju Lorry'), { target: { value: 'Ravi Traders' } })
+    fireEvent.change(screen.getByPlaceholderText('e.g. 50 bags OPC cement'), { target: { value: 'Cement delivery' } })
+    fireEvent.change(screen.getByPlaceholderText('0'), { target: { value: '500' } })
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'Labour & Wages' } })
+    fireEvent.change(screen.getByLabelText(/Cash advance used/), { target: { value: 'advance-1' } })
+
+    fireEvent.click(screen.getByRole('button', { name: '💾 Save Entry' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
+      advanceId: 'advance-1',
+    })))
   })
 
   test('prompts and records inventory stock-in when saving a linked material expense', async () => {

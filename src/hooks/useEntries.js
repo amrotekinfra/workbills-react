@@ -94,7 +94,7 @@ export function useEntries() {
   const saveMut = useMutation({
     mutationFn: async ({ date, person, description, amount, category, notes, payMode,
                          photoFile, existingPhotoUrl, partnerCode, projectId, stage,
-                         editingId, correctionReason }) => {
+                         editingId, correctionReason, advanceId }) => {
 
       const editingEntry = editingId
         ? useStore.getState?.().entries?.find(row => row.id === editingId)
@@ -130,6 +130,7 @@ export function useEntries() {
           id: queuedId,
           date, person, description, amount, category, notes, payMode,
           existingPhotoUrl, partnerCode, editingId,
+          advanceId: advanceId || null,
           expectedVersion: editingEntry?.version,
           photoData,
           projectId,
@@ -141,6 +142,7 @@ export function useEntries() {
           id: queued.id, date: fmtDate(date), person, description, amount, category,
           notes, payMode, photoUrl: existingPhotoUrl, partner: partnerCode,
           project_id: projectId || null,
+          advance_id: advanceId || null,
           stage: stage || null,
           status: approvalState.status,
           approval_required: approvalState.approval_required,
@@ -177,6 +179,7 @@ export function useEntries() {
         category,
         photo_url: finalPhotoUrl || null,
         project_id: projectId || null,
+        advance_id: advanceId || null,
         created_by:       user?.id || null,
         status:           approvalState.status,
         approval_required: approvalState.approval_required,
@@ -383,6 +386,7 @@ export function useEntries() {
         category: row.category,
         photo_url: row.existingPhotoUrl || null,
         project_id: row.projectId || null,
+        advance_id: row.advanceId || null,
         created_by: user?.id || null,
         status: approvalState.status,
         approval_required: approvalState.approval_required,

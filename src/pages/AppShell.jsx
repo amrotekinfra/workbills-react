@@ -25,6 +25,7 @@ const SharePanel = lazy(() => import('../panels/Share'))
 const Vendors    = lazy(() => import('../panels/Vendors'))
 const Invoice = lazy(() => import('../panels/Invoice'))
 const PaidPurchases = lazy(() => import('../panels/PaidPurchases'))
+const CashAdvances = lazy(() => import('../panels/CashAdvances'))
 const Inventory = lazy(() => import('../panels/Inventory'))
 const AddIncome  = lazy(() => import('../panels/AddIncome'))
 const IncomeLedger = lazy(() => import('../panels/IncomeLedger'))
@@ -56,6 +57,7 @@ const NAV_ITEMS = [
   { id:'subs',      icon:'👷', label:'Workers',        group:'manage' },
   { id:'vendors',   icon:'🏪', label:'Vendors',         group:'manage' },
   { id:'purchases', icon:'🧾', label:'Purchase Invoices', group:'manage' },
+  { id:'advances',  icon:'💵', label:'Cash Advances', group:'manage' },
   { id:'equipment', icon:'🚜', label:'Equipment',       group:'manage' },
   { id:'team',      icon:'👥', label:'Team',           group:'manage' },
   { id:'cats',      icon:'🏷️', label:'Categories',    group:'manage' },
@@ -250,6 +252,7 @@ export default function AppShell() {
       case 'share':     return <SharePanel />
       case 'invoice':   return <Invoice />
       case 'purchases': return <PaidPurchases />
+      case 'advances':  return <CashAdvances />
       case 'inventory': return <Inventory />
       case 'addincome': return <AddIncome />
       case 'income':    return <IncomeLedger />

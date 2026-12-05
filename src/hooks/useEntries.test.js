@@ -200,6 +200,48 @@ describe('useEntries project-scoped saves', () => {
     expect(addEntry).toHaveBeenCalledWith({ ...databaseRow, decoded: true })
   })
 
+  test('preserves a linked cash advance when an expense is queued offline', async () => {
+    const addToOfflineQueue = jest.fn()
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+    useStore.mockReturnValue({
+      user: null,
+      role: 'employee',
+      projectIds: [],
+      setEntries: jest.fn(),
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry: jest.fn(),
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    usePersistedStore.mockReturnValue({
+      activeCompany: { id: 'company-1' },
+      offlineQueue: [],
+      addToOfflineQueue,
+      removeFromOfflineQueue: jest.fn(),
+      updateOfflineQueueRow: jest.fn(),
+    })
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await act(async () => {
+      await result.current.save({
+        date: '29/11/2026',
+        person: 'Murali',
+        description: 'Daily wages',
+        amount: 500,
+        category: 'Labour & Wages',
+        advanceId: 'advance-1',
+      })
+    })
+
+    expect(addToOfflineQueue).toHaveBeenCalledWith(expect.objectContaining({
+      advanceId: 'advance-1',
+    }))
+    expect(addEntry).toHaveBeenCalledWith(expect.objectContaining({
+      advance_id: 'advance-1',
+    }))
+  })
+
   test('uploads receipt photos under the authenticated company and user path', async () => {
     const databaseRow = {
       id: 'expense-photo',
