@@ -29,11 +29,11 @@
   display: grid;
   gap: 14px;
   margin: 14px 0;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--card, #fff);
-  box-shadow: 0 4px 18px rgba(24, 39, 31, .05);
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--rx);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .form h2,
@@ -66,6 +66,28 @@
   grid-column: 1 / -1;
 }
 
+.quickAmounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quickAmounts button {
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--brand-d);
+  background: var(--brand-xlt);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.quickAmounts button:hover {
+  border-color: var(--brand-md);
+  background: var(--brand-lt);
+}
+
 .listHeader,
 .cardHead,
 .cardFoot,
@@ -91,13 +113,35 @@
   display: grid;
   gap: 10px;
   padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: var(--bg, #fff);
+  border: 1px solid var(--border-2);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-xs);
 }
 
 .cardHead {
   align-items: flex-start;
+}
+
+.advanceIdentity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.paymentIcon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border: 1px solid var(--brand-md);
+  border-radius: 11px;
+  color: var(--brand-d);
+  background: var(--brand-lt);
+  font-size: 11px;
+  font-weight: 900;
 }
 
 .cardHead h3 {
@@ -111,7 +155,10 @@
 }
 
 .amount {
-  font-size: 17px;
+  color: var(--txt);
+  font-size: 18px;
+  font-family: var(--ff-display);
+  letter-spacing: -.02em;
   white-space: nowrap;
 }
 
@@ -126,6 +173,21 @@
   color: var(--brand);
 }
 
+.advanceProgress {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border-3);
+}
+
+.advanceProgress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+  transition: width var(--trans-base);
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -136,28 +198,36 @@
 
 .meta span {
   padding: 4px 7px;
-  border-radius: 7px;
-  background: var(--card, #fff);
+  border: 1px solid var(--border-2);
+  border-radius: 999px;
+  background: var(--surface);
 }
 
 .cardFoot {
   flex-wrap: wrap;
   padding-top: 9px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border-2);
 }
 
 .reviewed,
 .pending {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 5px 9px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 750;
 }
 
 .reviewed {
   color: #166534;
+  background: var(--green-lt);
 }
 
 .pending {
   color: #92400e;
+  background: var(--accent-lt);
 }
 
 .empty {

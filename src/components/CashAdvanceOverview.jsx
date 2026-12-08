@@ -17,6 +17,12 @@ export default function CashAdvanceOverview() {
     ? employeeSummaries.filter(summary => summary.employee_id === user?.id)
     : employeeSummaries
   const currencySymbol = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
+  const getInitials = (name, email) => {
+    const source = name || email || ''
+    const parts = source.trim().split(/\s+/).filter(Boolean)
+    if (parts.length > 1) return `${parts[0][0] || ''}${parts[1][0] || ''}`.toUpperCase()
+    return source.slice(0, 2).toUpper() || '?'
+  }
 
   if (error) {
     return (
@@ -43,18 +49,38 @@ export default function CashAdvanceOverview() {
 
       {summaries.length ? (
         <div className={s.summaryList}>
-          {summaries.map(summary => (
-            <div className={s.summary} key={summary.employee_id}>
-              {isManager && <strong className={s.employee}>{summary.employee_name || summary.employee_email}</strong>}
-              <div className={s.metrics}>
-                <div><span>{t('Received')}</span><strong>{fmt(summary.received, currencySymbol)}</strong></div>
-                <div><span>{t('Spent')}</span><strong>{fmt(summary.spent, currencySymbol)}</strong></div>
-                <div className={summary.balance < 0 ? s.overdrawn : s.remaining}>
-                  <span>{t('Remaining')}</span><strong>{fmt(summary.balance, currencySymbol)}</strong>
+          {summaries.map(summary => {
+            const received = Number(summary.received) || 0
+            const spent = Number(summary.spent) || 0
+            const balance = Number(summary.balance) || 0
+            const spentPercent = received > 0 ? Math.min(100, Math.max(0, (spent / received) * 100)) : 0
+
+            return (
+              <div className={s.summary} key={summary.employee_id}>
+                {isManager && (
+                  <div className={s.employeeRow}>
+                    <span className={s.avatar} aria-hidden="true">
+                      {getInitials(summary.employee_name, summary.employee_email)}
+                    </span>
+                    <strong className={s.employee}>{summary.employee_name || summary.employee_email}</strong>
+                  </div>
+                )}
+                <div className={s.metrics}>
+                  <div><span>{t('Received')}</span><strong>{fmt(summary.received, currencySymbol)}</strong></div>
+                  <div><span>{t('Spent')}</span><strong>{fmt(summary.spent, currencySymbol)}</strong></div>
+                  <div className={balance < 0 ? s.overdrawn : s.remaining}>
+                    <span>{t('Remaining')}</span><strong>{fmt(summary.balance, currencySymbol)}</strong>
+                  </div>
+                </div>
+                <div className={s.progress} role="progressbar" aria-label={t('Spent')} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(spentPercent)}>
+                  <span
+                    className={balance < 0 ? s.progressOverdrawn : s.progressSpent}
+                    style={{ width: `${balance < 0 ? 100 : spentPercent}%` }}
+                  />
                 </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       ) : (
         <p className={s.empty}>{t('No cash advances recorded yet.')}</p>

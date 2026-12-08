@@ -14,6 +14,13 @@ const displayDate = value => {
   return new Date(`${value}T00:00:00`).toLocaleDateString()
 }
 
+const paymentIcon = method => ({
+  UPI: 'UPI',
+  Cash: '₹',
+  'Bank Transfer': '↗',
+  Cheque: 'C',
+}[method] || '•')
+
 export default function CashAdvances() {
   const { t } = useI18n()
   const toast = useToast()
@@ -105,6 +112,13 @@ export default function CashAdvances() {
               <textarea className="inp" rows="2" maxLength="300" value={note} onChange={event => setNote(event.target.value)} />
             </label>
           </div>
+          <div className={s.quickAmounts} aria-label={t('Quick amounts')}>
+            {[500, 1000, 5000].map(value => (
+              <button type="button" key={value} onClick={() => setAmount(String(value))}>
+                {currencySymbol}{value.toLocaleString()}
+              </button>
+            ))}
+          </div>
           {projectsError && <p className={s.error} role="alert">{t('Could not load projects: {error}', { error: projectsError.message })}</p>}
           <button type="submit" className="btn-prim" disabled={isRecording || isDemo}>
             {isRecording ? t('Saving…') : t('Record cash advance')}
@@ -132,15 +146,30 @@ export default function CashAdvances() {
             {advances.map(advance => (
               <article className={s.advanceCard} key={advance.id}>
                 <div className={s.cardHead}>
-                  <div>
-                    <h3>{isManager ? advance.employee_name : t('Cash advance')}</h3>
-                    <p>{displayDate(advance.received_date)} · {t(advance.payment_method)}</p>
+                  <div className={s.advanceIdentity}>
+                    <span className={s.paymentIcon} aria-hidden="true">
+                      {paymentIcon(advance.payment_method)}
+                    </span>
+                    <div>
+                      <h3>{isManager ? advance.employee_name : t('Cash advance')}</h3>
+                      <p>{displayDate(advance.received_date)} · {t(advance.payment_method)}</p>
+                    </div>
                   </div>
                   <strong className={s.amount}>{fmt(Number(advance.amount), currencySymbol)}</strong>
                 </div>
                 <div className={s.balance}>
                   <span>{t('Spent')}: {fmt(Number(advance.spent), currencySymbol)}</span>
                   <strong>{t('Remaining')}: {fmt(Number(advance.balance), currencySymbol)}</strong>
+                </div>
+                <div
+                  className={s.advanceProgress}
+                  role="progressbar"
+                  aria-label={t('Spent')}
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow={Math.round(Math.min(100, Math.max(0, Number(advance.amount) > 0 ? (Number(advance.spent) / Number(advance.amount)) * 100 : 0)))}
+                >
+                  <span style={{ width: `${Math.min(100, Math.max(0, Number(advance.amount) > 0 ? (Number(advance.spent) / Number(advance.amount)) * 100 : 0))}%` }} />
                 </div>
                 <div className={s.meta}>
                   {advance.project_id && <span>{projectNames.get(String(advance.project_id)) || t('Project')}</span>}

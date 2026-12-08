@@ -2,11 +2,11 @@
   display: grid;
   gap: 12px;
   margin: 0 0 14px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  background: var(--card, #fff);
-  box-shadow: 0 4px 18px rgba(24, 39, 31, .05);
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--rx);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .header {
@@ -20,6 +20,7 @@
   margin: 0;
   font-size: 15px;
   font-weight: 850;
+  font-family: var(--ff-display);
 }
 
 .header p {
@@ -32,15 +33,21 @@
 .header button,
 .overview button {
   flex: 0 0 auto;
-  min-height: 34px;
-  padding: 6px 10px;
+  min-height: 38px;
+  padding: 8px 12px;
   border: 1px solid var(--brand);
-  border-radius: 9px;
+  border-radius: 10px;
   color: #fff;
   background: var(--brand);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   cursor: pointer;
+}
+.header button:hover,
+.overview button:hover {
+  background: var(--brand-d);
+  border-color: var(--brand-d);
+  box-shadow: var(--shadow-brand);
 }
 
 .summaryList {
@@ -50,10 +57,31 @@
 
 .summary {
   display: grid;
-  gap: 7px;
-  padding: 10px;
-  border-radius: 11px;
-  background: var(--bg, #f8faf9);
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--border-2);
+  border-radius: var(--rs);
+  background: var(--surface-2);
+}
+
+.employeeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--brand-d);
+  background: var(--brand-lt);
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .02em;
 }
 
 .employee {
@@ -70,11 +98,14 @@
   display: grid;
   gap: 3px;
   min-width: 0;
+  padding: 7px 8px;
+  border-radius: 9px;
+  background: var(--surface);
 }
 
 .metrics span {
   color: var(--txt3);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .metrics strong {
@@ -89,7 +120,30 @@
 }
 
 .overdrawn strong {
-  color: var(--red, #b91c1c);
+  color: var(--red);
+}
+
+.progress {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border-3);
+}
+
+.progressSpent,
+.progressOverdrawn {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width var(--trans-base);
+}
+
+.progressSpent {
+  background: var(--brand);
+}
+
+.progressOverdrawn {
+  background: var(--red);
 }
 
 .empty,
