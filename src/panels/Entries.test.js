@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Entries from './Entries'
 import { useStore, usePersistedStore } from '../store'
-import { shareWhatsAppText } from '../lib/shareUtils'
+import { shareExpenseReportImage } from '../lib/expenseReportImage'
 
 jest.mock('../store', () => ({
   useStore: jest.fn(),
@@ -21,8 +21,8 @@ jest.mock('../components/Toast', () => ({
   useToast: () => jest.fn(),
 }))
 
-jest.mock('../lib/shareUtils', () => ({
-  shareWhatsAppText: jest.fn(),
+jest.mock('../lib/expenseReportImage', () => ({
+  shareExpenseReportImage: jest.fn(),
 }))
 
 jest.mock('../hooks/useI18n', () => ({
@@ -76,7 +76,7 @@ describe('Entries filters', () => {
     usePersistedStore.mockReturnValue({
       activeCompany: { currency: 'INR' },
     })
-    shareWhatsAppText.mockResolvedValue('shared')
+    shareExpenseReportImage.mockResolvedValue('shared')
   })
 
   test('shows labeled month and partner filters with full years and reset action', () => {
@@ -137,20 +137,31 @@ describe('Entries filters', () => {
     render(<Entries />)
     fireEvent.click(screen.getByRole('button', { name: 'Share my entries on WhatsApp' }))
 
-    await waitFor(() => expect(shareWhatsAppText).toHaveBeenCalledWith(
-      expect.stringContaining('Cement Depot'),
-      expect.objectContaining({ title: expect.stringContaining('My expense report') })
+    await waitFor(() => expect(shareExpenseReportImage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'My expense report',
+        totalText: '₹1,500',
+        breakdownLabel: 'Expenses by category',
+        entries: expect.arrayContaining([
+          expect.objectContaining({
+            person: 'Cement Depot',
+            category: 'Materials',
+            description: 'Cement bags',
+            amount: 1000,
+            statusLabel: 'Approved',
+          }),
+          expect.objectContaining({
+            person: 'Transport',
+            category: 'Travel',
+            amount: 500,
+            statusLabel: 'Pending',
+          }),
+        ]),
+      })
     ))
-    const report = shareWhatsAppText.mock.calls[0][0]
-    expect(report).toContain('🧾 2 Entries')
-    expect(report).toContain('*Total: ₹1,500*')
-    expect(report).toContain('✅ Approved: ₹1,000')
-    expect(report).toContain('⏳ Pending: ₹500')
-    expect(report).toContain('📅 *3 Dec 2026*')
-    expect(report).toContain('• *₹1,000* — Cement Depot')
-    expect(report).toContain('Materials · Cement bags')
-    expect(report).not.toContain('Reddy Tiles')
-    expect(report).not.toContain('03/12/2026 ·')
+    const report = shareExpenseReportImage.mock.calls[0][0]
+    expect(report.entries).toHaveLength(2)
+    expect(report.entries.map(entry => entry.person)).not.toContain('Reddy Tiles')
   })
 
   test('lets partners edit and delete only entries they created', () => {

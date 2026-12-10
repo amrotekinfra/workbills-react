@@ -6,7 +6,7 @@ import { fmt, parseDate, getCatInfo, pCode, pName, pColor, pBg } from '../lib/su
 import s from './Entries.module.css'
 import Money from '../components/Money'
 import { csvDownload } from '../lib/businessTools'
-import { shareWhatsAppText } from '../lib/shareUtils'
+import { shareExpenseReportImage } from '../lib/expenseReportImage'
 import { useI18n } from '../hooks/useI18n'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 
@@ -110,6 +110,7 @@ export default function Entries() {
       && !String(entry.id).startsWith('offline-')
     )
   const formatReportDate = value => {
+    if (!value) return t('Unknown date')
     const date = parseDate(value)
     if (Number.isNaN(date.getTime())) return value
     const formatLocale = locale === 'hi' ? 'hi-IN' : locale === 'te' ? 'te-IN' : 'en-IN'
@@ -128,51 +129,47 @@ export default function Entries() {
 
     const ordered = [...source].sort((a, b) => parseDate(b.date) - parseDate(a.date))
     const total = source.reduce((sum, entry) => sum + (entry.amount || 0), 0)
-    const title = `${activeCompany?.name || t('Company')} — ${t('My expense report')}`
-    const statusTotals = source.reduce((totals, entry) => {
-      const status = entry.status || 'approved'
-      totals[status] = (totals[status] || 0) + (entry.amount || 0)
-      return totals
-    }, {})
-    const groupedByDate = ordered.reduce((groups, entry) => {
-      const date = entry.date || '?'
-      if (!groups[date]) groups[date] = []
-      groups[date].push(entry)
-      return groups
-    }, {})
-    const statusIcons = { approved: '✅', pending: '⏳', rejected: '❌' }
     const statusLabels = { approved: t('Approved'), pending: t('Pending'), rejected: t('Rejected') }
-    const dateGroups = Object.entries(groupedByDate).flatMap(([date, dateEntries]) => [
-      `📅 *${formatReportDate(date)}*`,
-      ...dateEntries.flatMap(entry => {
+    const firstDate = ordered[ordered.length - 1]?.date
+    const lastDate = ordered[0]?.date
+    const formattedFirstDate = formatReportDate(firstDate)
+    const formattedLastDate = formatReportDate(lastDate)
+    const report = {
+      title: t('My expense report'),
+      companyName: activeCompany?.name || t('Company'),
+      dateRange: formattedFirstDate === formattedLastDate
+        ? formattedFirstDate
+        : `${formattedFirstDate} – ${formattedLastDate}`,
+      totalLabel: t('Total expenses'),
+      totalText: fmt(total, sym),
+      breakdownLabel: t('Expenses by category'),
+      entriesLabel: t('Individual expenses'),
+      uncategorizedLabel: t('Uncategorized'),
+      otherLabel: t('Other'),
+      formatAmount: amount => fmt(amount, sym),
+      filename: `WorkBills-expense-report-${new Date().toISOString().slice(0, 10)}.png`,
+      entries: ordered.map(entry => {
         const status = entry.status || 'approved'
-        const statusLabel = statusLabels[status] || t(status)
-        const details = [entry.category && t(entry.category), entry.description]
-          .filter(Boolean)
-          .filter((value, index, values) => values.indexOf(value) === index)
-          .join(' · ')
-        return [
-          `• *${fmt(entry.amount, sym)}* — ${entry.person || t('Expense')}`,
-          ...(details ? [`  ${details}`] : []),
-          `  ${statusIcons[status] || '📌'} ${statusLabel}`,
-        ]
+        return {
+          date: formatReportDate(entry.date),
+          person: entry.person || t('Expense'),
+          description: entry.description || '',
+          category: entry.category ? t(entry.category) : t('Uncategorized'),
+          categoryColor: getCatInfo(entry.category, customCats).c,
+          amount: entry.amount || 0,
+          amountText: fmt(entry.amount, sym),
+          status,
+          statusLabel: statusLabels[status] || t(status),
+        }
       }),
-      '',
-    ])
-    const message = [
-      `💼 *${t('My expense report')}*`,
-      `🏢 ${activeCompany?.name || t('Company')}`,
-      `🧾 ${source.length} ${t('Entries')}`,
-      `💰 *${t('Total')}: ${fmt(total, sym)}*`,
-      ...Object.entries(statusTotals).map(([status, amount]) =>
-        `${statusIcons[status] || '📌'} ${statusLabels[status] || t(status)}: ${fmt(amount, sym)}`
-      ),
-      '',
-      ...dateGroups,
-    ].join('\n').trim()
-    const mode = await shareWhatsAppText(message, { title })
-    if (mode === 'copied') toast(t('📋 Summary copied to clipboard'))
-    else if (mode === 'unavailable') toast(t('Share not available on this device'), 'err')
+    }
+
+    try {
+      const mode = await shareExpenseReportImage(report)
+      if (mode === 'downloaded') toast(t('Report image saved — attach it in WhatsApp'))
+    } catch (error) {
+      toast(t('Could not create report image: {error}', { error: error.message || String(error) }), 'err')
+    }
   }
   const requestVoid = ids => {
     setVoidIds(ids)
