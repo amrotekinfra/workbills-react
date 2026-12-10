@@ -1,6 +1,7 @@
 const WIDTH = 1080
-const DETAIL_PAGE_SIZE = 5
-const DETAIL_ROW_HEIGHT = 190
+const SUMMARY_ENTRY_COUNT = 5
+const DETAIL_PAGE_SIZE = 7
+const DETAIL_ROW_HEIGHT = 128
 const CATEGORY_COLORS = ['#18794e', '#e58a22', '#5b63c7', '#1594a3', '#d34f61', '#8b5e34']
 const safeColor = color => /^#[0-9a-f]{6}$/i.test(color || '') ? color : null
 
@@ -56,7 +57,8 @@ const makeCategories = (entries, labels) => {
   return visible
 }
 
-const buildExpenseSummarySvg = report => {
+const buildExpenseSummarySvg = (report, detailEntries = null) => {
+  const includeEntries = Array.isArray(detailEntries)
   const {
     title,
     companyName,
@@ -70,13 +72,13 @@ const buildExpenseSummarySvg = report => {
     formatAmount,
     entries,
   } = report
-  const height = 840
+  const height = includeEntries ? 1140 : 840
   const labels = { uncategorized: uncategorizedLabel, other: otherLabel }
   const categories = makeCategories(entries, labels)
   const categoryTotal = categories.reduce((sum, category) => sum + category.amount, 0)
-  const cx = 270
-  const cy = 590
-  const radius = 125
+  const cx = includeEntries ? 260 : 270
+  const cy = includeEntries ? 580 : 590
+  const radius = includeEntries ? 105 : 125
   let angle = -Math.PI / 2
   const slices = categories.map(category => {
     const fraction = categoryTotal > 0 ? category.amount / categoryTotal : 0
@@ -89,12 +91,33 @@ const buildExpenseSummarySvg = report => {
   }).join('')
 
   const legend = categories.map((category, index) => {
-    const y = 472 + index * 48
+    const y = includeEntries ? 730 + index * 34 : 472 + index * 48
     const percent = categoryTotal > 0 ? Math.round(category.amount / categoryTotal * 100) : 0
-    return `<circle cx="480" cy="${y - 6}" r="8" fill="${escapeXml(category.color)}"/>
-      <text x="502" y="${y}" fill="#21352c" font-size="21" font-weight="650">${escapeXml(shorten(category.name, 32))}</text>
-      <text x="1000" y="${y}" text-anchor="end" fill="#43574e" font-size="20">${escapeXml(formatAmount(category.amount))} · ${percent}%</text>`
+    const dotX = includeEntries ? 58 : 480
+    const labelX = includeEntries ? 76 : 502
+    const valueX = includeEntries ? 454 : 1000
+    return `<circle cx="${dotX}" cy="${y - 5}" r="${includeEntries ? 7 : 8}" fill="${escapeXml(category.color)}"/>
+      <text x="${labelX}" y="${y}" fill="#21352c" font-size="${includeEntries ? 17 : 21}" font-weight="650">${escapeXml(shorten(category.name, includeEntries ? 20 : 32))}</text>
+      <text x="${valueX}" y="${y}" text-anchor="end" fill="#43574e" font-size="${includeEntries ? 16 : 20}">${escapeXml(formatAmount(category.amount))} · ${percent}%</text>`
   }).join('')
+
+  const entryRows = includeEntries ? detailEntries.map((entry, index) => {
+    const y = 455 + index * 124
+    const statusColor = entry.status === 'approved' ? '#18794e'
+      : entry.status === 'pending' ? '#b66b00'
+        : entry.status === 'rejected' ? '#bf344a' : '#596b63'
+    const statusFill = entry.status === 'approved' ? '#e5f4eb'
+      : entry.status === 'pending' ? '#fff1d6'
+        : entry.status === 'rejected' ? '#ffeaed' : '#edf1ee'
+    const details = [entry.category, entry.description].filter(Boolean).join(' · ')
+    return `<rect x="500" y="${y}" width="532" height="110" rx="16" fill="#ffffff" stroke="#e1e9e4"/>
+      <text x="522" y="${y + 22}" fill="#64766d" font-size="15" font-weight="600">${escapeXml(entry.date)}</text>
+      <text x="1008" y="${y + 24}" text-anchor="end" fill="#153c2f" font-size="21" font-weight="750">${escapeXml(entry.amountText)}</text>
+      <text x="522" y="${y + 51}" fill="#20362b" font-size="20" font-weight="700">${escapeXml(shorten(entry.person, 36))}</text>
+      <text x="522" y="${y + 75}" fill="#64766d" font-size="15">${escapeXml(shorten(details, 54))}</text>
+      <rect x="522" y="${y + 82}" width="${Math.min(240, Math.max(100, Array.from(entry.statusLabel || '').length * 11 + 28))}" height="22" rx="11" fill="${statusFill}"/>
+      <text x="534" y="${y + 98}" fill="${statusColor}" font-size="13" font-weight="700">${escapeXml(entry.statusLabel)}</text>`
+  }).join('') : ''
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}">
     <rect width="${WIDTH}" height="${height}" fill="#f3f7f4"/>
@@ -114,12 +137,13 @@ const buildExpenseSummarySvg = report => {
     <text x="${cx}" y="${cy - 2}" text-anchor="middle" fill="#153c2f" font-size="21" font-weight="750">${entries.length}</text>
     <text x="${cx}" y="${cy + 26}" text-anchor="middle" fill="#687a71" font-size="15">${escapeXml(entriesLabel)}</text>
     ${legend}
+    ${includeEntries ? `<text x="500" y="415" fill="#20362b" font-size="27" font-weight="750">${escapeXml(entriesLabel)}</text>${entryRows}` : ''}
     <text x="52" y="${height - 28}" fill="#809087" font-size="15">WorkBills</text>
   </svg>`
 }
 
 const buildExpenseDetailSvg = (report, entries, pageNumber, pageCount) => {
-  const rowStart = 290
+  const rowStart = 250
   const height = rowStart + entries.length * DETAIL_ROW_HEIGHT + 68
   const rows = entries.map((entry, index) => {
     const y = rowStart + index * DETAIL_ROW_HEIGHT
@@ -130,25 +154,25 @@ const buildExpenseDetailSvg = (report, entries, pageNumber, pageCount) => {
       : entry.status === 'pending' ? '#fff1d6'
         : entry.status === 'rejected' ? '#ffeaed' : '#edf1ee'
     const details = [entry.category, entry.description].filter(Boolean).join(' · ')
-    return `<rect x="48" y="${y}" width="984" height="170" rx="18" fill="#ffffff" stroke="#e1e9e4"/>
-      <text x="78" y="${y + 36}" fill="#64766d" font-size="19" font-weight="600">${escapeXml(entry.date)}</text>
-      <text x="1000" y="${y + 40}" text-anchor="end" fill="#153c2f" font-size="28" font-weight="750">${escapeXml(entry.amountText)}</text>
-      <text x="78" y="${y + 83}" fill="#20362b" font-size="28" font-weight="700">${escapeXml(shorten(entry.person, 48))}</text>
-      <text x="78" y="${y + 120}" fill="#64766d" font-size="20">${escapeXml(shorten(details, 78))}</text>
-      <rect x="78" y="${y + 132}" width="${Math.min(300, Math.max(112, Array.from(entry.statusLabel || '').length * 14 + 34))}" height="30" rx="15" fill="${statusFill}"/>
-      <text x="94" y="${y + 153}" fill="${statusColor}" font-size="17" font-weight="700">${escapeXml(entry.statusLabel)}</text>`
+    return `<rect x="48" y="${y}" width="984" height="110" rx="16" fill="#ffffff" stroke="#e1e9e4"/>
+      <text x="78" y="${y + 22}" fill="#64766d" font-size="16" font-weight="600">${escapeXml(entry.date)}</text>
+      <text x="1000" y="${y + 24}" text-anchor="end" fill="#153c2f" font-size="22" font-weight="750">${escapeXml(entry.amountText)}</text>
+      <text x="78" y="${y + 51}" fill="#20362b" font-size="22" font-weight="700">${escapeXml(shorten(entry.person, 52))}</text>
+      <text x="78" y="${y + 76}" fill="#64766d" font-size="16">${escapeXml(shorten(details, 82))}</text>
+      <rect x="78" y="${y + 82}" width="${Math.min(260, Math.max(108, Array.from(entry.statusLabel || '').length * 12 + 30))}" height="22" rx="11" fill="${statusFill}"/>
+      <text x="92" y="${y + 98}" fill="${statusColor}" font-size="14" font-weight="700">${escapeXml(entry.statusLabel)}</text>`
   }).join('')
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}">
     <rect width="${WIDTH}" height="${height}" fill="#f3f7f4"/>
-    <path d="M0 0H1080V240H0Z" fill="#153c2f"/>
+    <path d="M0 0H1080V190H0Z" fill="#153c2f"/>
     <circle cx="1000" cy="24" r="220" fill="#ffffff" opacity=".045"/>
-    <path d="M0 226H1080V240H0Z" fill="#66b38a"/>
-    <text x="52" y="62" fill="#b9ddc9" font-size="19" font-weight="700" letter-spacing="2">${escapeXml(report.title)}</text>
-    <text x="52" y="119" fill="#ffffff" font-size="36" font-weight="750">${escapeXml(shorten(report.companyName, 42))}</text>
-    <text x="52" y="162" fill="#d4e7dc" font-size="21">${escapeXml(report.dateRange)}</text>
-    <text x="1028" y="64" text-anchor="end" fill="#ffffff" font-size="20" font-weight="700">${pageNumber} / ${pageCount}</text>
-    <text x="52" y="275" fill="#20362b" font-size="27" font-weight="750">${escapeXml(report.entriesLabel)}</text>
+    <path d="M0 176H1080V190H0Z" fill="#66b38a"/>
+    <text x="52" y="50" fill="#b9ddc9" font-size="17" font-weight="700" letter-spacing="2">${escapeXml(report.weeklyTitle || report.title)}</text>
+    <text x="52" y="98" fill="#ffffff" font-size="31" font-weight="750">${escapeXml(shorten(report.companyName, 42))}</text>
+    <text x="52" y="137" fill="#d4e7dc" font-size="19">${escapeXml(report.dateRange)}</text>
+    <text x="1028" y="50" text-anchor="end" fill="#ffffff" font-size="20" font-weight="700">${pageNumber} / ${pageCount}</text>
+    <text x="52" y="230" fill="#20362b" font-size="25" font-weight="750">${escapeXml(report.entriesLabel)}</text>
     ${rows}
     <text x="52" y="${height - 26}" fill="#809087" font-size="15">WorkBills</text>
   </svg>`
@@ -181,7 +205,9 @@ export const buildExpenseReportSvgs = report => {
   }
 
   weeklyGroups.forEach(week => {
-    const detailPageCount = Math.ceil(week.entries.length / DETAIL_PAGE_SIZE)
+    const visibleEntries = week.entries.slice(0, SUMMARY_ENTRY_COUNT)
+    const remainingEntries = week.entries.slice(SUMMARY_ENTRY_COUNT)
+    const detailPageCount = Math.ceil(remainingEntries.length / DETAIL_PAGE_SIZE)
     const weekTitle = weeklyGroups.size === 1
       ? report.consolidatedTitle || report.title
       : report.weeklyTitle || report.title
@@ -196,8 +222,8 @@ export const buildExpenseReportSvgs = report => {
     }
     const weekFilename = `${baseFilename}-week-${week.key}`
     pages.push({
-      filename: `${weekFilename}-summary.png`,
-      svg: buildExpenseSummarySvg(weeklyReport),
+      filename: `${weekFilename}-overview.png`,
+      svg: buildExpenseSummarySvg(weeklyReport, visibleEntries),
     })
 
     for (let pageIndex = 0; pageIndex < detailPageCount; pageIndex += 1) {
@@ -206,9 +232,9 @@ export const buildExpenseReportSvgs = report => {
         filename: `${weekFilename}-details-${String(pageIndex + 1).padStart(2, '0')}.png`,
         svg: buildExpenseDetailSvg(
           weeklyReport,
-          week.entries.slice(start, start + DETAIL_PAGE_SIZE),
-          pageIndex + 1,
-          detailPageCount
+          remainingEntries.slice(start, start + DETAIL_PAGE_SIZE),
+          pageIndex + 2,
+          detailPageCount + 1
         ),
       })
     }
