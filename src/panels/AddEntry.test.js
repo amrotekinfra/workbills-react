@@ -115,6 +115,21 @@ describe('AddEntry panel', () => {
     expect(screen.getByRole('button', { name: '💾 Save Entry' })).toBeInTheDocument()
   })
 
+  test('accepts and saves decimal expense amounts', async () => {
+    render(<AddEntry />)
+
+    const amountInput = screen.getByPlaceholderText('0')
+    fireEvent.change(amountInput, { target: { value: '12.5.0' } })
+    expect(amountInput).toHaveValue('12.50')
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. Sai Mestri, Raju Lorry'), { target: { value: 'Ravi Traders' } })
+    fireEvent.change(screen.getByPlaceholderText('e.g. 50 bags OPC cement'), { target: { value: 'Cement bags' } })
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'Labour & Wages' } })
+    fireEvent.click(screen.getByRole('button', { name: '💾 Save Entry' }))
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ amount: 12.5 })))
+  })
+
   test('warns before saving a duplicate entry and saves only after confirmation', async () => {
     useStore.mockReturnValue({
       user: { id: 'u1' },

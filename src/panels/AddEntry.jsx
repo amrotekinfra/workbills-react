@@ -369,8 +369,16 @@ export default function AddEntry() {
         {/* Amount */}
         <div>
           <label className='lbl'>{t('Amount ({currency})', { currency: sym })}</label>
-          <input className='inp' type='text' inputMode='numeric' placeholder={t('0')} value={amt}
-            onChange={e => { setAmt(e.target.value.replace(/[^0-9,]/g, '')); setDupWarning(null) }}
+          <input className='inp' type='text' inputMode='decimal' placeholder={t('0')} value={amt}
+            onChange={e => {
+              const entered = e.target.value.replace(/[^0-9.,]/g, '')
+              const decimalIndex = entered.indexOf('.')
+              const value = decimalIndex < 0
+                ? entered
+                : `${entered.slice(0, decimalIndex + 1)}${entered.slice(decimalIndex + 1).replace(/\./g, '')}`
+              setAmt(value)
+              setDupWarning(null)
+            }}
             style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-.5px' }} />
           {amt && !isNaN(parseFloat(amt.replace(/,/g, ''))) && (
             <div className={s.amtPreview}>{fmt(parseFloat(amt.replace(/,/g, '')), sym)}</div>
