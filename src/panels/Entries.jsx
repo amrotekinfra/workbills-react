@@ -6,7 +6,7 @@ import { fmt, parseDate, getCatInfo, pCode, pName, pColor, pBg } from '../lib/su
 import s from './Entries.module.css'
 import Money from '../components/Money'
 import { csvDownload } from '../lib/businessTools'
-import { shareExpenseReportImage } from '../lib/expenseReportImage'
+import { shareExpenseReportPdf } from '../lib/expenseReportPdf'
 import { useI18n } from '../hooks/useI18n'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 
@@ -184,7 +184,7 @@ export default function Entries() {
       uncategorizedLabel: t('Uncategorized'),
       otherLabel: t('Other'),
       formatAmount: amount => fmt(amount, sym),
-      filename: `WorkBills-expense-report-${new Date().toISOString().slice(0, 10)}.png`,
+      filename: `WorkBills-expense-report-${new Date().toISOString().slice(0, 10)}.pdf`,
       entries: ordered.map(entry => {
         const status = entry.status || 'approved'
         const week = getReportWeek(entry.date)
@@ -205,8 +205,8 @@ export default function Entries() {
     }
 
     try {
-      const mode = await shareExpenseReportImage(report)
-      if (mode === 'downloaded') toast(t('Report images saved — attach them in WhatsApp'))
+      const mode = await shareExpenseReportPdf(report)
+      if (mode === 'downloaded') toast(t('Report PDF saved — attach it in WhatsApp'))
     } catch (error) {
       toast(t('Could not create report image: {error}', { error: error.message || String(error) }), 'err')
     }

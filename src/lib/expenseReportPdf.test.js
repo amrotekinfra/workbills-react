@@ -1,4 +1,4 @@
-import { buildExpenseReportSvgs } from './expenseReportImage'
+import { buildExpenseReportPages, buildExpenseReportPdfBytes } from './expenseReportPdf'
 
 const createReport = entries => {
   const formatAmount = amount => `₹${amount}`
@@ -15,7 +15,7 @@ const createReport = entries => {
     uncategorizedLabel: 'Uncategorized',
     otherLabel: 'Other',
     formatAmount,
-    filename: 'expense-report.png',
+    filename: 'expense-report.pdf',
     entries: entries.map(entry => ({
       weekKey: '2026-11-30',
       weekLabel: '30 Nov – 6 Dec 2026',
@@ -24,9 +24,9 @@ const createReport = entries => {
   }
 }
 
-describe('buildExpenseReportSvgs', () => {
-  test('fits the category chart and readable individual entries into one weekly image', () => {
-    const pages = buildExpenseReportSvgs(createReport([
+describe('buildExpenseReportPages', () => {
+  test('fits the category chart and readable individual entries into one weekly page', () => {
+    const pages = buildExpenseReportPages(createReport([
       {
         date: '3 Dec 2026',
         person: 'Cement <Depot>',
@@ -52,7 +52,7 @@ describe('buildExpenseReportSvgs', () => {
     ]))
 
     expect(pages).toHaveLength(1)
-    expect(pages[0].filename).toBe('expense-report-week-2026-11-30-overview.png')
+    expect(pages[0].filename).toBe('expense-report-week-2026-11-30-overview.svg')
     expect(pages[0].svg).toContain('Consolidated expense report')
     expect(pages[0].svg).toContain('Expenses by category')
     expect(pages[0].svg).toContain('₹700')
@@ -69,7 +69,7 @@ describe('buildExpenseReportSvgs', () => {
       statusLabel: 'Approved',
       person: `Entry ${index + 1}`,
     }))
-    const pages = buildExpenseReportSvgs(createReport(entries))
+    const pages = buildExpenseReportPages(createReport(entries))
     const detailPages = pages.slice(1)
 
     expect(pages).toHaveLength(2)
@@ -82,8 +82,8 @@ describe('buildExpenseReportSvgs', () => {
     expect(detailPages[0].svg).toContain('2 / 2')
   })
 
-  test('creates a separate weekly total and chart for each calendar week', () => {
-    const pages = buildExpenseReportSvgs(createReport([
+  test('creates a consolidated report and a separate overview for each calendar week', () => {
+    const pages = buildExpenseReportPages(createReport([
       { person: 'Week one', amount: 125, amountText: '₹125' },
       {
         person: 'Week two',
@@ -105,5 +105,27 @@ describe('buildExpenseReportSvgs', () => {
     expect(pages[2].filename).toContain('week-2026-12-07-overview')
     expect(pages[2].svg).toContain('7–13 Dec 2026')
     expect(pages[2].svg).toContain('₹375')
+  })
+})
+
+describe('buildExpenseReportPdfBytes', () => {
+  test('creates a valid multipage PDF with byte-correct cross-reference offsets', () => {
+    const pdfBytes = buildExpenseReportPdfBytes([
+      { width: 1080, height: 840, jpegBytes: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) },
+      { width: 1080, height: 1140, jpegBytes: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) },
+    ])
+    const pdf = String.fromCharCode(...pdfBytes)
+    const crossReferenceOffset = Number(pdf.match(/startxref\n(\d+)\n%%EOF$/)[1])
+
+    expect(pdf.startsWith('%PDF-1.4')).toBe(true)
+    expect(pdf).toContain('/Count 2')
+    expect(pdf).toContain('/Filter /DCTDecode')
+    expect(pdf).toContain('/MediaBox [0 0 612 476.000]')
+    expect(pdf.slice(crossReferenceOffset)).toMatch(/^xref\n0 9\n/)
+    expect(pdf.lastIndexOf('xref\n0 ')).toBe(crossReferenceOffset)
+  })
+
+  test('rejects empty PDF reports', () => {
+    expect(() => buildExpenseReportPdfBytes([])).toThrow('A PDF report needs at least one page.')
   })
 })

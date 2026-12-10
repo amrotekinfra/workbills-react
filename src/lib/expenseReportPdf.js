@@ -178,8 +178,8 @@ const buildExpenseDetailSvg = (report, entries, pageNumber, pageCount) => {
   </svg>`
 }
 
-export const buildExpenseReportSvgs = report => {
-  const baseFilename = report.filename.replace(/\.png$/i, '')
+export const buildExpenseReportPages = report => {
+  const baseFilename = report.filename.replace(/\.pdf$/i, '')
   const weeklyGroups = new Map()
   report.entries.forEach(entry => {
     const weekKey = entry.weekKey || 'unknown'
@@ -196,7 +196,7 @@ export const buildExpenseReportSvgs = report => {
   const pages = []
   if (weeklyGroups.size > 1) {
     pages.push({
-      filename: `${baseFilename}-consolidated-summary.png`,
+      filename: `${baseFilename}-consolidated-summary.svg`,
       svg: buildExpenseSummarySvg({
         ...report,
         title: report.consolidatedTitle || report.title,
@@ -222,14 +222,14 @@ export const buildExpenseReportSvgs = report => {
     }
     const weekFilename = `${baseFilename}-week-${week.key}`
     pages.push({
-      filename: `${weekFilename}-overview.png`,
+      filename: `${weekFilename}-overview.svg`,
       svg: buildExpenseSummarySvg(weeklyReport, visibleEntries),
     })
 
     for (let pageIndex = 0; pageIndex < detailPageCount; pageIndex += 1) {
       const start = pageIndex * DETAIL_PAGE_SIZE
       pages.push({
-        filename: `${weekFilename}-details-${String(pageIndex + 1).padStart(2, '0')}.png`,
+        filename: `${weekFilename}-details-${String(pageIndex + 1).padStart(2, '0')}.svg`,
         svg: buildExpenseDetailSvg(
           weeklyReport,
           remainingEntries.slice(start, start + DETAIL_PAGE_SIZE),
@@ -242,33 +242,103 @@ export const buildExpenseReportSvgs = report => {
   return pages
 }
 
-const svgToPng = async svg => {
+const svgToJpeg = async svg => {
   if (typeof Image === 'undefined' || typeof document === 'undefined') {
-    throw new Error('Image sharing is not available in this browser.')
+    throw new Error('PDF generation is not available in this browser.')
   }
   const svgUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }))
   try {
     const image = new Image()
     await new Promise((resolve, reject) => {
       image.onload = resolve
-      image.onerror = () => reject(new Error('Could not render the expense report image.'))
+      image.onerror = () => reject(new Error('Could not render an expense report page.'))
       image.src = svgUrl
     })
     const canvas = document.createElement('canvas')
     canvas.width = image.naturalWidth
     canvas.height = image.naturalHeight
     const context = canvas.getContext('2d')
-    if (!context) throw new Error('Could not prepare the expense report image.')
+    if (!context) throw new Error('Could not prepare an expense report page.')
     context.drawImage(image, 0, 0)
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
-    if (!blob) throw new Error('Could not create the expense report image.')
-    return blob
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+    if (!blob) throw new Error('Could not render an expense report page.')
+    return { blob, width: canvas.width, height: canvas.height }
   } finally {
     URL.revokeObjectURL(svgUrl)
   }
 }
 
-const downloadImage = (blob, filename) => {
+const asciiBytes = value => {
+  const bytes = new Uint8Array(value.length)
+  for (let index = 0; index < value.length; index += 1) bytes[index] = value.charCodeAt(index)
+  return bytes
+}
+
+const concatenateBytes = chunks => {
+  const result = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0))
+  let offset = 0
+  chunks.forEach(chunk => {
+    result.set(chunk, offset)
+    offset += chunk.length
+  })
+  return result
+}
+
+export const buildExpenseReportPdfBytes = pages => {
+  if (!pages.length) throw new Error('A PDF report needs at least one page.')
+  const objectCount = 2 + pages.length * 3
+  const offsets = new Array(objectCount + 1).fill(0)
+  const chunks = []
+  let byteOffset = 0
+  const append = bytes => {
+    chunks.push(bytes)
+    byteOffset += bytes.length
+  }
+  const writeObject = (id, parts) => {
+    offsets[id] = byteOffset
+    append(asciiBytes(`${id} 0 obj\n`))
+    parts.forEach(part => append(typeof part === 'string' ? asciiBytes(part) : part))
+    append(asciiBytes('\nendobj\n'))
+  }
+  const pageIds = pages.map((_, index) => 3 + index * 3)
+
+  append(asciiBytes('%PDF-1.4\n'))
+  writeObject(1, ['<< /Type /Catalog /Pages 2 0 R >>'])
+  writeObject(2, [
+    `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`,
+  ])
+
+  pages.forEach((page, index) => {
+    const pageId = pageIds[index]
+    const contentId = pageId + 1
+    const imageId = pageId + 2
+    const pageHeight = (612 * page.height / page.width).toFixed(3)
+    const content = asciiBytes(`q\n612 0 0 ${pageHeight} 0 0 cm\n/Im0 Do\nQ`)
+    writeObject(pageId, [
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 ${pageHeight}] /Resources << /XObject << /Im0 ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>`,
+    ])
+    writeObject(contentId, [
+      `<< /Length ${content.length} >>\nstream\n`,
+      content,
+      '\nendstream',
+    ])
+    writeObject(imageId, [
+      `<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.jpegBytes.length} >>\nstream\n`,
+      page.jpegBytes,
+      '\nendstream',
+    ])
+  })
+
+  const crossReferenceOffset = byteOffset
+  append(asciiBytes(`xref\n0 ${objectCount + 1}\n0000000000 65535 f \n`))
+  for (let id = 1; id <= objectCount; id += 1) {
+    append(asciiBytes(`${String(offsets[id]).padStart(10, '0')} 00000 n \n`))
+  }
+  append(asciiBytes(`trailer\n<< /Size ${objectCount + 1} /Root 1 0 R >>\nstartxref\n${crossReferenceOffset}\n%%EOF`))
+  return concatenateBytes(chunks)
+}
+
+const downloadPdf = (blob, filename) => {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -279,23 +349,29 @@ const downloadImage = (blob, filename) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export const shareExpenseReportImage = async report => {
-  const pages = buildExpenseReportSvgs(report)
-  const images = []
-  for (const page of pages) {
-    images.push({ filename: page.filename, blob: await svgToPng(page.svg) })
+export const shareExpenseReportPdf = async report => {
+  const reportPages = buildExpenseReportPages(report)
+  const pages = []
+  for (const page of reportPages) {
+    const image = await svgToJpeg(page.svg)
+    pages.push({
+      width: image.width,
+      height: image.height,
+      jpegBytes: new Uint8Array(await image.blob.arrayBuffer()),
+    })
   }
+  const pdfBlob = new Blob([buildExpenseReportPdfBytes(pages)], { type: 'application/pdf' })
   if (typeof File !== 'undefined' && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-    const files = images.map(({ filename, blob }) => new File([blob], filename, { type: 'image/png' }))
+    const file = new File([pdfBlob], report.filename, { type: 'application/pdf' })
     try {
-      if (!navigator.canShare || navigator.canShare({ files })) {
-        await navigator.share({ title: report.title, files })
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: report.title, files: [file] })
         return 'shared'
       }
     } catch (error) {
       if (error?.name === 'AbortError') return 'cancelled'
     }
   }
-  images.forEach(({ filename, blob }) => downloadImage(blob, filename))
+  downloadPdf(pdfBlob, report.filename)
   return 'downloaded'
 }

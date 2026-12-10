@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Entries from './Entries'
 import { useStore, usePersistedStore } from '../store'
-import { shareExpenseReportImage } from '../lib/expenseReportImage'
+import { shareExpenseReportPdf } from '../lib/expenseReportPdf'
 
 jest.mock('../store', () => ({
   useStore: jest.fn(),
@@ -21,8 +21,8 @@ jest.mock('../components/Toast', () => ({
   useToast: () => jest.fn(),
 }))
 
-jest.mock('../lib/expenseReportImage', () => ({
-  shareExpenseReportImage: jest.fn(),
+jest.mock('../lib/expenseReportPdf', () => ({
+  shareExpenseReportPdf: jest.fn(),
 }))
 
 jest.mock('../hooks/useI18n', () => ({
@@ -76,7 +76,7 @@ describe('Entries filters', () => {
     usePersistedStore.mockReturnValue({
       activeCompany: { currency: 'INR' },
     })
-    shareExpenseReportImage.mockResolvedValue('shared')
+    shareExpenseReportPdf.mockResolvedValue('shared')
   })
 
   test('shows labeled month and partner filters with full years and reset action', () => {
@@ -137,7 +137,7 @@ describe('Entries filters', () => {
     render(<Entries />)
     fireEvent.click(screen.getByRole('button', { name: 'Share my entries on WhatsApp' }))
 
-    await waitFor(() => expect(shareExpenseReportImage).toHaveBeenCalledWith(
+    await waitFor(() => expect(shareExpenseReportPdf).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'My expense report',
         totalText: '₹1,500',
@@ -160,7 +160,7 @@ describe('Entries filters', () => {
         ]),
       })
     ))
-    const report = shareExpenseReportImage.mock.calls[0][0]
+    const report = shareExpenseReportPdf.mock.calls[0][0]
     expect(report.entries).toHaveLength(2)
     expect(report.entries.map(entry => entry.person)).not.toContain('Reddy Tiles')
   })
@@ -188,7 +188,7 @@ describe('Entries filters', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Share my entries on WhatsApp' }))
 
-    await waitFor(() => expect(shareExpenseReportImage).toHaveBeenCalledWith(
+    await waitFor(() => expect(shareExpenseReportPdf).toHaveBeenCalledWith(
       expect.objectContaining({
         entries: [expect.objectContaining({
           person: 'Cement Depot',
