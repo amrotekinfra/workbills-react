@@ -23,6 +23,7 @@ export default function Entries() {
   const [selected, setSelected] = useState(new Set())
   const [statusFilter, setStatusFilter] = useState('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
+  const [filterWeek, setFilterWeek] = useState('all')
   const [missingReceiptOnly, setMissingReceiptOnly] = useState(false)
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [voidIds, setVoidIds] = useState([])
@@ -45,11 +46,51 @@ export default function Entries() {
     return Object.values(m).slice(0, 12)
   })()
 
+  const formatReportDateObject = date => {
+    const formatLocale = locale === 'hi' ? 'hi-IN' : locale === 'te' ? 'te-IN' : 'en-IN'
+    return date.toLocaleDateString(formatLocale, { day: 'numeric', month: 'short', year: 'numeric' })
+  }
+  const formatReportDate = value => {
+    if (!value) return t('Unknown date')
+    const date = parseDate(value)
+    if (Number.isNaN(date.getTime())) return value
+    return formatReportDateObject(date)
+  }
+  const getReportWeek = value => {
+    const date = parseDate(value)
+    if (Number.isNaN(date.getTime())) {
+      return { key: 'unknown', label: t('Unknown date') }
+    }
+    const weekStart = new Date(date)
+    weekStart.setHours(0, 0, 0, 0)
+    weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7))
+    const weekEnd = new Date(weekStart)
+    weekEnd.setDate(weekEnd.getDate() + 6)
+    const key = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`
+    return {
+      key,
+      label: `${formatReportDateObject(weekStart)} – ${formatReportDateObject(weekEnd)}`,
+    }
+  }
+  const availableWeeks = [...new Map(
+    entries
+      .filter(entry => role !== 'employee' || entry.created_by === user?.id)
+      .map(entry => {
+        const week = getReportWeek(entry.date)
+        return [week.key, week]
+      })
+  ).values()].sort((a, b) => {
+    if (a.key === 'unknown') return 1
+    if (b.key === 'unknown') return -1
+    return b.key.localeCompare(a.key)
+  })
+
   // Filter
   const filtered = entries.filter(e => {
     if (statusFilter !== 'all' && (e.status || 'approved') !== statusFilter) return false
     if (categoryFilter !== 'all' && e.category !== categoryFilter) return false
     if (missingReceiptOnly && e.photoUrl) return false
+    if (filterWeek !== 'all' && getReportWeek(e.date).key !== filterWeek) return false
     if (filterMonth) {
       const p = e.date?.split('/')
       if (!p || p.length !== 3 || `${p[2]}-${p[1]}` !== filterMonth) return false
@@ -68,7 +109,7 @@ export default function Entries() {
   const total   = filtered.reduce((s,e) => s+(e.amount||0), 0)
   const hasActiveFilters = Boolean(
     searchQ || filterMonth || filterPartner !== 'all' || statusFilter !== 'all'
-    || categoryFilter !== 'all' || missingReceiptOnly
+    || categoryFilter !== 'all' || filterWeek !== 'all' || missingReceiptOnly
   )
 
   const clearFilters = () => {
@@ -77,6 +118,7 @@ export default function Entries() {
     setFilterPartner('all')
     setStatusFilter('all')
     setCategoryFilter('all')
+    setFilterWeek('all')
     setMissingReceiptOnly(false)
   }
 
@@ -109,13 +151,6 @@ export default function Entries() {
       && entry.created_by === user?.id
       && !String(entry.id).startsWith('offline-')
     )
-  const formatReportDate = value => {
-    if (!value) return t('Unknown date')
-    const date = parseDate(value)
-    if (Number.isNaN(date.getTime())) return value
-    const formatLocale = locale === 'hi' ? 'hi-IN' : locale === 'te' ? 'te-IN' : 'en-IN'
-    return date.toLocaleDateString(formatLocale, { day: 'numeric', month: 'short', year: 'numeric' })
-  }
   const canBulkDelete = selected.size > 0 && (role === 'owner' || (
     role === 'partner'
     && [...selected].every(id => entries.find(entry => entry.id === id)?.created_by === user?.id)
@@ -136,6 +171,8 @@ export default function Entries() {
     const formattedLastDate = formatReportDate(lastDate)
     const report = {
       title: t('My expense report'),
+      consolidatedTitle: t('Consolidated expense report'),
+      weeklyTitle: t('Weekly expense report'),
       companyName: activeCompany?.name || t('Company'),
       dateRange: formattedFirstDate === formattedLastDate
         ? formattedFirstDate
@@ -150,8 +187,11 @@ export default function Entries() {
       filename: `WorkBills-expense-report-${new Date().toISOString().slice(0, 10)}.png`,
       entries: ordered.map(entry => {
         const status = entry.status || 'approved'
+        const week = getReportWeek(entry.date)
         return {
           date: formatReportDate(entry.date),
+          weekKey: week.key,
+          weekLabel: week.label,
           person: entry.person || t('Expense'),
           description: entry.description || '',
           category: entry.category ? t(entry.category) : t('Uncategorized'),
@@ -166,7 +206,7 @@ export default function Entries() {
 
     try {
       const mode = await shareExpenseReportImage(report)
-      if (mode === 'downloaded') toast(t('Report image saved — attach it in WhatsApp'))
+      if (mode === 'downloaded') toast(t('Report images saved — attach them in WhatsApp'))
     } catch (error) {
       toast(t('Could not create report image: {error}', { error: error.message || String(error) }), 'err')
     }
@@ -223,6 +263,12 @@ export default function Entries() {
 
       {showAdvanced && (
         <div className={`card ${s.advFilters}`}>
+          {role === 'employee' && availableWeeks.length > 0 && (
+            <select className="inp" aria-label={t('Filter by week')} value={filterWeek} onChange={e => setFilterWeek(e.target.value)}>
+              <option value="all">{t('All weeks')}</option>
+              {availableWeeks.map(week => <option key={week.key} value={week.key}>{week.label}</option>)}
+            </select>
+          )}
           <select className="inp" aria-label={t('Filter by status')} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option value="all">{t('All statuses')}</option>
             <option value="approved">{t('Approved')}</option>

@@ -148,6 +148,7 @@ describe('Entries filters', () => {
             category: 'Materials',
             description: 'Cement bags',
             amount: 1000,
+            weekKey: '2026-11-30',
             statusLabel: 'Approved',
           }),
           expect.objectContaining({
@@ -162,6 +163,40 @@ describe('Entries filters', () => {
     const report = shareExpenseReportImage.mock.calls[0][0]
     expect(report.entries).toHaveLength(2)
     expect(report.entries.map(entry => entry.person)).not.toContain('Reddy Tiles')
+  })
+
+  test('lets employees regenerate a report for a past week', async () => {
+    useStore.mockReturnValue({
+      entries: [
+        { id: 'week-one', date: '03/12/2026', person: 'Cement Depot', amount: 1000, category: 'Materials', status: 'approved', created_by: 'employee-1' },
+        { id: 'week-two', date: '10/12/2026', person: 'Transport', amount: 500, category: 'Travel', status: 'approved', created_by: 'employee-1' },
+      ],
+      role: 'employee',
+      user: { id: 'employee-1' },
+      customCats: [],
+      filterPartner: 'all',
+      filterMonth: null,
+      searchQ: '',
+      isFetching: false,
+      ...setters,
+    })
+
+    render(<Entries />)
+    fireEvent.click(screen.getByRole('button', { name: 'Advanced filters' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filter by week' }), {
+      target: { value: '2026-11-30' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Share my entries on WhatsApp' }))
+
+    await waitFor(() => expect(shareExpenseReportImage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entries: [expect.objectContaining({
+          person: 'Cement Depot',
+          weekKey: '2026-11-30',
+          weekLabel: '30 Nov 2026 – 6 Dec 2026',
+        })],
+      })
+    ))
   })
 
   test('lets partners edit and delete only entries they created', () => {
