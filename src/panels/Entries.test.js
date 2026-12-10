@@ -120,7 +120,8 @@ describe('Entries filters', () => {
   test('shares only the employee own filtered entries through the device share sheet', async () => {
     useStore.mockReturnValue({
       entries: [
-        { id: 'own-entry', date: '03/12/2026', person: 'Cement Depot', amount: 1000, category: 'Materials', status: 'approved', created_by: 'employee-1' },
+        { id: 'own-entry', date: '03/12/2026', person: 'Cement Depot', description: 'Cement bags', amount: 1000, category: 'Materials', status: 'approved', created_by: 'employee-1' },
+        { id: 'own-pending', date: '03/12/2026', person: 'Transport', description: 'Site delivery', amount: 500, category: 'Travel', status: 'pending', created_by: 'employee-1' },
         { id: 'other-entry', date: '03/12/2026', person: 'Reddy Tiles', amount: 500, category: 'Materials', status: 'approved', created_by: 'employee-2' },
       ],
       role: 'employee',
@@ -140,7 +141,16 @@ describe('Entries filters', () => {
       expect.stringContaining('Cement Depot'),
       expect.objectContaining({ title: expect.stringContaining('My expense report') })
     ))
-    expect(shareWhatsAppText.mock.calls[0][0]).not.toContain('Reddy Tiles')
+    const report = shareWhatsAppText.mock.calls[0][0]
+    expect(report).toContain('🧾 2 Entries')
+    expect(report).toContain('*Total: ₹1,500*')
+    expect(report).toContain('✅ Approved: ₹1,000')
+    expect(report).toContain('⏳ Pending: ₹500')
+    expect(report).toContain('📅 *3 Dec 2026*')
+    expect(report).toContain('• *₹1,000* — Cement Depot')
+    expect(report).toContain('Materials · Cement bags')
+    expect(report).not.toContain('Reddy Tiles')
+    expect(report).not.toContain('03/12/2026 ·')
   })
 
   test('lets partners edit and delete only entries they created', () => {

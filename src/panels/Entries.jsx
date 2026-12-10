@@ -109,6 +109,12 @@ export default function Entries() {
       && entry.created_by === user?.id
       && !String(entry.id).startsWith('offline-')
     )
+  const formatReportDate = value => {
+    const date = parseDate(value)
+    if (Number.isNaN(date.getTime())) return value
+    const formatLocale = locale === 'hi' ? 'hi-IN' : locale === 'te' ? 'te-IN' : 'en-IN'
+    return date.toLocaleDateString(formatLocale, { day: 'numeric', month: 'short', year: 'numeric' })
+  }
   const canBulkDelete = selected.size > 0 && (role === 'owner' || (
     role === 'partner'
     && [...selected].every(id => entries.find(entry => entry.id === id)?.created_by === user?.id)
@@ -123,15 +129,47 @@ export default function Entries() {
     const ordered = [...source].sort((a, b) => parseDate(b.date) - parseDate(a.date))
     const total = source.reduce((sum, entry) => sum + (entry.amount || 0), 0)
     const title = `${activeCompany?.name || t('Company')} — ${t('My expense report')}`
-    const message = [
-      `💼 *${title}*`,
-      `${t('Entries')}: ${source.length}`,
-      `${t('Total')}: *${fmt(total, sym)}*`,
+    const statusTotals = source.reduce((totals, entry) => {
+      const status = entry.status || 'approved'
+      totals[status] = (totals[status] || 0) + (entry.amount || 0)
+      return totals
+    }, {})
+    const groupedByDate = ordered.reduce((groups, entry) => {
+      const date = entry.date || '?'
+      if (!groups[date]) groups[date] = []
+      groups[date].push(entry)
+      return groups
+    }, {})
+    const statusIcons = { approved: '✅', pending: '⏳', rejected: '❌' }
+    const statusLabels = { approved: t('Approved'), pending: t('Pending'), rejected: t('Rejected') }
+    const dateGroups = Object.entries(groupedByDate).flatMap(([date, dateEntries]) => [
+      `📅 *${formatReportDate(date)}*`,
+      ...dateEntries.flatMap(entry => {
+        const status = entry.status || 'approved'
+        const statusLabel = statusLabels[status] || t(status)
+        const details = [entry.category && t(entry.category), entry.description]
+          .filter(Boolean)
+          .filter((value, index, values) => values.indexOf(value) === index)
+          .join(' · ')
+        return [
+          `• *${fmt(entry.amount, sym)}* — ${entry.person || t('Expense')}`,
+          ...(details ? [`  ${details}`] : []),
+          `  ${statusIcons[status] || '📌'} ${statusLabel}`,
+        ]
+      }),
       '',
-      ...ordered.map(entry =>
-        `• ${entry.date} · ${entry.person || ''} · ${t(entry.category)} · ${fmt(entry.amount, sym)} · ${t(entry.status || 'approved')}`
+    ])
+    const message = [
+      `💼 *${t('My expense report')}*`,
+      `🏢 ${activeCompany?.name || t('Company')}`,
+      `🧾 ${source.length} ${t('Entries')}`,
+      `💰 *${t('Total')}: ${fmt(total, sym)}*`,
+      ...Object.entries(statusTotals).map(([status, amount]) =>
+        `${statusIcons[status] || '📌'} ${statusLabels[status] || t(status)}: ${fmt(amount, sym)}`
       ),
-    ].join('\n')
+      '',
+      ...dateGroups,
+    ].join('\n').trim()
     const mode = await shareWhatsAppText(message, { title })
     if (mode === 'copied') toast(t('📋 Summary copied to clipboard'))
     else if (mode === 'unavailable') toast(t('Share not available on this device'), 'err')
