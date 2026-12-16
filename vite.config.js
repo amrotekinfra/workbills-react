@@ -4,7 +4,13 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 import { cloudflare } from "@cloudflare/vite-plugin";
 
+const buildTimestamp = new Date().toISOString().replace(/[-:T]/g, '').replace(/\.\d{3}Z$/, '')
+const appVersion = `${process.env.npm_package_version || '0.1.0'}+${buildTimestamp}`
+
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
   plugins: [react(), VitePWA({
     registerType: 'prompt',
     strategies: 'injectManifest',

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useStore, usePersistedStore } from '../store'
 import { captureMessage } from '../lib/sentry'
@@ -9,6 +9,7 @@ const SAFE_UPDATE_PANELS = new Set(['entries', 'summary', 'dash', 'pnl', 'share'
 
 export default function PwaStatus() {
   const { t } = useI18n()
+  const updateCheckCleanupRef = useRef(null)
   const [installPrompt, setInstallPrompt] = useState(null)
   const [showInstall, setShowInstall] = useState(false)
   const [showIosInstall, setShowIosInstall] = useState(false)
@@ -29,10 +30,39 @@ export default function PwaStatus() {
           registration.sync.register('workbills-offline-sync').catch(() => {})
         }
       }
+      let updateCheckInProgress = false
+      const checkForUpdates = () => {
+        if (!navigator.onLine || document.visibilityState === 'hidden' || updateCheckInProgress) return
+        updateCheckInProgress = true
+        registration.update()
+          .catch(error => captureMessage(`Service worker update check failed: ${error.message || String(error)}`))
+          .finally(() => { updateCheckInProgress = false })
+      }
+      const checkWhenVisible = () => {
+        if (document.visibilityState === 'visible') checkForUpdates()
+      }
+      const onOnline = () => {
+        registerBackgroundSync()
+        checkForUpdates()
+      }
+
+      updateCheckCleanupRef.current?.()
       if (offlineQueue.length > 0) registerBackgroundSync()
-      window.addEventListener('online', registerBackgroundSync)
+      const updateTimer = window.setInterval(checkForUpdates, 60_000)
+      window.addEventListener('online', onOnline)
+      window.addEventListener('focus', checkForUpdates)
+      document.addEventListener('visibilitychange', checkWhenVisible)
+      updateCheckCleanupRef.current = () => {
+        window.clearInterval(updateTimer)
+        window.removeEventListener('online', onOnline)
+        window.removeEventListener('focus', checkForUpdates)
+        document.removeEventListener('visibilitychange', checkWhenVisible)
+      }
+      checkForUpdates()
     },
   })
+
+  useEffect(() => () => updateCheckCleanupRef.current?.(), [])
 
   const activeEditor = Boolean(
     editingId || editingIncomeId || !SAFE_UPDATE_PANELS.has(panel)

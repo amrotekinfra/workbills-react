@@ -62,6 +62,14 @@
   font-weight: 500;
 }
 
+.appVersion {
+  display: block;
+  margin-top: 2px;
+  color: var(--txt4);
+  font: 9px/1.2 monospace;
+  overflow-wrap: anywhere;
+}
+
 .demoBadge {
   display: inline-flex;
   align-items: center;

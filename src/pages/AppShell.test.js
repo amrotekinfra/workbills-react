@@ -101,6 +101,7 @@ describe('AppShell employee access and error recovery', () => {
     render(<AppShell />)
 
     expect(await screen.findByText('Restricted area')).toBeInTheDocument()
+    expect(screen.getByLabelText(/^App version:/)).toBeInTheDocument()
     expect(screen.getByText('Not available for your role')).toBeInTheDocument()
     expect(screen.getByText('Employee access — expenses within your limit auto-approve.')).toBeInTheDocument()
     expect(screen.queryByText('Income')).not.toBeInTheDocument()

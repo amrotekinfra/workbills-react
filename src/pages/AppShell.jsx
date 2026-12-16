@@ -42,6 +42,7 @@ import { useProjectOptions } from '../hooks/useProjectOptions'
 import { useI18n } from '../hooks/useI18n'
 import LanguageSelect from '../components/LanguageSelect'
 import AlertsBell from '../components/AlertsBell'
+import { APP_VERSION } from '../lib/appVersion'
 import { pullWorkspaceSlices } from '../lib/companySync'
 import s from './AppShell.module.css'
 
@@ -300,6 +301,13 @@ export default function AppShell() {
           <div>
             <div className={s.coName}>{activeCompany?.name || 'WorkBills'}</div>
             <div className={s.coSub}>{partnerLine}</div>
+            <span
+              className={s.appVersion}
+              aria-label={`${t('App version')}: ${APP_VERSION}`}
+              title={`${t('App version')}: ${APP_VERSION}`}
+            >
+              v{APP_VERSION}
+            </span>
             {isDemo && <span className={s.demoBadge}>{t('Demo')}</span>}
           </div>
         </div>

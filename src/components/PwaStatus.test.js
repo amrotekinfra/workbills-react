@@ -23,6 +23,7 @@ jest.mock('../hooks/useI18n', () => ({
 describe('PwaStatus automatic updates', () => {
   let updateServiceWorker
   let storeState
+  let registerOptions
 
   beforeEach(() => {
     jest.useFakeTimers()
@@ -35,9 +36,12 @@ describe('PwaStatus automatic updates', () => {
       removeFromOfflineQueue: jest.fn(),
       resetOfflineQueueRetries: jest.fn(),
     }))
-    useRegisterSW.mockReturnValue({
-      needRefresh: [true, jest.fn()],
-      updateServiceWorker,
+    useRegisterSW.mockImplementation(options => {
+      registerOptions = options
+      return {
+        needRefresh: [true, jest.fn()],
+        updateServiceWorker,
+      }
     })
   })
 
@@ -69,5 +73,29 @@ describe('PwaStatus automatic updates', () => {
     act(() => jest.advanceTimersByTime(1200))
 
     expect(updateServiceWorker).toHaveBeenCalledWith(true)
+  })
+
+  test('checks for a new service worker on startup, periodically, and when returning to the app', async () => {
+    const update = jest.fn().mockResolvedValue(undefined)
+    render(<PwaStatus />)
+
+    act(() => registerOptions.onRegisteredSW('/sw.js', { update }))
+    expect(update).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    update.mockClear()
+    act(() => window.dispatchEvent(new Event('focus')))
+    expect(update).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    update.mockClear()
+    act(() => jest.advanceTimersByTime(60_000))
+    expect(update).toHaveBeenCalledTimes(1)
   })
 })
