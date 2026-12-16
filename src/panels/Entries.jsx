@@ -30,12 +30,19 @@ export default function Entries() {
   const [voidReason, setVoidReason] = useState('')
   const [voiding, setVoiding] = useState(false)
   const [detailEntry, setDetailEntry] = useState(null)
+  const [photoViewerOpen, setPhotoViewerOpen] = useState(false)
   const voidDialogRef = useRef(null)
   const detailDialogRef = useRef(null)
+  const photoViewerRef = useRef(null)
   const longRef = useRef()
 
   useDialogAccessibility(voidIds.length > 0, voidDialogRef, () => setVoidIds([]))
-  useDialogAccessibility(Boolean(detailEntry), detailDialogRef, () => setDetailEntry(null))
+  useDialogAccessibility(Boolean(detailEntry) && !photoViewerOpen, detailDialogRef, () => setDetailEntry(null))
+  useDialogAccessibility(photoViewerOpen, photoViewerRef, () => setPhotoViewerOpen(false))
+  const closeDetails = () => {
+    setPhotoViewerOpen(false)
+    setDetailEntry(null)
+  }
 
   // Month chips
   const months = (() => {
@@ -416,7 +423,7 @@ export default function Entries() {
       )}
       {detailEntry && (
         <>
-          <div className={s.overlay} onClick={() => setDetailEntry(null)} />
+          <div className={s.overlay} onClick={closeDetails} />
           <div
             ref={detailDialogRef}
             className={s.detailDialog}
@@ -431,7 +438,7 @@ export default function Entries() {
                 type="button"
                 className={s.detailClose}
                 aria-label={t('Close entry details')}
-                onClick={() => setDetailEntry(null)}
+                onClick={closeDetails}
               >
                 ✕
               </button>
@@ -448,13 +455,44 @@ export default function Entries() {
             {detailEntry.photoUrl && (
               <div className={s.detailReceipt}>
                 <h4>{t('Receipt photo')}</h4>
-                <a href={detailEntry.photoUrl} target="_blank" rel="noreferrer">
+                <button
+                  type="button"
+                  className={s.detailPhotoButton}
+                  aria-label={t('View receipt photo')}
+                  onClick={() => setPhotoViewerOpen(true)}
+                >
                   <img src={detailEntry.photoUrl} alt={t('Receipt for {person}', { person: detailEntry.person || t('entry') })} />
-                </a>
+                </button>
               </div>
             )}
           </div>
         </>
+      )}
+      {photoViewerOpen && detailEntry?.photoUrl && (
+        <div className={s.photoViewerBackdrop} onClick={() => setPhotoViewerOpen(false)}>
+          <div
+            ref={photoViewerRef}
+            className={s.photoViewer}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('Receipt image')}
+            tabIndex={-1}
+            onClick={event => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className={s.photoViewerClose}
+              aria-label={t('Close receipt image')}
+              onClick={() => setPhotoViewerOpen(false)}
+            >
+              ✕
+            </button>
+            <img
+              src={detailEntry.photoUrl}
+              alt={t('Receipt for {person}', { person: detailEntry.person || t('entry') })}
+            />
+          </div>
+        </div>
       )}
     </div>
   )

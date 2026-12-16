@@ -128,6 +128,20 @@ describe('Entries filters', () => {
       'https://storage.example/receipts/cement.jpg'
     )
     expect(screen.getByRole('dialog')).toHaveTextContent('Cement bags')
+
+    fireEvent.click(screen.getByRole('button', { name: 'View receipt photo' }))
+    expect(screen.getByRole('dialog', { name: 'Receipt image' })).toBeInTheDocument()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Receipt image' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'View receipt photo' }))
+    const photoViewer = screen.getByRole('dialog', { name: 'Receipt image' })
+    fireEvent.click(photoViewer.parentElement)
+    expect(screen.queryByRole('dialog', { name: 'Receipt image' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'View receipt photo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close receipt image' }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
   })
 
   test('lets employees edit their own approved entries and edit/delete pending entries only', () => {
