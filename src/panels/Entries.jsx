@@ -443,28 +443,30 @@ export default function Entries() {
                 ✕
               </button>
             </div>
-            <div className={s.detailFields}>
-              <div><span>{t('Date')}</span><strong>{detailEntry.date}</strong></div>
-              <div><span>{t('Amount')}</span><strong><Money amount={detailEntry.amount} sym={sym} size="md" /></strong></div>
-              <div><span>{t('Category')}</span><strong>{t(detailEntry.category || 'Uncategorized')}</strong></div>
-              {detailEntry.payMode && <div><span>{t('Payment method')}</span><strong>{t(detailEntry.payMode)}</strong></div>}
-              {detailEntry.description && <div><span>{t('Description')}</span><strong>{detailEntry.description}</strong></div>}
-              {detailEntry.notes && <div><span>{t('Notes')}</span><strong>{detailEntry.notes}</strong></div>}
-              {detailEntry.status && <div><span>{t('Status')}</span><strong>{t(detailEntry.status)}</strong></div>}
-            </div>
-            {detailEntry.photoUrl && (
-              <div className={s.detailReceipt}>
-                <h4>{t('Receipt photo')}</h4>
-                <button
-                  type="button"
-                  className={s.detailPhotoButton}
-                  aria-label={t('View receipt photo')}
-                  onClick={() => setPhotoViewerOpen(true)}
-                >
-                  <img src={detailEntry.photoUrl} alt={t('Receipt for {person}', { person: detailEntry.person || t('entry') })} />
-                </button>
+            <div className={s.detailContent}>
+              <div className={s.detailFields}>
+                <div><span>{t('Date')}</span><strong>{detailEntry.date}</strong></div>
+                <div><span>{t('Amount')}</span><strong><Money amount={detailEntry.amount} sym={sym} size="md" /></strong></div>
+                <div><span>{t('Category')}</span><strong>{t(detailEntry.category || 'Uncategorized')}</strong></div>
+                {detailEntry.payMode && <div><span>{t('Payment method')}</span><strong>{t(detailEntry.payMode)}</strong></div>}
+                {detailEntry.description && <div><span>{t('Description')}</span><strong>{detailEntry.description}</strong></div>}
+                {detailEntry.notes && <div><span>{t('Notes')}</span><strong>{detailEntry.notes}</strong></div>}
+                {detailEntry.status && <div><span>{t('Status')}</span><strong>{t(detailEntry.status)}</strong></div>}
               </div>
-            )}
+              {detailEntry.photoUrl && (
+                <div className={s.detailReceipt}>
+                  <h4>{t('Receipt photo')}</h4>
+                  <button
+                    type="button"
+                    className={s.detailPhotoButton}
+                    aria-label={t('View receipt photo')}
+                    onClick={() => setPhotoViewerOpen(true)}
+                  >
+                    <img src={detailEntry.photoUrl} alt={t('Receipt for {person}', { person: detailEntry.person || t('entry') })} />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </>
       )}

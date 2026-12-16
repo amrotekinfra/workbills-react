@@ -100,7 +100,7 @@ export default function AppShell() {
   const toast = useToast()
   const { t, formatNumber } = useI18n()
   const { logout } = useAuth()
-  const { role, isDemo, projectIds, panel, setPanel, entries } = useStore()
+  const { role, isDemo, authReady, projectIds, panel, setPanel, entries } = useStore()
   const [authLoading, setAuthLoading] = useState(true)
   const { activeCompany, activeProjectId, setActiveProjectId, offlineQueue } = usePersistedStore()
   const { projects, isLoading: projectsLoading } = useProjectOptions()
@@ -267,7 +267,7 @@ export default function AppShell() {
     }
   }
 
-  if (authLoading && !isDemo) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100dvh',background:'#f2ede6',fontSize:28}}>⏳</div>
+  if ((authLoading || !authReady) && !isDemo) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100dvh',background:'#f2ede6',fontSize:28}}>⏳</div>
   if (!activeCompany && !isDemo) return null
 
   const partnerLine = (activeCompany?.partners || []).map(p => p.name || p).join(' & ')

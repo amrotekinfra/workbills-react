@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import AppShell from './AppShell'
 import { useStore, usePersistedStore } from '../store'
 
@@ -85,16 +85,35 @@ describe('AppShell employee access and error recovery', () => {
   })
 
   const setupStore = panel => {
-    useStore.mockReturnValue({
+    const state = {
       user: { id: 'u1', email: 'emp@example.com' },
       role: 'employee',
       isDemo: false,
+      authReady: true,
       projectIds: [],
       panel,
       setPanel: mockSetPanel,
       entries: [],
-    })
+    }
+    useStore.mockReturnValue(state)
+    return state
   }
+
+  test('waits for auth initialization before mounting a panel', async () => {
+    const state = setupStore('entries')
+    state.authReady = false
+    const { rerender } = render(<AppShell />)
+
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    expect(screen.getByText('⏳')).toBeInTheDocument()
+
+    state.authReady = true
+    rerender(<AppShell />)
+    expect(await screen.findByText('Entries Panel')).toBeInTheDocument()
+  })
 
   test('renders a restricted screen with Back to Entries when an employee lands on a restricted panel', async () => {
     setupStore('summary')

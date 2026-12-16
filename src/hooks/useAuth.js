@@ -43,6 +43,7 @@ export function useAuth() {
     if (inFlightShowApp?.userId === user.id) return inFlightShowApp.promise
 
     const promise = (async () => {
+      setAuthReady(false)
       setUser(user)
       setIsDemo(false)
       setProjectIds([])
@@ -65,7 +66,7 @@ export function useAuth() {
 
     inFlightShowApp = { userId: user.id, promise }
     return promise
-  }, [setUser, setProjectIds, setIsDemo, findCompany, setActiveCompany, navigate])
+  }, [setUser, setProjectIds, setIsDemo, findCompany, setActiveCompany, setAuthReady, navigate])
 
   // ── Init on mount ──────────────────────────────────────────
   const initAuth = useCallback(async () => {

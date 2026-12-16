@@ -91,6 +91,7 @@ describe('useAuth session and logout handling', () => {
     })
 
     expect(findCompanyForUser).toHaveBeenCalledTimes(1)
+    expect(storeActions.setAuthReady).toHaveBeenCalledWith(false)
     expect(logSpy).not.toHaveBeenCalled()
     logSpy.mockRestore()
   })
