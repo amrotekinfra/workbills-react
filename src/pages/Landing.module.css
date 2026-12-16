@@ -3,7 +3,8 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: #f0ece6;
+  background: var(--bg);
+  color: var(--txt);
   width: 100%;
   overflow-x: clip;
 }
@@ -17,8 +18,8 @@
   padding: 0 clamp(12px, 4%, 48px);
   height: auto;
   min-height: 60px;
-  background: #ffffff;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
   z-index: 200;
@@ -45,7 +46,7 @@
   font-size: 18px;
   font-weight: 800;
   letter-spacing: -0.5px;
-  color: #1a1a1a;
+  color: var(--txt);
   flex-shrink: 0;
   cursor: pointer;
   transition: all var(--trans-fast);
@@ -54,63 +55,63 @@
 .logoIcon {
   width: 36px; height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #e8920a, #c97a06);
+  background: linear-gradient(135deg, var(--accent), var(--accent-d));
   display: flex; align-items: center; justify-content: center;
   font-size: 20px;
-  box-shadow: 0 2px 8px rgba(232,146,10,.25);
+  box-shadow: var(--shadow-amber);
 }
 .navGhost {
   padding: 9px 18px;
-  border: 1.5px solid #d1d5db;
+  border: 1.5px solid var(--border);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--surface);
   font-size: 14px; font-weight: 700;
   font-family: var(--ff);
-  cursor: pointer; color: #374151;
+  cursor: pointer; color: var(--txt2);
   transition: all var(--trans-fast);
   white-space: nowrap;
 }
 .navGhost:hover { 
-  border-color: #3a6652; 
-  color: #3a6652; 
-  background: #f9f7f3;
-  box-shadow: 0 1px 3px rgba(58,102,82,.1);
+  border-color: var(--brand); 
+  color: var(--brand); 
+  background: var(--brand-xlt);
+  box-shadow: var(--shadow-xs);
 }
 
 .navDemo {
   display: flex; align-items: center; gap: 7px;
   padding: 9px 14px;
-  border: 1.5px solid #d1d5db;
+  border: 1.5px solid var(--border);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--surface);
   font-size: 13px; font-weight: 700;
   font-family: var(--ff);
-  cursor: pointer; color: #374151;
+  cursor: pointer; color: var(--txt2);
   transition: all var(--trans-fast);
   white-space: nowrap;
 }
 .navDemo:hover { 
-  border-color: #e8920a; 
-  color: #e8920a;
-  background: #fef3e2;
+  border-color: var(--accent); 
+  color: var(--accent-d);
+  background: var(--accent-lt);
 }
 
 .navSolid {
   padding: 9px 18px;
-  background: linear-gradient(135deg, #3a6652, #2b4f3e);
+  background: linear-gradient(135deg, var(--brand), var(--brand-d));
   color: #ffffff;
   border: none;
   border-radius: 8px;
   font-size: 13px; font-weight: 700;
   font-family: var(--ff);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(58,102,82,.3);
+  box-shadow: var(--shadow-brand);
   transition: all var(--trans-fast);
   white-space: nowrap;
 }
 .navSolid:hover { 
   transform: translateY(-2px); 
-  box-shadow: 0 4px 12px rgba(58,102,82,.4);
+  box-shadow: var(--shadow-md);
 }
 .navSolid:active { transform: translateY(0); }
 
@@ -147,9 +148,9 @@
 
 .heroPill {
   display: inline-flex; align-items: center; gap: 8px;
-  background: linear-gradient(135deg, rgba(248,180,44,.08), rgba(232,146,10,.04));
-  border: 1px solid rgba(232,146,10,.2);
-  color: #8a4a00;
+  background: var(--ai-lt);
+  border: 1px solid var(--ai-md);
+  color: var(--ai-d);
   padding: 8px 16px;
   border-radius: 100px;
   font-size: 13px; font-weight: 700;
@@ -158,12 +159,11 @@
   transition: all var(--trans-fast);
 }
 .heroPill:hover { 
-  border-color: rgba(232,146,10,.4);
-  background: linear-gradient(135deg, rgba(248,180,44,.12), rgba(232,146,10,.08));
+  border-color: var(--ai);
 }
 .pillDot {
   width: 8px; height: 8px;
-  border-radius: 50%; background: #e8920a;
+  border-radius: 50%; background: var(--ai);
   flex-shrink: 0; display: inline-block;
   animation: pulse-dot 2s ease-in-out infinite;
 }
@@ -174,17 +174,17 @@
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -1.2px;
-  color: #111;
+  color: var(--txt);
   margin-bottom: 20px;
 }
 @media (max-width: 640px) {
   .h1 { margin-bottom: 16px; }
 }
-.amber { color: #e8920a; }
+.amber { color: var(--brand); }
 
 .heroDesc {
   font-size: clamp(15px, 2vw, 16px);
-  color: #666;
+  color: var(--txt3);
   line-height: 1.7;
   max-width: 500px;
   margin-bottom: 36px;
@@ -194,46 +194,46 @@
 
 .ctaSolid {
   padding: 14px 24px;
-  background: linear-gradient(135deg, #3a6652, #2b4f3e);
+  background: linear-gradient(135deg, var(--brand), var(--brand-d));
   color: #ffffff; border: none; border-radius: 10px;
   font-size: 15px; font-weight: 700; font-family: var(--ff);
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(58,102,82,.3);
+  box-shadow: var(--shadow-brand);
   transition: all var(--trans-base);
 }
 .ctaSolid:hover { 
   transform: translateY(-2px); 
-  box-shadow: 0 8px 20px rgba(58,102,82,.4);
+  box-shadow: var(--shadow-md);
 }
 .ctaSolid:active { transform: translateY(0); }
 
 .ctaOutline {
   padding: 14px 24px;
-  border: 1.5px solid #d1d5db; border-radius: 10px;
-  background: #ffffff; font-size: 15px; font-weight: 700; font-family: var(--ff);
-  cursor: pointer; color: #374151; transition: all var(--trans-base);
+  border: 1.5px solid var(--border); border-radius: 10px;
+  background: var(--surface); font-size: 15px; font-weight: 700; font-family: var(--ff);
+  cursor: pointer; color: var(--txt2); transition: all var(--trans-base);
 }
 .ctaOutline:hover { 
-  border-color: #3a6652; 
-  color: #3a6652; 
-  background: #f9f7f3;
-  box-shadow: 0 2px 8px rgba(58,102,82,.1);
+  border-color: var(--brand); 
+  color: var(--brand); 
+  background: var(--brand-xlt);
+  box-shadow: var(--shadow-xs);
 }
-.ctaOutline:active { background: #f0ece6; }
+.ctaOutline:active { background: var(--surface-3); }
 
 .ctaDemo {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   padding: 12px; background: transparent; border: none;
   font-size: 14px; font-weight: 700; font-family: var(--ff);
-  cursor: pointer; color: #888; transition: all var(--trans-base);
+  cursor: pointer; color: var(--txt3); transition: all var(--trans-base);
 }
-.ctaDemo:hover { color: #3a6652; }
+.ctaDemo:hover { color: var(--brand); }
 
 /* Stats */
 .statsRow { 
   display: flex; 
   gap: clamp(24px, 8vw, 48px); 
-  border-top: 1px solid #e5e7eb; 
+  border-top: 1px solid var(--border); 
   padding-top: 32px; 
   flex-wrap: wrap; 
 }
@@ -242,7 +242,7 @@
   font-size: clamp(24px, 5vw, 32px); 
   font-weight: 800; 
   letter-spacing: -1px; 
-  color: #111; 
+  color: var(--txt); 
   line-height: 1; 
 }
 .statLbl { 
@@ -250,7 +250,7 @@
   font-weight: 800; 
   text-transform: uppercase; 
   letter-spacing: .8px; 
-  color: #aaa; 
+  color: var(--txt4); 
   margin-top: 6px; 
 }
 @media (max-width: 640px) {
@@ -338,7 +338,7 @@
 .sectionLabel {
   text-align: center;
   font-size: 12px; font-weight: 800;
-  text-transform: uppercase; letter-spacing: 1.8px; color: #aaa;
+  text-transform: uppercase; letter-spacing: 1.8px; color: var(--txt4);
   padding-top: clamp(40px, 10vw, 60px); margin-bottom: 28px;
 }
 
@@ -352,35 +352,35 @@
 @media (max-width: 640px) { .how { grid-template-columns: 1fr; padding: 0 12px 40px; gap: 16px; } }
 
 .howCard { 
-  background: #ffffff; 
-  border: 1.5px solid #e5e7eb; 
+  background: var(--surface); 
+  border: 1.5px solid var(--border); 
   border-radius: 16px; 
   padding: 32px 28px; 
   transition: all var(--trans-base);
 }
 .howCard:hover { 
-  border-color: #d1d5db;
-  box-shadow: 0 4px 12px rgba(0,0,0,.08);
+  border-color: var(--brand-md);
+  box-shadow: var(--shadow-sm);
   transform: translateY(-4px);
 }
 .howNum {
   width: 36px; height: 36px; border-radius: 10px;
-  background: linear-gradient(135deg, rgba(58,102,82,.1), rgba(58,102,82,.05)); 
-  color: #3a6652;
+  background: var(--brand-lt); 
+  color: var(--brand);
   font-size: 13px; font-weight: 800;
   display: flex; align-items: center; justify-content: center;
   margin-bottom: 20px;
-  border: 1px solid rgba(58,102,82,.15);
+  border: 1px solid var(--brand-md);
 }
 .howTitle { 
   font-size: 16px; 
   font-weight: 800; 
   margin-bottom: 10px; 
-  color: #111; 
+  color: var(--txt); 
 }
 .howDesc { 
   font-size: 14px; 
-  color: #666; 
+  color: var(--txt3); 
   line-height: 1.6; 
 }
 
@@ -394,7 +394,7 @@
   font-weight: 800; 
   margin-bottom: 32px; 
   letter-spacing: -0.8px; 
-  color: #111; 
+  color: var(--txt); 
 }
 
 .featGrid {
@@ -406,25 +406,25 @@
 @media (max-width: 640px) { .featGrid { grid-template-columns: 1fr; gap: 14px; } }
 
 .feat {
-  background: #ffffff;
-  border: 1.5px solid #e5e7eb;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
   border-radius: 16px;
   padding: 28px 26px;
   transition: all var(--trans-base);
 }
 .feat:hover { 
-  border-color: #d1d5db;
-  box-shadow: 0 6px 16px rgba(0,0,0,.1);
+  border-color: var(--brand-md);
+  box-shadow: var(--shadow-md);
   transform: translateY(-4px);
 }
 .featI { font-size: 32px; margin-bottom: 16px; }
-.featT { font-size: 15px; font-weight: 800; margin-bottom: 8px; color: #111; }
-.featD { font-size: 14px; color: #666; line-height: 1.6; }
+.featT { font-size: 15px; font-weight: 800; margin-bottom: 8px; color: var(--txt); }
+.featD { font-size: 14px; color: var(--txt3); line-height: 1.6; }
 
 /* ── CTA banner ──────────────────────────────────── */
 .ctaBanner {
   width: 100%;
-  background: linear-gradient(135deg, #2b4f3e, #3a6652);
+  background: linear-gradient(135deg, var(--side-bg), var(--brand-d));
   padding: clamp(56px, 12vw, 88px) clamp(16px, 5%, 48px);
   text-align: center;
   box-sizing: border-box;
@@ -491,7 +491,7 @@
   text-align: center;
   padding: 28px;
   font-size: 12px; 
-  color: #aaa;
-  background: #ffffff;
-  border-top: 1px solid #e5e7eb;
+  color: var(--txt4);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
 }
