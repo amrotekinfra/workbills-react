@@ -26,3 +26,4 @@ dist
 .dev.vars*
 !.dev.vars.example
 !.env.example
+workbills-codebase.txt

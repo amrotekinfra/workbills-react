@@ -142,6 +142,14 @@ describe('Entries filters', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View receipt photo' }))
     fireEvent.click(screen.getByRole('button', { name: 'Close receipt image' }))
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'View receipt photo' }))
+    fireEvent.click(screen.getByRole('dialog', { name: 'Receipt image' }))
+    expect(screen.queryByRole('dialog', { name: 'Receipt image' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'View receipt photo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close receipt' }))
+    expect(screen.queryByRole('dialog', { name: 'Receipt image' })).not.toBeInTheDocument()
   })
 
   test('lets employees edit their own approved entries and edit/delete pending entries only', () => {

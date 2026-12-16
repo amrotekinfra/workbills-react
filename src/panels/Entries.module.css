@@ -106,12 +106,12 @@
 .bDel  { border-color: var(--red-md); background: var(--red-lt); color: var(--red); }
 .bDel:hover   { background: var(--red-md); }
 .overlay {
-  position: fixed; inset: 0; z-index: 80;
+  position: fixed; inset: 0; z-index: 1300;
   background: rgba(15, 23, 42, .48);
   backdrop-filter: blur(2px);
 }
 .voidDialog {
-  position: fixed; z-index: 81; inset: 50% auto auto 50%;
+  position: fixed; z-index: 1301; inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
   width: min(440px, calc(100vw - 28px));
   padding: 20px; border: 1px solid var(--border-2); border-radius: 16px;
@@ -122,7 +122,7 @@
 .voidDialog textarea { width: 100%; min-height: 84px; resize: vertical; }
 .voidActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .detailDialog {
-  position: fixed; z-index: 81; inset: 50% auto auto 50%;
+  position: fixed; z-index: 1301; inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
   display:flex; flex-direction:column;
   width: min(560px, calc(100vw - 28px));
@@ -149,10 +149,11 @@
 .detailPhotoButton { display:block; width:100%; padding:0; border:0; background:none; cursor:zoom-in; }
 .detailReceipt img { display:block; width:100%; max-height:55vh; object-fit:contain; border:1px solid var(--border-2); border-radius:10px; background:var(--surface-3); }
 .photoViewerBackdrop {
-  position:fixed; inset:0; z-index:90; display:grid; place-items:center;
-  padding:max(64px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  position:fixed; inset:0; z-index:1400; display:grid; place-items:center;
+  padding:max(68px, calc(env(safe-area-inset-top) + 56px)) max(12px, env(safe-area-inset-right))
+    max(76px, calc(env(safe-area-inset-bottom) + 64px)) max(12px, env(safe-area-inset-left));
   background:rgba(0,0,0,.96);
+  touch-action:manipulation;
 }
 .photoViewer { position:relative; display:grid; place-items:center; width:100%; height:100%; min-width:0; min-height:0; }
 .photoViewer img {
@@ -160,10 +161,18 @@
   user-select:none; -webkit-user-select:none;
 }
 .photoViewerClose {
-  position:fixed; top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right));
-  z-index:1; display:grid; place-items:center; width:48px; height:48px;
+  position:fixed; top:max(12px, calc(env(safe-area-inset-top) + 8px)); right:max(12px, env(safe-area-inset-right));
+  z-index:2; display:grid; place-items:center; width:48px; height:48px;
   border:1px solid rgba(255,255,255,.35); border-radius:50%;
-  background:rgba(30,30,30,.8); color:#fff; font-size:22px; cursor:pointer;
+  background:rgba(30,30,30,.85); color:#fff; font-size:22px; cursor:pointer;
+}
+.photoViewerBottomClose {
+  position:fixed; bottom:max(14px, calc(env(safe-area-inset-bottom) + 10px)); left:50%;
+  transform:translateX(-50%);
+  z-index:2; display:inline-flex; align-items:center; gap:6px;
+  min-height:44px; padding:10px 22px;
+  border:1px solid rgba(255,255,255,.35); border-radius:999px;
+  background:rgba(30,30,30,.9); color:#fff; font:700 14px var(--ff); cursor:pointer;
 }
 @media (max-width: 420px) {
   .detailFields { grid-template-columns:1fr; }

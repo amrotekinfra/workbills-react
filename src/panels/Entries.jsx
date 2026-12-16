@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
 import { useEntries } from '../hooks/useEntries'
 import { useToast } from '../components/Toast'
@@ -256,6 +257,10 @@ export default function Entries() {
     if (bulkMode) exitBulk()
   }
 
+  const renderPortal = node => (
+    typeof document !== 'undefined' && document.body ? createPortal(node, document.body) : node
+  )
+
   return (
     <div className={s.panel}>
       {/* Search */}
@@ -388,7 +393,7 @@ export default function Entries() {
           })}
         </div>
       )}
-      {voidIds.length > 0 && (
+      {voidIds.length > 0 && renderPortal(
         <>
           <div className={s.overlay} onClick={() => !voiding && setVoidIds([])} />
           <div
@@ -422,7 +427,7 @@ export default function Entries() {
           </div>
         </>
       )}
-      {detailEntry && (
+      {detailEntry && renderPortal(
         <>
           <div className={s.overlay} onClick={closeDetails} />
           <div
@@ -471,7 +476,7 @@ export default function Entries() {
           </div>
         </>
       )}
-      {photoViewerOpen && detailEntry?.photoUrl && (
+      {photoViewerOpen && detailEntry?.photoUrl && renderPortal(
         <div className={s.photoViewerBackdrop} onClick={() => setPhotoViewerOpen(false)}>
           <div
             ref={photoViewerRef}
@@ -480,7 +485,10 @@ export default function Entries() {
             aria-modal="true"
             aria-label={t('Receipt image')}
             tabIndex={-1}
-            onClick={event => event.stopPropagation()}
+            onClick={event => {
+              if (event.target === event.currentTarget) setPhotoViewerOpen(false)
+              else event.stopPropagation()
+            }}
           >
             <button
               type="button"
@@ -494,6 +502,14 @@ export default function Entries() {
               src={detailEntry.photoUrl}
               alt={t('Receipt for {person}', { person: detailEntry.person || t('entry') })}
             />
+            <button
+              type="button"
+              className={s.photoViewerBottomClose}
+              aria-label={t('Close receipt')}
+              onClick={() => setPhotoViewerOpen(false)}
+            >
+              ✕ {t('Close')}
+            </button>
           </div>
         </div>
       )}
