@@ -94,6 +94,42 @@ describe('Entries filters', () => {
     expect(setters.setFilterPartner).toHaveBeenCalledWith('all')
   })
 
+  test('opens entry details and displays the receipt image when a row is tapped', () => {
+    useStore.mockReturnValue({
+      entries: [
+        {
+          id: 'receipt-entry',
+          date: '03/12/2026',
+          person: 'Cement Depot',
+          description: 'Cement bags',
+          amount: 1000,
+          category: 'Materials',
+          partner: 'S',
+          status: 'approved',
+          photoUrl: 'https://storage.example/receipts/cement.jpg',
+        },
+      ],
+      role: 'owner',
+      user: { id: 'owner-1' },
+      customCats: [],
+      filterPartner: 'all',
+      filterMonth: null,
+      searchQ: '',
+      isFetching: false,
+      ...setters,
+    })
+
+    render(<Entries />)
+    fireEvent.click(screen.getByText('Cement Depot'))
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Receipt for Cement Depot' })).toHaveAttribute(
+      'src',
+      'https://storage.example/receipts/cement.jpg'
+    )
+    expect(screen.getByRole('dialog')).toHaveTextContent('Cement bags')
+  })
+
   test('lets employees edit their own approved entries and edit/delete pending entries only', () => {
     useStore.mockReturnValue({
       entries: [

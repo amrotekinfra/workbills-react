@@ -29,10 +29,13 @@ export default function Entries() {
   const [voidIds, setVoidIds] = useState([])
   const [voidReason, setVoidReason] = useState('')
   const [voiding, setVoiding] = useState(false)
+  const [detailEntry, setDetailEntry] = useState(null)
   const voidDialogRef = useRef(null)
+  const detailDialogRef = useRef(null)
   const longRef = useRef()
 
   useDialogAccessibility(voidIds.length > 0, voidDialogRef, () => setVoidIds([]))
+  useDialogAccessibility(Boolean(detailEntry), detailDialogRef, () => setDetailEntry(null))
 
   // Month chips
   const months = (() => {
@@ -365,7 +368,7 @@ export default function Entries() {
                     <EntryRow key={e.id} entry={e} cfg={cfg} co={activeCompany} sym={sym} customCats={customCats}
                       canEdit={canEditEntry(e)} canDelete={canDeleteEntry(e)}
                       bulkMode={bulkMode} selected={selected.has(e.id)}
-                      onTap={() => bulkMode && toggleBulk(e.id)}
+                      onTap={() => bulkMode ? toggleBulk(e.id) : setDetailEntry(e)}
                       onLongPress={() => { setBulkMode(true); setSelected(new Set([e.id])) }}
                       onEdit={() => { setEditingId(e.id); setPanel('add') }}
                       onDelete={() => requestVoid([e.id])}
@@ -408,6 +411,48 @@ export default function Entries() {
                 {voiding ? t('Saving…') : t('Confirm void')}
               </button>
             </div>
+          </div>
+        </>
+      )}
+      {detailEntry && (
+        <>
+          <div className={s.overlay} onClick={() => setDetailEntry(null)} />
+          <div
+            ref={detailDialogRef}
+            className={s.detailDialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="entry-detail-title"
+            tabIndex={-1}
+          >
+            <div className={s.detailHeader}>
+              <h3 id="entry-detail-title">{detailEntry.person || t('Entry details')}</h3>
+              <button
+                type="button"
+                className={s.detailClose}
+                aria-label={t('Close entry details')}
+                onClick={() => setDetailEntry(null)}
+              >
+                ✕
+              </button>
+            </div>
+            <div className={s.detailFields}>
+              <div><span>{t('Date')}</span><strong>{detailEntry.date}</strong></div>
+              <div><span>{t('Amount')}</span><strong><Money amount={detailEntry.amount} sym={sym} size="md" /></strong></div>
+              <div><span>{t('Category')}</span><strong>{t(detailEntry.category || 'Uncategorized')}</strong></div>
+              {detailEntry.payMode && <div><span>{t('Payment method')}</span><strong>{t(detailEntry.payMode)}</strong></div>}
+              {detailEntry.description && <div><span>{t('Description')}</span><strong>{detailEntry.description}</strong></div>}
+              {detailEntry.notes && <div><span>{t('Notes')}</span><strong>{detailEntry.notes}</strong></div>}
+              {detailEntry.status && <div><span>{t('Status')}</span><strong>{t(detailEntry.status)}</strong></div>}
+            </div>
+            {detailEntry.photoUrl && (
+              <div className={s.detailReceipt}>
+                <h4>{t('Receipt photo')}</h4>
+                <a href={detailEntry.photoUrl} target="_blank" rel="noreferrer">
+                  <img src={detailEntry.photoUrl} alt={t('Receipt for {person}', { person: detailEntry.person || t('entry') })} />
+                </a>
+              </div>
+            )}
           </div>
         </>
       )}
@@ -467,6 +512,14 @@ function EntryRow({ entry, cfg, co, sym, customCats, canEdit, canDelete, bulkMod
       </div>
       {/* Row */}
       <div ref={rowRef} className={s.row+(selected?' '+s.rowSel:'')+(bulkMode?' '+s.rowBulk:'')}
+        role="button"
+        tabIndex={0}
+        onKeyDown={event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onTap()
+          }
+        }}
         onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={onTap}>
         {bulkMode && <div className={s.check+(selected?' '+s.checkSel:'')}>{selected&&'✓'}</div>}
         <div className={s.catEm} style={{background:info.c+'18'}}>{info.e}</div>
