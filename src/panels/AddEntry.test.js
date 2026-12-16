@@ -248,4 +248,124 @@ describe('AddEntry panel', () => {
     expect(screen.getByPlaceholderText('e.g. 50 bags OPC cement')).toHaveValue('25 bags OPC')
     expect(screen.getByPlaceholderText('0')).toHaveValue('9750')
   })
+
+  test('awaits pasted screenshot while editing a pending entry and uploads it on save', async () => {
+    compressImage.mockResolvedValue({
+      blob: new Blob(['png-bytes'], { type: 'image/jpeg' }),
+      dataUrl: 'data:image/jpeg;base64,AQID',
+      name: 'pasted.jpg',
+      type: 'image/jpeg',
+    })
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        read: jest.fn().mockResolvedValue([
+          {
+            types: ['image/png'],
+            getType: jest.fn().mockResolvedValue(new Blob(['raw-png'], { type: 'image/png' })),
+          },
+        ]),
+      },
+    })
+
+    useStore.mockReturnValue({
+      user: { id: 'u1' },
+      role: 'owner',
+      isDemo: false,
+      entries: [
+        {
+          id: 'edit-pending-1',
+          date: '29/11/2026',
+          person: 'Cement Mart',
+          description: '20 bags',
+          amount: 7600,
+          category: 'Cement',
+          payMode: 'UPI',
+          status: 'pending',
+          version: 1,
+        },
+      ],
+      selPartner: 'S',
+      selPayMode: 'UPI',
+      editingId: 'edit-pending-1',
+      customCats: [],
+      setSelPartner: jest.fn(),
+      setSelPayMode: jest.fn(),
+      setEditingId: jest.fn(),
+      setPanel: jest.fn(),
+    })
+
+    render(<AddEntry />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Paste Screenshot/i }))
+
+    await waitFor(() => expect(screen.getByRole('img', { name: 'receipt' })).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: '✓ Update Entry' }))
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
+      editingId: 'edit-pending-1',
+      photoFile: expect.any(Blob),
+    })))
+  })
+
+  test('validates correction reason upfront and supports quick reason chip when attaching photo on an approved edit', async () => {
+    compressImage.mockResolvedValue({
+      blob: new Blob(['png-bytes'], { type: 'image/jpeg' }),
+      dataUrl: 'data:image/jpeg;base64,AQID',
+      name: 'pasted.jpg',
+      type: 'image/jpeg',
+    })
+
+    useStore.mockReturnValue({
+      user: { id: 'u1' },
+      role: 'owner',
+      isDemo: false,
+      entries: [
+        {
+          id: 'edit-approved-1',
+          date: '29/11/2026',
+          person: 'Cement Mart',
+          description: '20 bags',
+          amount: 7600,
+          category: 'Cement',
+          payMode: 'UPI',
+          status: 'approved',
+          version: 2,
+        },
+      ],
+      selPartner: 'S',
+      selPayMode: 'UPI',
+      editingId: 'edit-approved-1',
+      customCats: [],
+      setSelPartner: jest.fn(),
+      setSelPayMode: jest.fn(),
+      setEditingId: jest.fn(),
+      setPanel: jest.fn(),
+    })
+
+    const { container } = render(<AddEntry />)
+    const formEl = container.firstChild
+    const imgFile = new File(['png-bytes'], 'screen.png', { type: 'image/png' })
+    fireEvent.paste(formEl, {
+      clipboardData: {
+        items: [{ type: 'image/png', getAsFile: () => imgFile }],
+        files: [imgFile],
+      },
+    })
+
+    await waitFor(() => expect(screen.getByRole('img', { name: 'receipt' })).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: '📤 Submit Correction for Approval' }))
+    expect(save).not.toHaveBeenCalled()
+    expect(toast).toHaveBeenCalledWith('Enter a reason with at least four characters for this correction.')
+
+    fireEvent.click(screen.getByRole('button', { name: /Added \/ updated receipt photo/i }))
+    fireEvent.click(screen.getByRole('button', { name: '📤 Submit Correction for Approval' }))
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
+      editingId: 'edit-approved-1',
+      correctionReason: 'Added / updated receipt photo',
+      photoFile: expect.any(Blob),
+    })))
+  })
 })

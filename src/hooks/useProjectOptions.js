@@ -11,7 +11,10 @@ export function useProjectOptions() {
   const { user, isDemo, projectIds } = useStore()
   const { activeCompany } = usePersistedStore()
   const companyId = activeCompany?.id
-  const projectScope = projectIds.map(String)
+  const projectScope = useMemo(
+    () => (Array.isArray(projectIds) ? projectIds.map(String) : []),
+    [projectIds]
+  )
 
   const query = useQuery({
     queryKey: ['project-options', companyId, projectScope],
@@ -29,10 +32,13 @@ export function useProjectOptions() {
   })
 
   const demoProjects = useMemo(() => isDemo ? localProjects(companyId) : [], [companyId, isDemo])
-  const availableProjects = isDemo ? demoProjects : query.data || []
-  const visibleProjects = projectScope.length
-    ? availableProjects.filter(project => projectScope.includes(String(project.id)))
-    : availableProjects
+  const visibleProjects = useMemo(() => {
+    const availableProjects = isDemo ? demoProjects : (query.data || [])
+    return projectScope.length
+      ? availableProjects.filter(project => projectScope.includes(String(project.id)))
+      : availableProjects
+  }, [demoProjects, isDemo, projectScope, query.data])
+
   return {
     projects: visibleProjects,
     error: isDemo ? null : query.error,

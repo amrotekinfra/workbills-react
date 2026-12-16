@@ -13,6 +13,7 @@ import { compressImage } from '../lib/imageCompression'
 import { askAI } from '../lib/aiClient'
 import { readLocalSlice } from '../lib/companySync'
 import { loadInventoryData, recordInventoryMovement } from '../lib/inventoryStore'
+import ReceiptImage from '../components/ReceiptImage'
 import s from './AddEntry.module.css'
 
 const PAY_MODES = ['UPI','Cash','Bank Transfer','Cheque']
@@ -59,7 +60,7 @@ export default function AddEntry() {
   const [stockMatId, setStockMatId] = useState('')
   const [stockQty, setStockQty] = useState('')
   const [showSug, setShowSug] = useState(false)
-  const camRef = useRef(), galRef = useRef()
+  const camRef = useRef(), galRef = useRef(), correctionRef = useRef()
   const previewUrlRef = useRef(null)
 
   const inventoryData = useMemo(() => loadInventoryData(activeCompany?.id), [activeCompany?.id])
@@ -107,6 +108,9 @@ export default function AddEntry() {
       // Edit existing entry
       const e = entries.find(x => x.id === editingId)
       if (!e) return
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+      previewUrlRef.current = null
+      setPhoto(null)
       const p = e.date?.split('/')
       setDate(p?.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : todayISO())
       setPerson(e.person || '')
@@ -121,6 +125,7 @@ export default function AddEntry() {
       setSelPayMode(e.payMode || 'UPI')
       if (e.partner) setSelPartner(e.partner)
       if (e.photoUrl) { setExistingPhotoUrl(e.photoUrl); setPreview(e.photoUrl) }
+      else { setExistingPhotoUrl(null); setPreview(null) }
       return
     }
 
@@ -161,19 +166,24 @@ export default function AddEntry() {
     setSelPayMode('UPI'); setEditingId(null)
   }
 
-  const handlePhoto = async f => {
-    if (!f) return
+  const handlePhoto = async (f, { announce = true } = {}) => {
+    if (!f) return false
     try {
       const compressed = await compressImage(f)
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
       const url = URL.createObjectURL(compressed.blob)
       previewUrlRef.current = url
-      setPhoto(compressed.blob)
+      const uploadFile = typeof File !== 'undefined'
+        ? new File([compressed.blob], compressed.name || 'receipt.jpg', { type: compressed.type || 'image/jpeg' })
+        : compressed.blob
+      setPhoto(uploadFile)
       setPreview(url)
       setExistingPhotoUrl(compressed.dataUrl)
-      toast(t('✓ Screenshot attached'))
+      if (announce) toast(t('✓ Screenshot attached'))
+      return true
     } catch (error) {
-      toast(error.message)
+      toast(error?.message || t('Could not attach receipt image'))
+      return false
     }
   }
 
@@ -192,18 +202,32 @@ export default function AddEntry() {
     try {
       const items = await navigator.clipboard.read()
       for (const item of items) {
-        const type = item.types.find(t => ['image/png','image/jpeg','image/webp'].includes(t))
+        const type = item.types.find(tp => tp.startsWith('image/'))
         if (!type) continue
         const blob = await item.getType(type)
-        const ext = type === 'image/jpeg' ? 'jpg' : type.split('/')[1]
-        handlePhoto(new File([blob], `pasted-screenshot-${Date.now()}.${ext}`, { type }))
-        toast(t('✓ Screenshot attached — save the entry to upload it'))
+        const ext = type === 'image/jpeg' ? 'jpg' : (type.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '')
+        const pastedFile = typeof File !== 'undefined'
+          ? new File([blob], `pasted-screenshot-${Date.now()}.${ext}`, { type })
+          : blob
+        const attached = await handlePhoto(pastedFile, { announce: false })
+        if (attached) toast(t('✓ Screenshot attached — save the entry to upload it'))
         return
       }
       toast(t('No image found in clipboard. Copy the screenshot from WhatsApp first.'))
     } catch (error) {
       toast(t('Could not read clipboard: {error}. Use Gallery instead.', { error: error.message || t('permission denied') }))
     }
+  }
+
+  const handleFormPaste = async event => {
+    const items = Array.from(event.clipboardData?.items || [])
+    const imgItem = items.find(item => item.type?.startsWith('image/'))
+    const file = imgItem?.getAsFile?.()
+      || Array.from(event.clipboardData?.files || []).find(f => f.type?.startsWith('image/'))
+    if (!file) return
+    event.preventDefault()
+    const attached = await handlePhoto(file, { announce: false })
+    if (attached) toast(t('✓ Screenshot attached — save the entry to upload it'))
   }
 
   const scanReceipt = async () => {
@@ -244,6 +268,12 @@ export default function AddEntry() {
     const amount = validateAmount(amt.replace(/,/g, ''))
     if (!amount) { toast(t('Enter a valid amount')); return }
     if (!cat)              { toast(t('Select a category')); return }
+    if (isApprovedEdit && correctionReason.trim().length < 4) {
+      toast(t('Enter a reason with at least four characters for this correction.'))
+      correctionRef.current?.focus()
+      correctionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+      return
+    }
 
     if (!editingId && !dupWarning) {
       const duplicate = findDuplicateExpense(entries, { date, person: person.trim(), amount })
@@ -300,7 +330,7 @@ export default function AddEntry() {
     : []
 
   return (
-    <div className={s.panel}>
+    <div className={s.panel} onPaste={handleFormPaste}>
       {editingId && (
         <div className={s.editBanner}>
           {isApprovedEdit
@@ -497,6 +527,7 @@ export default function AddEntry() {
           <div>
             <label className='lbl'>{t('Correction reason')}</label>
             <textarea
+              ref={correctionRef}
               className='inp'
               rows={3}
               value={correctionReason}
@@ -504,6 +535,17 @@ export default function AddEntry() {
               placeholder={t('Explain why this approved expense needs correction')}
               required
             />
+            {correctionReason.trim().length < 4 && (
+              <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                <button
+                  type="button"
+                  className={s.chip}
+                  onClick={() => setCorrectionReason(t('Added / updated receipt photo'))}
+                >
+                  📎 {t('Added / updated receipt photo')}
+                </button>
+              </div>
+            )}
             <div className={s.empNotice}>
               {t('The current approved amount stays in reports until a different owner or partner approves this correction.')}
             </div>
@@ -515,13 +557,14 @@ export default function AddEntry() {
           <label className='lbl'>{t('Receipt photo')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
           {preview ? (
             <div className={s.photoWrap}>
-              <img src={preview} alt={t('receipt')} className={s.photoImg} />
+              <ReceiptImage src={preview} alt={t('receipt')} className={s.photoImg} />
               <div className={s.photoActionsRow}>
                 {existingPhotoUrl?.startsWith('data:image/') && !isDemo && (
                   <button type="button" className={s.scanBtn} onClick={scanReceipt} disabled={scanningReceipt}>
                     {scanningReceipt ? t('Scanning…') : `✨ ${t('Scan Receipt')}`}
                   </button>
                 )}
+                <button type="button" className={s.clearPhoto} onClick={pastePhoto}>📋 {t('Paste Screenshot')}</button>
                 <button type="button" className={s.clearPhoto} onClick={clearPhoto}>✕ {t('Remove')}</button>
               </div>
             </div>

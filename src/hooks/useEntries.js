@@ -130,7 +130,8 @@ export function useEntries() {
         const queued = {
           id: queuedId,
           date, person, description, amount, category, notes, payMode,
-          existingPhotoUrl, partnerCode, editingId,
+          existingPhotoUrl: existingPhotoUrl?.startsWith('data:') ? null : (existingPhotoUrl || null),
+          partnerCode, editingId,
           advanceId: advanceId || null,
           expectedVersion: editingEntry?.version,
           photoData,
@@ -154,7 +155,7 @@ export function useEntries() {
         return 'queued'
       }
 
-      let finalPhotoUrl = existingPhotoUrl
+      let finalPhotoUrl = existingPhotoUrl?.startsWith('data:') ? null : existingPhotoUrl
       if (photoFile) {
         const ext = photoFile.name?.split('.').pop() || (photoFile.type === 'image/png' ? 'png' : 'jpg')
         const fn = makeReceiptPath(companyId, user.id, ext)
@@ -388,7 +389,7 @@ export function useEntries() {
         description: encodeDesc(row.description, { notes: row.notes, payMode: row.payMode, stage: row.stage }),
         amount: row.amount,
         category: row.category,
-        photo_url: row.existingPhotoUrl || null,
+        photo_url: row.existingPhotoUrl?.startsWith('data:') ? null : (row.existingPhotoUrl || null),
         project_id: row.projectId || null,
         advance_id: row.advanceId || null,
         created_by: user?.id || null,
@@ -402,7 +403,10 @@ export function useEntries() {
           const blob = await response.blob()
           const ext = blob.type === 'image/png' ? 'png' : 'jpg'
           const fn = makeReceiptPath(companyId, user.id, ext)
-          const { error: upErr } = await supabase.storage.from('receipts').upload(fn, blob)
+          const uploadPayload = typeof File !== 'undefined'
+            ? new File([blob], `receipt.${ext}`, { type: blob.type || 'image/jpeg' })
+            : blob
+          const { error: upErr } = await supabase.storage.from('receipts').upload(fn, uploadPayload)
           if (upErr) {
             resultError = upErr
           } else {

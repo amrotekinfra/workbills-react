@@ -37,7 +37,10 @@ export const usePersistedStore = create(
         activeCompany: co,
         activeProjectId: s.activeCompany?.id === co?.id ? s.activeProjectId : null,
       })),
-      setActiveProjectId: id => set({ activeProjectId: id || null }),
+      setActiveProjectId: id => set(s => {
+        const nextId = id || null
+        return (s.activeProjectId || null) === nextId ? s : { activeProjectId: nextId }
+      }),
       setLocale: locale => set({ locale: isSupportedLocale(locale) ? locale : 'en' }),
       clearActiveCompany:  ()  => set({ activeCompany: null, activeProjectId: null }),
       addToOfflineQueue: row => set(s => ({

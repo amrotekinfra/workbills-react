@@ -16,3 +16,18 @@ create policy "Company members can upload expense receipts"
         and u.role in ('owner', 'partner', 'employee')
     )
   );
+
+drop policy if exists "Company members can view expense receipts"
+  on storage.objects;
+create policy "Company members can view expense receipts"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'receipts'
+    and exists (
+      select 1
+      from public.users u
+      where lower(u.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+        and u.company_id::text = split_part(name, '/', 1)
+        and u.role in ('owner', 'partner', 'employee')
+    )
+  );

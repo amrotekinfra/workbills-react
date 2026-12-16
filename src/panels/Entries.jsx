@@ -5,6 +5,7 @@ import { useToast } from '../components/Toast'
 import { fmt, parseDate, getCatInfo, pCode, pName, pColor, pBg } from '../lib/supabase'
 import s from './Entries.module.css'
 import Money from '../components/Money'
+import ReceiptImage from '../components/ReceiptImage'
 import { csvDownload } from '../lib/businessTools'
 import { shareExpenseReportPdf } from '../lib/expenseReportPdf'
 import { useI18n } from '../hooks/useI18n'
@@ -462,7 +463,7 @@ export default function Entries() {
                     aria-label={t('View receipt photo')}
                     onClick={() => setPhotoViewerOpen(true)}
                   >
-                    <img src={detailEntry.photoUrl} alt={t('Receipt for {person}', { person: detailEntry.person || t('entry') })} />
+                    <ReceiptImage src={detailEntry.photoUrl} alt={t('Receipt for {person}', { person: detailEntry.person || t('entry') })} />
                   </button>
                 </div>
               )}
@@ -489,7 +490,7 @@ export default function Entries() {
             >
               ✕
             </button>
-            <img
+            <ReceiptImage
               src={detailEntry.photoUrl}
               alt={t('Receipt for {person}', { person: detailEntry.person || t('entry') })}
             />

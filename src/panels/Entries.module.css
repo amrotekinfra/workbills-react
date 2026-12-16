@@ -154,9 +154,9 @@
     max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background:rgba(0,0,0,.96);
 }
-.photoViewer { position:relative; display:grid; place-items:center; width:100%; height:100%; }
+.photoViewer { position:relative; display:grid; place-items:center; width:100%; height:100%; min-width:0; min-height:0; }
 .photoViewer img {
-  display:block; max-width:100%; max-height:100%; object-fit:contain;
+  display:block; max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain;
   user-select:none; -webkit-user-select:none;
 }
 .photoViewerClose {

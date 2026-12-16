@@ -138,14 +138,18 @@ export default function AppShell() {
   }, [authLoading, activeCompany?.id, isDemo, projects.length])
 
   useEffect(() => {
-    if (projectsLoading) return
+    if (!activeCompany?.id || projectsLoading) return
     const activeProjectExists = projects.some(project => String(project.id) === String(activeProjectId))
+    let nextProjectId = activeProjectId || null
     if (projectIds.length) {
-      if (!activeProjectExists) setActiveProjectId(projects[0]?.id || null)
+      if (!activeProjectExists) nextProjectId = projects[0]?.id || null
     } else if (activeProjectId && !activeProjectExists) {
-      setActiveProjectId(null)
+      nextProjectId = null
     }
-  }, [activeProjectId, projectIds, projects, projectsLoading, setActiveProjectId])
+    if ((nextProjectId || null) !== (activeProjectId || null)) {
+      setActiveProjectId(nextProjectId)
+    }
+  }, [activeCompany?.id, activeProjectId, projectIds, projects, projectsLoading, setActiveProjectId])
 
   // Check session once on mount — prevents premature redirect while initAuth() is async
   useEffect(() => {

@@ -149,4 +149,21 @@ describe('AppShell employee access and error recovery', () => {
     fireEvent.click(screen.getByRole('button', { name: /Back to Entries/ }))
     expect(mockSetPanel).toHaveBeenCalledWith('entries')
   })
+
+  test('does not loop setActiveProjectId when projectIds are scoped but project list is empty', async () => {
+    const setActiveProjectId = jest.fn()
+    usePersistedStore.mockReturnValue({
+      activeCompany: { id: 'co-1', name: 'Site Co', currency: 'INR', partners: [] },
+      activeProjectId: null,
+      setActiveProjectId,
+      offlineQueue: [],
+    })
+    const state = setupStore('entries')
+    state.projectIds = ['proj-1']
+
+    render(<AppShell />)
+
+    expect(await screen.findByText('Entries Panel')).toBeInTheDocument()
+    expect(setActiveProjectId).not.toHaveBeenCalled()
+  })
 })
