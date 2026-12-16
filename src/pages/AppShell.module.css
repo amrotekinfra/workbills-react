@@ -99,23 +99,24 @@
   font: 700 12px var(--ff);
 }
 
-/* On mobile, Sign Out lives in the More menu — hide it from header to avoid crowding */
+/* On mobile, Sign Out, Switch & Language live in the More sheet to keep header 1-row */
 @media (max-width: 719px) {
-  .signOutBtn { display: none; }
-  .hdrActions { gap: 5px; flex-wrap: wrap; min-width: 0; }
+  .signOutBtn,
+  .desktopOnlyHdr { display: none; }
+  .hdrActions { gap: 5px; flex-wrap: nowrap; min-width: 0; }
   .projectSelect { max-width: 150px; min-height: 36px; font-size: 16px; }
 }
 
 @media (max-width: 480px) {
   .hdr {
     height: auto;
-    min-height: calc(56px + env(safe-area-inset-top, 0px));
+    min-height: calc(52px + env(safe-area-inset-top, 0px));
     padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 8px;
-    flex-wrap: wrap;
-    gap: 6px 10px;
+    flex-wrap: nowrap;
+    gap: 8px;
   }
   .hdrLeft {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
     min-width: 0;
     gap: 8px;
   }
@@ -128,14 +129,15 @@
     white-space: nowrap;
   }
   .hdrActions {
-    width: 100%;
-    justify-content: space-between;
+    width: auto;
+    flex: 0 0 auto;
+    justify-content: flex-end;
     gap: 6px;
   }
   .projectSelect {
-    flex: 1 1 120px;
-    min-width: 0;
-    max-width: none;
+    flex: 0 1 116px;
+    min-width: 84px;
+    max-width: 128px;
   }
 }
 
@@ -666,8 +668,9 @@
 
 /* ── CoD FAB ─────────────────────────────────────────────────────────────────── */
 .codFab {
+  display: none;
   position: fixed;
-  bottom: calc(var(--mobile-nav-clearance) + 10px); right: 16px;
+  bottom: 28px; right: 28px;
   background: linear-gradient(135deg, #192a1f, #111c16);
   color: rgba(255,255,255,0.92);
   border: 1px solid rgba(255,255,255,0.1);
@@ -679,7 +682,83 @@
   transition: all var(--trans-fast);
 }
 .codFab:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(0,0,0,0.35); }
-@media (min-width: 720px) { .codFab { bottom: 28px; right: 28px; } }
+@media (min-width: 720px) { .codFab { display: inline-flex; align-items: center; gap: 6px; } }
+
+/* ── Badges, More Tools & Auth Skeleton ── */
+.navBadge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.nIcon { position: relative; }
+.navDot {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1.5px solid var(--surface);
+}
+.moreIcon { position: relative; }
+.moreBadge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.moreToolsRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 0 8px;
+}
+.authSkeleton {
+  min-height: 100dvh;
+  background: var(--bg);
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.skelHdr,
+.skelCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--rs);
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+}
+.skelAvatar { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; }
+.skelIcon { width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0; }
+.skelCol { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.skelLineLg { height: 14px; width: 65%; }
+.skelLineSm { height: 11px; width: 40%; }
+.skelBadge { font-size: 16px; flex-shrink: 0; }
+.skelList { display: grid; gap: 10px; }
 
 /* ── CoD modal ───────────────────────────────────────────────────────────────── */
 .codOverlay {

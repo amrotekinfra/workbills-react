@@ -403,4 +403,11 @@ describe('AddEntry panel', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Photo upload failed: bucket permission denied')
   })
+
+  test('increments amount with quick amount chips', () => {
+    render(<AddEntry />)
+    fireEvent.click(screen.getByRole('button', { name: '+₹500' }))
+    fireEvent.click(screen.getByRole('button', { name: '+₹1,000' }))
+    expect(screen.getByPlaceholderText('0')).toHaveValue('1500')
+  })
 })

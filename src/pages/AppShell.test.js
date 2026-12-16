@@ -166,4 +166,13 @@ describe('AppShell employee access and error recovery', () => {
     expect(await screen.findByText('Entries Panel')).toBeInTheDocument()
     expect(setActiveProjectId).not.toHaveBeenCalled()
   })
+
+  test('provides balanced employee bottom navigation with Workers and Journal tabs', async () => {
+    setupStore('entries')
+    render(<AppShell />)
+
+    expect(await screen.findByText('Entries Panel')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Workers/i }).length).toBeGreaterThanOrEqual(2)
+    expect(screen.getAllByRole('button', { name: /Journal/i }).length).toBeGreaterThanOrEqual(2)
+  })
 })

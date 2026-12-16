@@ -77,11 +77,18 @@ const NAV_ITEMS = [
   { id:'compliance', icon:'📑', label:'Compliance Docs', group:'tools' },
 ]
 
-const BOTTOM_NAV = [
+const BOTTOM_NAV_MANAGER = [
   { id:'add',     icon:'＋', label:'Add'     },
   { id:'entries', icon:'📋', label:'Entries' },
   { id:'summary', icon:'📊', label:'Summary' },
   { id:'dash',    icon:'📅', label:'Daily'   },
+]
+
+const BOTTOM_NAV_EMPLOYEE = [
+  { id:'add',     icon:'＋', label:'Add'     },
+  { id:'entries', icon:'📋', label:'Entries' },
+  { id:'journal', icon:'📓', label:'Journal' },
+  { id:'subs',    icon:'👷', label:'Workers' },
 ]
 
 const canAccessPanel = (id, role, isDemo) => {
@@ -198,8 +205,13 @@ export default function AppShell() {
     const syncFromBrowser = () => {
       if (navigator.onLine && offlineQueue.length > 0) syncOfflineQueue()
     }
+    const openCod = () => setShowCod(true)
     window.addEventListener('wb-offline-sync', syncFromBrowser)
-    return () => window.removeEventListener('wb-offline-sync', syncFromBrowser)
+    window.addEventListener('wb-open-cod', openCod)
+    return () => {
+      window.removeEventListener('wb-offline-sync', syncFromBrowser)
+      window.removeEventListener('wb-open-cod', openCod)
+    }
   }, [offlineQueue.length, syncOfflineQueue])
 
   useEffect(() => {
@@ -272,8 +284,35 @@ export default function AppShell() {
     }
   }
 
-  if ((authLoading || !authReady) && !isDemo) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100dvh',background:'#f2ede6',fontSize:28}}>⏳</div>
+  if ((authLoading || !authReady) && !isDemo) {
+    return (
+      <div className={s.authSkeleton} aria-busy="true" aria-label={t('Loading WorkBills…')}>
+        <div className={s.skelHdr}>
+          <div className={`skel ${s.skelAvatar}`} />
+          <div className={s.skelCol}>
+            <div className={`skel ${s.skelLineLg}`} />
+            <div className={`skel ${s.skelLineSm}`} />
+          </div>
+          <span className={s.skelBadge}>⏳</span>
+        </div>
+        <div className={s.skelList}>
+          {[0, 1, 2, 3].map(idx => (
+            <div key={idx} className={s.skelCard}>
+              <div className={`skel ${s.skelIcon}`} />
+              <div className={s.skelCol}>
+                <div className={`skel ${s.skelLineLg}`} />
+                <div className={`skel ${s.skelLineSm}`} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
   if (!activeCompany && !isDemo) return null
+
+  const pendingCount = entries.filter(e => e.status === 'pending').length
+  const bottomItems = role === 'employee' ? BOTTOM_NAV_EMPLOYEE : BOTTOM_NAV_MANAGER
 
   let rawPartners = activeCompany?.partners || []
   if (typeof rawPartners === 'string') {
@@ -341,12 +380,12 @@ export default function AppShell() {
               <span className={s.liveDot}/>{t('Demo')}
             </button>
           )}
-          {!isDemo && <button className={s.switchBtn} onClick={() => nav('/login')}>⇄ {t('Switch')}</button>}
+          {!isDemo && <button className={`${s.switchBtn} ${s.desktopOnlyHdr}`} onClick={() => nav('/login')}>⇄ {t('Switch')}</button>}
           <ErrorBoundary fallback={null}>
             <AlertsBell onNavigate={go} />
           </ErrorBoundary>
-          <LanguageSelect />
-          <button className={s.helpBtn} aria-label={t('Help')} onClick={() => setMoreOpen(v=>!v)}>?</button>
+          <span className={s.desktopOnlyHdr}><LanguageSelect /></span>
+          <button className={`${s.helpBtn} ${s.desktopOnlyHdr}`} aria-label={t('Help')} onClick={() => setMoreOpen(v=>!v)}>?</button>
           <button className={s.signOutBtn} onClick={logout}>{t('Sign out')}</button>
         </div>
       </header>
@@ -373,6 +412,9 @@ export default function AppShell() {
                     >
                       <span className={s.sideIcon}>{item.icon}</span>
                       <span className={s.sideLbl}>{t(item.label)}</span>
+                      {item.id === 'approvals' && pendingCount > 0 && ROLE.canApprove(role) && (
+                        <span className={s.navBadge}>{pendingCount}</span>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -409,7 +451,7 @@ export default function AppShell() {
 
       {/* ── Mobile bottom nav ── */}
       <nav className={s.bnav}>
-        {BOTTOM_NAV.map(item => {
+        {bottomItems.map(item => {
           if (!canAccessPanel(item.id, role, isDemo)) return null
           return (
             <button key={item.id} className={s.nBtn+(panel===item.id?' '+s.nActive:'')} onClick={()=>go(item.id)}>
@@ -419,7 +461,10 @@ export default function AppShell() {
           )
         })}
         <button className={s.nBtn+(moreOpen?' '+s.nActive:'')} onClick={()=>setMoreOpen(v=>!v)}>
-          <span className={s.nIcon}>⋯</span>
+          <span className={s.nIcon}>
+            ⋯
+            {pendingCount > 0 && ROLE.canApprove(role) && <span className={s.navDot} aria-hidden="true" />}
+          </span>
           <span className={s.nLbl}>{t('More')}</span>
         </button>
       </nav>
@@ -430,16 +475,29 @@ export default function AppShell() {
           <div className={s.overlay} onClick={()=>setMoreOpen(false)} />
           <div className={s.moreMenu}>
             <div className={s.moreGrid}>
-              {NAV_ITEMS.filter(n=>!['add','entries','summary','dash'].includes(n.id))
+              {NAV_ITEMS.filter(n => !bottomItems.some(b => b.id === n.id))
                 .filter(n => canAccessPanel(n.id, role, isDemo))
                 .map(item=>(
                 <button key={item.id} className={s.moreItem} onClick={()=>go(item.id)}>
-                  <span className={s.moreIcon}>{item.icon}</span>
+                  <span className={s.moreIcon}>
+                    {item.icon}
+                    {item.id === 'approvals' && pendingCount > 0 && ROLE.canApprove(role) && (
+                      <span className={s.moreBadge}>{pendingCount}</span>
+                    )}
+                  </span>
                   <span className={s.moreLbl}>{t(item.label)}</span>
                 </button>
               ))}
             </div>
             <div className={s.moreDivider}/>
+            <div className={s.moreToolsRow}>
+              <LanguageSelect />
+              {!isDemo && (
+                <button type="button" className={s.switchBtn} onClick={() => { setMoreOpen(false); nav('/login') }}>
+                  ⇄ {t('Switch')}
+                </button>
+              )}
+            </div>
             <button className={s.signOutMenu} onClick={logout}>{t('Sign out')}</button>
           </div>
         </>

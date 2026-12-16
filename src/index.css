@@ -505,3 +505,37 @@ button{border-radius:12px}
 @media (min-width:768px) and (max-width:1023px){
  .container,.content,.page{padding-inline:24px!important;}
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111613;
+    --bg-2: #0c100e;
+    --surface: #18201b;
+    --surface-2: #1e2822;
+    --surface-3: #243029;
+    --border: #314037;
+    --border-2: #28352d;
+    --border-3: #212c25;
+    --txt: #eef4f0;
+    --txt2: #c5d4cb;
+    --txt3: #8fa397;
+    --txt4: #64786d;
+    --brand-lt: rgba(74, 182, 124, 0.16);
+    --brand-md: rgba(74, 182, 124, 0.36);
+    --brand-xlt: rgba(74, 182, 124, 0.09);
+    --accent-lt: rgba(240, 168, 40, 0.16);
+    --accent-md: rgba(240, 168, 40, 0.36);
+    --green-lt: rgba(22, 163, 74, 0.16);
+    --red-lt: rgba(220, 38, 38, 0.18);
+    --blue-lt: rgba(37, 99, 235, 0.18);
+    --yellow-lt: rgba(202, 138, 4, 0.18);
+  }
+  body {
+    background: var(--bg);
+    color: var(--txt);
+  }
+  .toast {
+    background: #eef4f0;
+    color: #111613;
+  }
+}

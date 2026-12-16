@@ -86,12 +86,23 @@
 
 /* ── Summary strip ── */
 .strip {
-  display: flex; justify-content: space-between; align-items: center;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
   padding: 9px 18px;
   border-bottom: 1px solid var(--border-2);
   background: var(--surface);
 }
 .stripCt  { font-size: 13px; font-weight: 700; color: var(--txt3); }
+.stripRight { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.codPill {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--txt2);
+  font: 700 12px var(--ff);
+  cursor: pointer;
+}
 .stripTot { font-family: var(--ff-display); font-size: 16px; font-weight: 700; color: var(--accent); letter-spacing: -.03em; }
 
 /* ── Bulk bar ── */
@@ -148,6 +159,16 @@
 .detailReceipt h4 { margin:0 0 8px; color:var(--txt2); font-size:14px; }
 .detailPhotoButton { display:block; width:100%; padding:0; border:0; background:none; cursor:zoom-in; }
 .detailReceipt img { display:block; width:100%; max-height:55vh; object-fit:contain; border:1px solid var(--border-2); border-radius:10px; background:var(--surface-3); }
+.detailActions {
+  display:flex; gap:10px; flex:0 0 auto;
+  padding:12px 20px; border-top:1px solid var(--border-2); background:var(--surface);
+}
+.detailActionEdit,
+.detailActionVoid {
+  flex:1; min-height:44px; border-radius:10px; font:700 14px var(--ff); cursor:pointer;
+}
+.detailActionEdit { border:1px solid var(--border); background:var(--blue-lt); color:var(--blue); }
+.detailActionVoid { border:1px solid var(--red-md); background:var(--red-lt); color:var(--red); }
 .photoViewerBackdrop {
   position:fixed; inset:0; z-index:1400; display:grid; place-items:center;
   padding:max(68px, calc(env(safe-area-inset-top) + 56px)) max(12px, env(safe-area-inset-right))
@@ -252,6 +273,11 @@
 }
 .pend { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 100px; background: var(--blue-lt); color: var(--blue); }
 .rej  { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 100px; background: var(--red-lt); color: var(--red); }
+.stageTag,
+.receiptTag {
+  font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 100px;
+  background: var(--surface-3); color: var(--txt2); border: 1px solid var(--border-2);
+}
 
 /* Right: amount — CRISP & PROMINENT */
 .right  { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex-shrink: 0; }

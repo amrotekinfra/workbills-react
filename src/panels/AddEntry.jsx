@@ -385,6 +385,50 @@ export default function AddEntry() {
           </div>
         )}
 
+        {/* Amount + Category hero */}
+        <div className={s.heroEntryCard}>
+          <div>
+            <label className='lbl'>{t('Amount ({currency})', { currency: sym })}</label>
+            <input className='inp' type='text' inputMode='decimal' placeholder={t('0')} value={amt}
+              onChange={e => {
+                const entered = e.target.value.replace(/[^0-9.,]/g, '')
+                const decimalIndex = entered.indexOf('.')
+                const value = decimalIndex < 0
+                  ? entered
+                  : `${entered.slice(0, decimalIndex + 1)}${entered.slice(decimalIndex + 1).replace(/\./g, '')}`
+                setAmt(value)
+                setDupWarning(null)
+              }}
+              style={{ fontSize: 22, fontWeight: 800, letterSpacing: '-.5px' }} />
+            <div className={s.quickAmtRow}>
+              {[500, 1000, 5000].map(inc => (
+                <button
+                  key={inc}
+                  type="button"
+                  className={s.quickAmtChip}
+                  onClick={() => {
+                    const current = parseFloat((amt || '0').replace(/,/g, '')) || 0
+                    setAmt(String(Math.round((current + inc) * 100) / 100))
+                    setDupWarning(null)
+                  }}
+                >
+                  +{sym}{inc.toLocaleString('en-IN')}
+                </button>
+              ))}
+            </div>
+            {amt && !isNaN(parseFloat(amt.replace(/,/g, ''))) && (
+              <div className={s.amtPreview}>{fmt(parseFloat(amt.replace(/,/g, '')), sym)}</div>
+            )}
+          </div>
+
+          <div><label className='lbl'>{t('Category')}</label>
+            <select className='inp' value={cat} onChange={e => setCat(e.target.value)}>
+              <option value=''>{t('Select category…')}</option>
+              {allCats.map(c => <option key={c.n} value={c.n}>{c.e} {t(c.n)}</option>)}
+            </select>
+          </div>
+        </div>
+
         {/* Person with autocomplete */}
         <div style={{ position: 'relative' }}>
           <label className='lbl'>{t('Person / Company')}</label>
@@ -405,25 +449,6 @@ export default function AddEntry() {
         <div><label className='lbl'>{t('Description')}</label>
           <input className='inp' placeholder={t('e.g. 50 bags OPC cement')} value={desc} onChange={e => setDesc(e.target.value)} /></div>
 
-        {/* Amount */}
-        <div>
-          <label className='lbl'>{t('Amount ({currency})', { currency: sym })}</label>
-          <input className='inp' type='text' inputMode='decimal' placeholder={t('0')} value={amt}
-            onChange={e => {
-              const entered = e.target.value.replace(/[^0-9.,]/g, '')
-              const decimalIndex = entered.indexOf('.')
-              const value = decimalIndex < 0
-                ? entered
-                : `${entered.slice(0, decimalIndex + 1)}${entered.slice(decimalIndex + 1).replace(/\./g, '')}`
-              setAmt(value)
-              setDupWarning(null)
-            }}
-            style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-.5px' }} />
-          {amt && !isNaN(parseFloat(amt.replace(/,/g, ''))) && (
-            <div className={s.amtPreview}>{fmt(parseFloat(amt.replace(/,/g, '')), sym)}</div>
-          )}
-        </div>
-
         {/* Pay mode */}
         <div>
           <label className='lbl'>{t('Payment mode')}</label>
@@ -432,14 +457,6 @@ export default function AddEntry() {
               <button key={m} className={s.chip + (selPayMode === m ? ' ' + s.chipSel : '')} onClick={() => setSelPayMode(m)}>{t(m)}</button>
             ))}
           </div>
-        </div>
-
-        {/* Category */}
-        <div><label className='lbl'>{t('Category')}</label>
-          <select className='inp' value={cat} onChange={e => setCat(e.target.value)}>
-            <option value=''>{t('Select category…')}</option>
-            {allCats.map(c => <option key={c.n} value={c.n}>{c.e} {t(c.n)}</option>)}
-          </select>
         </div>
 
         <div>
@@ -573,7 +590,7 @@ export default function AddEntry() {
                     {scanningReceipt ? t('Scanning…') : `✨ ${t('Scan Receipt')}`}
                   </button>
                 )}
-                <button type="button" className={s.clearPhoto} onClick={pastePhoto}>📋 {t('Paste Screenshot')}</button>
+                <button type="button" className={s.pastePhotoBtn} onClick={pastePhoto}>📋 {t('Paste Screenshot')}</button>
                 <button type="button" className={s.clearPhoto} onClick={clearPhoto}>✕ {t('Remove')}</button>
               </div>
             </div>
@@ -609,17 +626,19 @@ export default function AddEntry() {
         )}
 
         {/* Save */}
-        <button className='btn-amber' onClick={submit} disabled={isSaving} style={{marginTop:8}}>
-          {isSaving ? t('Saving…')
-            : dupWarning ? t('⚠️ Save Duplicate Anyway')
-            : isEmp && employeeNeedsApproval ? t('📤 Submit for Approval')
-            : isApprovedEdit ? t('📤 Submit Correction for Approval')
-            : isManager && !editingId ? t('📤 Submit for Approval')
-            : editingId ? t('✓ Update Entry') : t('💾 Save Entry')}
-        </button>
-        {editingId && (
-          <button className='btn-ghost' onClick={() => { resetForm(); setEditingId(null) }} style={{marginTop:8}}>{t('Cancel')}</button>
-        )}
+        <div className={s.stickyActions}>
+          <button className='btn-amber' onClick={submit} disabled={isSaving}>
+            {isSaving ? t('Saving…')
+              : dupWarning ? t('⚠️ Save Duplicate Anyway')
+              : isEmp && employeeNeedsApproval ? t('📤 Submit for Approval')
+              : isApprovedEdit ? t('📤 Submit Correction for Approval')
+              : isManager && !editingId ? t('📤 Submit for Approval')
+              : editingId ? t('✓ Update Entry') : t('💾 Save Entry')}
+          </button>
+          {editingId && (
+            <button className='btn-ghost' onClick={() => { resetForm(); setEditingId(null) }} style={{marginTop:8}}>{t('Cancel')}</button>
+          )}
+        </div>
       </div>
     </div>
   )

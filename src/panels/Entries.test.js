@@ -278,4 +278,58 @@ describe('Entries filters', () => {
     expect(screen.getAllByText('Edit')).toHaveLength(1)
     expect(screen.getAllByText('Void')).toHaveLength(1)
   })
+
+  test('provides direct Edit and Void actions inside entry details modal', () => {
+    useStore.mockReturnValue({
+      entries: [
+        { id: 'detail-1', date: '03/12/2026', person: 'Metro Hardware', description: 'Pipes', amount: 1500, category: 'Materials', stage: 'Plumbing', status: 'pending', created_by: 'owner-1' },
+      ],
+      role: 'owner',
+      user: { id: 'owner-1' },
+      customCats: [],
+      filterPartner: 'all',
+      filterMonth: null,
+      searchQ: '',
+      isFetching: false,
+      ...setters,
+    })
+
+    render(<Entries />)
+    expect(screen.getByText(/Pending/)).toBeInTheDocument()
+    expect(screen.getByText(/Plumbing/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('Metro Hardware'))
+    const dialog = screen.getByRole('dialog')
+    const editBtn = Array.from(dialog.querySelectorAll('button')).find(b => b.textContent.includes('Edit'))
+    fireEvent.click(editBtn)
+    expect(setters.setEditingId).toHaveBeenCalledWith('detail-1')
+    expect(setters.setPanel).toHaveBeenCalledWith('add')
+
+    fireEvent.click(screen.getByText('Metro Hardware'))
+    const reopenedDialog = screen.getByRole('dialog')
+    const voidBtn = Array.from(reopenedDialog.querySelectorAll('button')).find(b => b.textContent.includes('Void'))
+    fireEvent.click(voidBtn)
+    expect(screen.getByRole('dialog')).toHaveTextContent(/Void 1 expense/i)
+  })
+
+  test('shows quick Reset filters button inside empty state when filters return no results', () => {
+    useStore.mockReturnValue({
+      entries: [
+        { id: '1', date: '03/12/2026', person: 'Cement Depot', amount: 1000, category: 'Materials', status: 'approved' },
+      ],
+      role: 'owner',
+      user: { id: 'owner-1' },
+      customCats: [],
+      filterPartner: 'all',
+      filterMonth: null,
+      searchQ: 'nonexistent-query',
+      isFetching: false,
+      ...setters,
+    })
+
+    render(<Entries />)
+    expect(screen.getByText('No results')).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reset filters' }).at(-1))
+    expect(setters.setSearchQ).toHaveBeenCalledWith('')
+  })
 })

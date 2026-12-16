@@ -16,7 +16,7 @@ export default function Entries() {
   const { t, locale } = useI18n()
   const toast = useToast()
   const { activeCompany } = usePersistedStore()
-  const { entries, role, user, customCats, filterPartner, filterMonth, searchQ,
+  const { entries, role, isDemo, user, customCats, filterPartner, filterMonth, searchQ,
           setFilterPartner, setFilterMonth, setSearchQ, setPanel, setEditingId, isFetching } = useStore()
   const { remove, bulkDelete, refetch } = useEntries()
   const cfg = partnerConfig(activeCompany)
@@ -119,6 +119,13 @@ export default function Entries() {
   const grouped = filtered.reduce((a, e) => { (a[e.date||'?'] = a[e.date||'?']||[]).push(e); return a }, {})
   const dates   = Object.keys(grouped).sort((a,b) => parseDate(b)-parseDate(a))
   const total   = filtered.reduce((s,e) => s+(e.amount||0), 0)
+  const todayStr = (() => {
+    const now = new Date()
+    return `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`
+  })()
+  const todayTotal = entries
+    .filter(e => e.date === todayStr && e.status !== 'rejected')
+    .reduce((sum, e) => sum + (e.amount || 0), 0)
   const hasActiveFilters = Boolean(
     searchQ || filterMonth || filterPartner !== 'all' || statusFilter !== 'all'
     || categoryFilter !== 'all' || filterWeek !== 'all' || missingReceiptOnly
@@ -345,10 +352,21 @@ export default function Entries() {
       )}
 
       {/* Summary strip */}
-      {filtered.length > 0 && (
+      {(filtered.length > 0 || (todayTotal > 0 && !isDemo)) && (
         <div className={s.strip}>
           <span className={s.stripCt}>{t('{count} entries', { count: filtered.length })}</span>
-          <span className={s.stripTot}><Money amount={total} sym={sym} size='md' /></span>
+          <div className={s.stripRight}>
+            {todayTotal > 0 && !isDemo && (
+              <button
+                type="button"
+                className={s.codPill}
+                onClick={() => window.dispatchEvent(new Event('wb-open-cod'))}
+              >
+                📋 {t('Today')}: {fmt(todayTotal, sym)}
+              </button>
+            )}
+            {filtered.length > 0 && <span className={s.stripTot}><Money amount={total} sym={sym} size='md' /></span>}
+          </div>
         </div>
       )}
 
@@ -364,7 +382,15 @@ export default function Entries() {
 
       {/* List */}
       {filtered.length === 0 ? (
-        <div className='empty'><div className='icon'>{searchQ?'🔍':'📋'}</div><p>{searchQ?t('No results'):t('No entries yet')}</p></div>
+        <div className='empty'>
+          <div className='icon'>{hasActiveFilters ? '🔍' : '📋'}</div>
+          <p>{hasActiveFilters ? t('No results') : t('No entries yet')}</p>
+          {hasActiveFilters && (
+            <button type="button" className="btn-ghost" style={{ width: 'auto', margin: '12px auto 0', padding: '8px 16px' }} onClick={clearFilters}>
+              {t('Reset filters')}
+            </button>
+          )}
+        </div>
       ) : (
         <div>
           {dates.map(dk => {
@@ -473,6 +499,37 @@ export default function Entries() {
                 </div>
               )}
             </div>
+            {(canEditEntry(detailEntry) || canDeleteEntry(detailEntry)) && (
+              <div className={s.detailActions}>
+                {canEditEntry(detailEntry) && (
+                  <button
+                    type="button"
+                    className={s.detailActionEdit}
+                    onClick={() => {
+                      const entryId = detailEntry.id
+                      closeDetails()
+                      setEditingId(entryId)
+                      setPanel('add')
+                    }}
+                  >
+                    ✏️ {t('Edit')}
+                  </button>
+                )}
+                {canDeleteEntry(detailEntry) && (
+                  <button
+                    type="button"
+                    className={s.detailActionVoid}
+                    onClick={() => {
+                      const entryId = detailEntry.id
+                      closeDetails()
+                      requestVoid([entryId])
+                    }}
+                  >
+                    🧾 {t('Void')}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </>
       )}
@@ -585,10 +642,11 @@ function EntryRow({ entry, cfg, co, sym, customCats, canEdit, canDelete, bulkMod
           {entry.description && <div className={s.desc}>{entry.description}</div>}
           <div className={s.meta}>
             <span className={s.catTag} style={{background:info.c+'18',color:info.c}}>{info.e} {t(entry.category)}</span>
+            {entry.stage && <span className={s.stageTag}>🏗️ {t(entry.stage)}</span>}
             {entry.payMode && entry.payMode!=='UPI' && <span className={s.payTag}>{t(entry.payMode)}</span>}
-            {entry.status==='pending'  && <span className={s.pend}>⏳</span>}
-            {entry.status==='rejected' && <span className={s.rej}>✕</span>}
-            {entry.photoUrl && <span>📎</span>}
+            {entry.status==='pending'  && <span className={s.pend}>⏳ {t('Pending')}</span>}
+            {entry.status==='rejected' && <span className={s.rej}>✕ {t('Rejected')}</span>}
+            {entry.photoUrl && <span className={s.receiptTag}>📎 {t('Receipt')}</span>}
           </div>
         </div>
         <div className={s.right}>
