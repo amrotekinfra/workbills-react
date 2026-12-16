@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore, usePersistedStore, ROLE } from '../store'
 import { useEntries } from '../hooks/useEntries'
@@ -8,35 +8,36 @@ import { useToast } from '../components/Toast'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import { supabase } from '../lib/supabase'
+import { lazyWithRetry } from '../lib/lazyWithRetry'
 import DemoWelcome from '../components/DemoWelcome'
+import CashAdvanceOverview from '../components/CashAdvanceOverview'
 import AddEntry   from '../panels/AddEntry'
 import Entries    from '../panels/Entries'
-const Summary    = lazy(() => import('../panels/Summary'))
-const DailyDash  = lazy(() => import('../panels/DailyDash'))
-const Approvals  = lazy(() => import('../panels/Approvals'))
-const Budget     = lazy(() => import('../panels/Budget'))
-const Categories = lazy(() => import('../panels/Categories'))
-const Projects   = lazy(() => import('../panels/Projects'))
-const Team       = lazy(() => import('../panels/Team'))
-const Workers    = lazy(() => import('../panels/Workers'))
-const Templates  = lazy(() => import('../panels/Templates'))
-const WA         = lazy(() => import('../panels/WA'))
-const SharePanel = lazy(() => import('../panels/Share'))
-const Vendors    = lazy(() => import('../panels/Vendors'))
-const Invoice = lazy(() => import('../panels/Invoice'))
-const PaidPurchases = lazy(() => import('../panels/PaidPurchases'))
-const CashAdvances = lazy(() => import('../panels/CashAdvances'))
-const CashAdvanceOverview = lazy(() => import('../components/CashAdvanceOverview'))
-const Inventory = lazy(() => import('../panels/Inventory'))
-const AddIncome  = lazy(() => import('../panels/AddIncome'))
-const IncomeLedger = lazy(() => import('../panels/IncomeLedger'))
-const PnL        = lazy(() => import('../panels/PnL'))
-const Journal    = lazy(() => import('../panels/Journal'))
-const GSTLedger = lazy(() => import('../panels/GSTLedger'))
-const EquipmentTracker = lazy(() => import('../panels/EquipmentTracker'))
-const AuditLog = lazy(() => import('../panels/AuditLog'))
-const AI = lazy(() => import('../panels/AI'))
-const ComplianceDocuments = lazy(() => import('../panels/ComplianceDocuments'))
+const Summary    = lazyWithRetry(() => import('../panels/Summary'))
+const DailyDash  = lazyWithRetry(() => import('../panels/DailyDash'))
+const Approvals  = lazyWithRetry(() => import('../panels/Approvals'))
+const Budget     = lazyWithRetry(() => import('../panels/Budget'))
+const Categories = lazyWithRetry(() => import('../panels/Categories'))
+const Projects   = lazyWithRetry(() => import('../panels/Projects'))
+const Team       = lazyWithRetry(() => import('../panels/Team'))
+const Workers    = lazyWithRetry(() => import('../panels/Workers'))
+const Templates  = lazyWithRetry(() => import('../panels/Templates'))
+const WA         = lazyWithRetry(() => import('../panels/WA'))
+const SharePanel = lazyWithRetry(() => import('../panels/Share'))
+const Vendors    = lazyWithRetry(() => import('../panels/Vendors'))
+const Invoice = lazyWithRetry(() => import('../panels/Invoice'))
+const PaidPurchases = lazyWithRetry(() => import('../panels/PaidPurchases'))
+const CashAdvances = lazyWithRetry(() => import('../panels/CashAdvances'))
+const Inventory = lazyWithRetry(() => import('../panels/Inventory'))
+const AddIncome  = lazyWithRetry(() => import('../panels/AddIncome'))
+const IncomeLedger = lazyWithRetry(() => import('../panels/IncomeLedger'))
+const PnL        = lazyWithRetry(() => import('../panels/PnL'))
+const Journal    = lazyWithRetry(() => import('../panels/Journal'))
+const GSTLedger = lazyWithRetry(() => import('../panels/GSTLedger'))
+const EquipmentTracker = lazyWithRetry(() => import('../panels/EquipmentTracker'))
+const AuditLog = lazyWithRetry(() => import('../panels/AuditLog'))
+const AI = lazyWithRetry(() => import('../panels/AI'))
+const ComplianceDocuments = lazyWithRetry(() => import('../panels/ComplianceDocuments'))
 import StubPanel  from '../panels/StubPanel'
 import { useProjectOptions } from '../hooks/useProjectOptions'
 import { useI18n } from '../hooks/useI18n'
@@ -270,7 +271,12 @@ export default function AppShell() {
   if ((authLoading || !authReady) && !isDemo) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100dvh',background:'#f2ede6',fontSize:28}}>⏳</div>
   if (!activeCompany && !isDemo) return null
 
-  const partnerLine = (activeCompany?.partners || []).map(p => p.name || p).join(' & ')
+  let rawPartners = activeCompany?.partners || []
+  if (typeof rawPartners === 'string') {
+    try { rawPartners = JSON.parse(rawPartners || '[]') } catch { rawPartners = [] }
+  }
+  const partnerList = Array.isArray(rawPartners) ? rawPartners : []
+  const partnerLine = partnerList.map(p => p?.name || p).filter(Boolean).join(' & ')
     + ' · ' + (activeCompany?.currency || 'INR')
 
   const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
@@ -332,7 +338,9 @@ export default function AppShell() {
             </button>
           )}
           {!isDemo && <button className={s.switchBtn} onClick={() => nav('/login')}>⇄ {t('Switch')}</button>}
-          <AlertsBell onNavigate={go} />
+          <ErrorBoundary fallback={null}>
+            <AlertsBell onNavigate={go} />
+          </ErrorBoundary>
           <LanguageSelect />
           <button className={s.helpBtn} aria-label={t('Help')} onClick={() => setMoreOpen(v=>!v)}>?</button>
           <button className={s.signOutBtn} onClick={logout}>{t('Sign out')}</button>

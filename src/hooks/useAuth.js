@@ -7,6 +7,9 @@ import { checkRateLimit, recordFailedAttempt, resetRateLimit, getCountdownString
 import { findCompanyForUser } from '../lib/authCompany'
 
 let inFlightShowApp = null
+let authListenerCount = 0
+let authSubscription = null
+let latestAuthCallbacks = null
 
 export function useAuth() {
   const navigate = useNavigate()
@@ -42,6 +45,17 @@ export function useAuth() {
     if (!user?.id) return Promise.resolve()
     if (inFlightShowApp?.userId === user.id) return inFlightShowApp.promise
 
+    const storeSnapshot = typeof useStore.getState === 'function' ? useStore.getState() : null
+    const persistedSnapshot = typeof usePersistedStore.getState === 'function' ? usePersistedStore.getState() : null
+    const alreadyInitialized = Boolean(
+      storeSnapshot?.user?.id === user.id
+      && storeSnapshot?.authReady
+      && persistedSnapshot?.activeCompany?.id
+      && !storeSnapshot?.isDemo
+      && window.location.pathname !== '/login'
+    )
+    if (alreadyInitialized) return Promise.resolve()
+
     const promise = (async () => {
       setAuthReady(false)
       setUser(user)
@@ -49,7 +63,8 @@ export function useAuth() {
       setProjectIds([])
 
       const superAdminEmail = SUPER_ADMIN_EMAIL || ''
-      if (superAdminEmail && user.email.trim().toLowerCase() === superAdminEmail.toLowerCase()) {
+      const userEmail = user.email?.trim().toLowerCase() || ''
+      if (superAdminEmail && userEmail === superAdminEmail.toLowerCase()) {
         navigate('/admin', { replace: true })
         return
       }
@@ -186,25 +201,41 @@ export function useAuth() {
   }, [setIsDemo, setProjectIds, setUser, setRole, setActiveCompany, setEntries, navigate])
 
   // ── Auth state listener ─────────────────────────────────────
-  // Only handle SIGNED_IN (OAuth callback) — NOT TOKEN_REFRESHED or INITIAL_SESSION
-  // which are already covered by initAuth() above.
+  // Register a single global listener across mounted components so OAuth
+  // callbacks never trigger duplicate showApp/authReady teardowns.
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        if (event === 'SIGNED_IN' && session?.user) {
-          const signedInUser = session.user
-          window.setTimeout(() => {
-            showApp(signedInUser)
-              .catch(() => navigate('/login', { replace: true }))
-              .finally(() => setAuthReady(true))
-          }, 0)
+    latestAuthCallbacks = { showApp, setAuthReady, navigate }
+    authListenerCount += 1
+
+    if (!authSubscription) {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(
+        (event, session) => {
+          const handlers = latestAuthCallbacks
+          if (!handlers) return
+          if (event === 'SIGNED_IN' && session?.user) {
+            const signedInUser = session.user
+            window.setTimeout(() => {
+              latestAuthCallbacks?.showApp(signedInUser)
+                .catch(() => latestAuthCallbacks?.navigate('/login', { replace: true }))
+                .finally(() => latestAuthCallbacks?.setAuthReady(true))
+            }, 0)
+          }
+          if (event === 'SIGNED_OUT') {
+            handlers.setAuthReady(true)
+          }
         }
-        if (event === 'SIGNED_OUT') {
-          setAuthReady(true)
-        }
+      )
+      authSubscription = subscription
+    }
+
+    return () => {
+      authListenerCount = Math.max(0, authListenerCount - 1)
+      if (authListenerCount === 0 && authSubscription) {
+        authSubscription.unsubscribe()
+        authSubscription = null
+        latestAuthCallbacks = null
       }
-    )
-    return () => subscription.unsubscribe()
+    }
   }, [showApp, setAuthReady, navigate])
 
   return { initAuth, loginGoogle, logout, loadDemo }

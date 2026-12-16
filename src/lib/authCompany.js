@@ -19,10 +19,15 @@ export const findCompanyForUser = async ({
   storage = globalThis.localStorage,
 }) => {
   try {
+    const email = (user?.email || '').trim().toLowerCase()
+    if (!email) {
+      setProjectIds([])
+      return null
+    }
     const { data: rows, error: usersError } = await supabase
       .from('users')
       .select('company_id, role, project_ids')
-      .eq('email', user.email.toLowerCase())
+      .eq('email', email)
 
     if (usersError) console.error('[findCompany] DB error (safe)')
 
@@ -49,7 +54,7 @@ export const findCompanyForUser = async ({
 
     const localCompanies = JSON.parse(storage.getItem('wb_companies') || '[]')
     const match = localCompanies.find(company =>
-      company.ownerEmail?.toLowerCase() === user.email.toLowerCase()
+      company.ownerEmail?.toLowerCase() === email
       && (!preferredSlug || company.slug === preferredSlug)
     )
     if (match) {

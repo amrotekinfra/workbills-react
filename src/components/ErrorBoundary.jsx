@@ -1,4 +1,5 @@
 import React from 'react'
+import { isChunkLoadError } from '../lib/lazyWithRetry'
 import s from './ErrorBoundary.module.css'
 
 export class ErrorBoundary extends React.Component {
@@ -26,11 +27,16 @@ export class ErrorBoundary extends React.Component {
         tags: { component: 'ErrorBoundary' }
       })
     }
-    console.error('[ErrorBoundary] Caught error:', errorInfo?.componentStack || error)
+    console.error('[ErrorBoundary] Caught error:', error?.message || error, errorInfo?.componentStack || '')
   }
 
   handleReset = () => {
+    const wasChunkError = isChunkLoadError(this.state.error)
     this.setState({ hasError: false, error: null })
+    if (wasChunkError && typeof window !== 'undefined') {
+      window.location.reload()
+      return
+    }
     this.props.onReset?.()
   }
 
@@ -47,6 +53,9 @@ export class ErrorBoundary extends React.Component {
 
   render() {
     if (this.state.hasError) {
+      if (this.props.fallback !== undefined) {
+        return this.props.fallback
+      }
       const t = this.props.t || (source => source)
       const isCompact = Boolean(this.props.compact)
       return (

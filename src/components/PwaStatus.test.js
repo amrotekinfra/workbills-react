@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useStore, usePersistedStore } from '../store'
 import PwaStatus from './PwaStatus'
@@ -58,15 +58,29 @@ describe('PwaStatus automatic updates', () => {
     expect(updateServiceWorker).toHaveBeenCalledWith(true)
   })
 
-  test('waits until an open entry form is closed', () => {
+  test('automatically updates across browse panels without waiting for sign-out', () => {
+    storeState.panel = 'subs'
+    render(<PwaStatus />)
+
+    expect(screen.getByText('Updating WorkBills…')).toBeInTheDocument()
+    act(() => jest.advanceTimersByTime(1200))
+
+    expect(updateServiceWorker).toHaveBeenCalledWith(true)
+  })
+
+  test('shows an Update now banner during an open form and applies immediately when tapped', () => {
     storeState.panel = 'add'
     const { rerender } = render(<PwaStatus />)
 
-    expect(screen.queryByText('Update ready — finish your current task first')).not.toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Update available' })).toBeInTheDocument()
     act(() => jest.advanceTimersByTime(2000))
     expect(updateServiceWorker).not.toHaveBeenCalled()
 
+    fireEvent.click(screen.getByRole('button', { name: 'Update now' }))
+    expect(updateServiceWorker).toHaveBeenCalledWith(true)
+
+    updateServiceWorker.mockClear()
     storeState.panel = 'entries'
     rerender(<PwaStatus />)
     expect(screen.getByRole('status', { name: 'Updating WorkBills' })).toBeInTheDocument()
@@ -75,7 +89,7 @@ describe('PwaStatus automatic updates', () => {
     expect(updateServiceWorker).toHaveBeenCalledWith(true)
   })
 
-  test('checks for a new service worker on startup, periodically, and when returning to the app', async () => {
+  test('checks for a new service worker on startup, periodically, pageshow, and focus', async () => {
     const update = jest.fn().mockResolvedValue(undefined)
     render(<PwaStatus />)
 
@@ -88,6 +102,14 @@ describe('PwaStatus automatic updates', () => {
 
     update.mockClear()
     act(() => window.dispatchEvent(new Event('focus')))
+    expect(update).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    update.mockClear()
+    act(() => window.dispatchEvent(new Event('pageshow')))
     expect(update).toHaveBeenCalledTimes(1)
     await act(async () => {
       await Promise.resolve()

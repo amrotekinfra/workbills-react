@@ -146,4 +146,20 @@ describe('/api/ai worker protection', () => {
     const response = await worker.fetch(request, env)
     expect(response.status).toBe(400)
   })
+
+  it('serves sw.js and SPA HTML with no-cache headers so PWA updates arrive promptly', async () => {
+    const fetchAssets = jest.fn()
+      .mockResolvedValueOnce(new Response('/* sw */', { status: 200 }))
+      .mockResolvedValueOnce(new Response('Not found', { status: 404 }))
+      .mockResolvedValueOnce(new Response('<html></html>', { status: 200 }))
+    const env = { ...makeEnv(), ASSETS: { fetch: fetchAssets } }
+
+    const swRes = await worker.fetch(new Request('https://workbills.example/sw.js'), env)
+    expect(swRes.status).toBe(200)
+    expect(swRes.headers.get('Cache-Control')).toContain('no-cache')
+
+    const appRes = await worker.fetch(new Request('https://workbills.example/app'), env)
+    expect(appRes.status).toBe(200)
+    expect(appRes.headers.get('Cache-Control')).toContain('no-cache')
+  })
 })

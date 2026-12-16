@@ -1,18 +1,19 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { lazy, Suspense, useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { useAuth } from './hooks/useAuth'
 import { useStore, usePersistedStore } from './store'
 import { registerToast } from './hooks/useEntries'
 import { useToast, Toast } from './components/Toast'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useI18n } from './hooks/useI18n'
+import { lazyWithRetry } from './lib/lazyWithRetry'
 import PwaStatus from './components/PwaStatus'
 
-const LandingPage  = lazy(() => import('./pages/LandingPage'))
-const LoginPage    = lazy(() => import('./pages/LoginPage'))
-const RegisterPage = lazy(() => import('./pages/RegisterPage'))
-const AppShell     = lazy(() => import('./pages/AppShell'))
-const AdminPage    = lazy(() => import('./pages/AdminPage'))
+const LandingPage  = lazyWithRetry(() => import('./pages/LandingPage'))
+const LoginPage    = lazyWithRetry(() => import('./pages/LoginPage'))
+const RegisterPage = lazyWithRetry(() => import('./pages/RegisterPage'))
+const AppShell     = lazyWithRetry(() => import('./pages/AppShell'))
+const AdminPage    = lazyWithRetry(() => import('./pages/AdminPage'))
 
 export default function App() {
   const { initAuth } = useAuth()

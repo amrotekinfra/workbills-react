@@ -61,6 +61,9 @@ const hindi = {
   'Back to Home': 'होम पर वापस जाएं',
   'Restricted area': 'प्रतिबंधित क्षेत्र',
   'Not available for your role': 'आपकी भूमिका के लिए उपलब्ध नहीं है',
+  'Update available': 'अपडेट उपलब्ध है',
+  'New version available': 'नया संस्करण उपलब्ध है',
+  'Update now': 'अभी अपडेट करें',
 }
 
 const telugu = {
@@ -126,6 +129,9 @@ const telugu = {
   'Back to Home': 'హోమ్‌కు తిరిగి వెళ్ళండి',
   'Restricted area': 'నిరోధిత ప్రాంతం',
   'Not available for your role': 'మీ పాత్రకు అందుబాటులో లేదు',
+  'Update available': 'అప్‌డేట్ అందుబాటులో ఉంది',
+  'New version available': 'కొత్త వెర్షన్ అందుబాటులో ఉంది',
+  'Update now': 'ఇప్పుడు అప్‌డేట్ చేయండి',
 }
 
 export default { hi: hindi, te: telugu }

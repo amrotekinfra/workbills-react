@@ -5,7 +5,7 @@ import { captureMessage } from '../lib/sentry'
 import { useI18n } from '../hooks/useI18n'
 import s from './PwaStatus.module.css'
 
-const SAFE_UPDATE_PANELS = new Set(['entries', 'summary', 'dash', 'pnl', 'share', 'audit'])
+const FORM_COMPOSING_PANELS = new Set(['add', 'addincome', 'invoice', 'templates', 'budget'])
 
 export default function PwaStatus() {
   const { t } = useI18n()
@@ -14,13 +14,14 @@ export default function PwaStatus() {
   const [showInstall, setShowInstall] = useState(false)
   const [showIosInstall, setShowIosInstall] = useState(false)
   const [showQueue, setShowQueue] = useState(false)
+  const [updateDismissed, setUpdateDismissed] = useState(false)
   const { editingId, editingIncomeId, panel } = useStore()
   const offlineQueue = usePersistedStore(state => state.offlineQueue)
   const removeOfflineQueueRow = usePersistedStore(state => state.removeFromOfflineQueue)
   const resetOfflineQueueRetries = usePersistedStore(state => state.resetOfflineQueueRetries)
 
   const {
-    needRefresh: [needRefresh],
+    needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(swUrl, registration) {
@@ -32,9 +33,13 @@ export default function PwaStatus() {
       }
       let updateCheckInProgress = false
       const checkForUpdates = () => {
+        if (registration.waiting) setNeedRefresh?.(true)
         if (!navigator.onLine || document.visibilityState === 'hidden' || updateCheckInProgress) return
         updateCheckInProgress = true
         registration.update()
+          .then(() => {
+            if (registration.waiting) setNeedRefresh?.(true)
+          })
           .catch(error => captureMessage(`Service worker update check failed: ${error.message || String(error)}`))
           .finally(() => { updateCheckInProgress = false })
       }
@@ -51,11 +56,13 @@ export default function PwaStatus() {
       const updateTimer = window.setInterval(checkForUpdates, 60_000)
       window.addEventListener('online', onOnline)
       window.addEventListener('focus', checkForUpdates)
+      window.addEventListener('pageshow', checkForUpdates)
       document.addEventListener('visibilitychange', checkWhenVisible)
       updateCheckCleanupRef.current = () => {
         window.clearInterval(updateTimer)
         window.removeEventListener('online', onOnline)
         window.removeEventListener('focus', checkForUpdates)
+        window.removeEventListener('pageshow', checkForUpdates)
         document.removeEventListener('visibilitychange', checkWhenVisible)
       }
       checkForUpdates()
@@ -65,14 +72,20 @@ export default function PwaStatus() {
   useEffect(() => () => updateCheckCleanupRef.current?.(), [])
 
   const activeEditor = Boolean(
-    editingId || editingIncomeId || !SAFE_UPDATE_PANELS.has(panel)
+    editingId || editingIncomeId || FORM_COMPOSING_PANELS.has(panel)
   )
 
   useEffect(() => {
-    if (!needRefresh || activeEditor) return
+    if (!needRefresh) {
+      setUpdateDismissed(false)
+    }
+  }, [needRefresh])
+
+  useEffect(() => {
+    if (!needRefresh || activeEditor || updateDismissed) return
     const timer = window.setTimeout(() => updateServiceWorker(true), 1200)
     return () => window.clearTimeout(timer)
-  }, [needRefresh, activeEditor, updateServiceWorker])
+  }, [needRefresh, activeEditor, updateDismissed, updateServiceWorker])
 
   useEffect(() => {
     const media = window.matchMedia('(display-mode: standalone)')
@@ -179,7 +192,18 @@ export default function PwaStatus() {
           )}
         </div>
       )}
-      {needRefresh && !activeEditor && (
+      {needRefresh && activeEditor && !updateDismissed && (
+        <div className={s.banner} role="dialog" aria-label={t('Update available')}>
+          <span>✨ {t('New version available')}</span>
+          <button type="button" className={s.primary} onClick={() => updateServiceWorker(true)}>
+            {t('Update now')}
+          </button>
+          <button type="button" className={s.secondary} onClick={() => setUpdateDismissed(true)}>
+            {t('Later')}
+          </button>
+        </div>
+      )}
+      {needRefresh && !activeEditor && !updateDismissed && (
         <div className={s.updateOverlay} role="status" aria-label={t('Updating WorkBills')}>
           <div className={s.updateCard}>
             <span className={s.updateSpinner} aria-hidden="true" />

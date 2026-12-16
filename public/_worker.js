@@ -1,3 +1,15 @@
+const NO_CACHE_PATHS = new Set(['/', '/index.html', '/sw.js', '/registerSW.js', '/manifest.webmanifest'])
+
+function withNoCache(response) {
+  const headers = new Headers(response.headers)
+  headers.set('Cache-Control', 'no-cache, no-store, must-revalidate')
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
@@ -147,7 +159,9 @@ export default {
     // Try to serve the file directly from static assets
     try {
       const asset = await env.ASSETS.fetch(request)
-      if (asset.status !== 404) return asset
+      if (asset.status !== 404) {
+        return NO_CACHE_PATHS.has(url.pathname) ? withNoCache(asset) : asset
+      }
     } catch (error) {
       console.warn('[Worker] Asset lookup failed:', error?.message || 'unknown error')
     }
@@ -158,7 +172,7 @@ export default {
 
     // For any path not found, serve index.html (SPA fallback)
     const indexRequest = new Request(new URL('/index.html', url.origin), request)
-    return env.ASSETS.fetch(indexRequest)
+    return withNoCache(await env.ASSETS.fetch(indexRequest))
   }
 }
 
