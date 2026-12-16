@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "dev.workers.amrotekinfra.workbills_react.twa",
+        "sha256_cert_fingerprints": ["2A:C2:6F:77:45:50:6E:E6:A5:11:FB:5C:3F:22:C9:27:75:4D:CE:36:D2:38:61:31:D6:FF:2E:B1:41:22:1F:CC"]
+      }
+    }]
