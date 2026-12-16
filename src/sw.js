@@ -1,5 +1,5 @@
 import { clientsClaim } from 'workbox-core'
-import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching'
+import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-precaching'
 import { registerRoute } from 'workbox-routing'
 import { CacheFirst, NetworkFirst } from 'workbox-strategies'
 import { ExpirationPlugin } from 'workbox-expiration'
@@ -7,20 +7,33 @@ import { ExpirationPlugin } from 'workbox-expiration'
 clientsClaim()
 cleanupOutdatedCaches()
 
-precacheAndRoute(self.__WB_MANIFEST)
+const pageStrategy = new NetworkFirst({
+  cacheName: 'workbills-pages',
+  networkTimeoutSeconds: 3,
+  plugins: [
+    new ExpirationPlugin({
+      maxEntries: 50,
+      maxAgeSeconds: 60 * 60 * 24 * 7,
+    }),
+  ],
+})
 
+// Match navigations BEFORE precacheAndRoute so opening "/" or "/app" online
+// immediately fetches the latest index.html while still falling back offline.
 registerRoute(
-  ({ request }) => request.destination === 'document',
-  new NetworkFirst({
-    cacheName: 'workbills-pages',
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 50,
-        maxAgeSeconds: 60 * 60 * 24 * 7,
-      }),
-    ],
-  }),
+  ({ request }) => request.mode === 'navigate' || request.destination === 'document',
+  async args => {
+    try {
+      const response = await pageStrategy.handle(args)
+      if (response) return response
+    } catch {
+      // Fall through to precached shell when offline
+    }
+    return (await matchPrecache('/index.html')) || Response.error()
+  },
 )
+
+precacheAndRoute(self.__WB_MANIFEST)
 
 registerRoute(
   /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,

@@ -368,4 +368,39 @@ describe('AddEntry panel', () => {
       photoFile: expect.any(Blob),
     })))
   })
+
+  test('displays persistent inline error alert if saving an edit fails', async () => {
+    save.mockRejectedValueOnce(new Error('Photo upload failed: bucket permission denied'))
+    useStore.mockReturnValue({
+      user: { id: 'u1' },
+      role: 'owner',
+      isDemo: false,
+      entries: [
+        {
+          id: 'edit-pending-2',
+          date: '29/11/2026',
+          person: 'Cement Mart',
+          description: '20 bags',
+          amount: 7600,
+          category: 'Cement',
+          payMode: 'UPI',
+          status: 'pending',
+          version: 1,
+        },
+      ],
+      selPartner: 'S',
+      selPayMode: 'UPI',
+      editingId: 'edit-pending-2',
+      customCats: [],
+      setSelPartner: jest.fn(),
+      setSelPayMode: jest.fn(),
+      setEditingId: jest.fn(),
+      setPanel: jest.fn(),
+    })
+
+    render(<AddEntry />)
+    fireEvent.click(screen.getByRole('button', { name: '✓ Update Entry' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Photo upload failed: bucket permission denied')
+  })
 })

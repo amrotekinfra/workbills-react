@@ -55,6 +55,7 @@ export default function AddEntry() {
   const [existingPhotoUrl, setExistingPhotoUrl] = useState(null)
   const [scanningReceipt, setScanningReceipt] = useState(false)
   const [dupWarning, setDupWarning] = useState(null)
+  const [saveError, setSaveError] = useState('')
   const [correctionReason, setCorrectionReason] = useState('')
   const [addToStock, setAddToStock] = useState(false)
   const [stockMatId, setStockMatId] = useState('')
@@ -162,7 +163,7 @@ export default function AddEntry() {
     setProjectId(activeProjectId || ''); setStage('')
     setAdvanceId('')
     setPhoto(null); setPreview(null); setExistingPhotoUrl(null)
-    setDupWarning(null); setCorrectionReason(''); setAddToStock(false); setStockQty('')
+    setDupWarning(null); setSaveError(''); setCorrectionReason(''); setAddToStock(false); setStockQty('')
     setSelPayMode('UPI'); setEditingId(null)
   }
 
@@ -179,10 +180,13 @@ export default function AddEntry() {
       setPhoto(uploadFile)
       setPreview(url)
       setExistingPhotoUrl(compressed.dataUrl)
+      setSaveError('')
       if (announce) toast(t('✓ Screenshot attached'))
       return true
     } catch (error) {
-      toast(error?.message || t('Could not attach receipt image'))
+      const msg = error?.message || t('Could not attach receipt image')
+      setSaveError(msg)
+      toast(msg)
       return false
     }
   }
@@ -262,6 +266,7 @@ export default function AddEntry() {
   }
 
   const submit = async () => {
+    setSaveError('')
     if (!date)             { toast(t('Pick a date')); return }
     if (!person.trim())    { toast(t('Enter a person')); return }
     if (!desc.trim())      { toast(t('Enter a description')); return }
@@ -269,7 +274,9 @@ export default function AddEntry() {
     if (!amount) { toast(t('Enter a valid amount')); return }
     if (!cat)              { toast(t('Select a category')); return }
     if (isApprovedEdit && correctionReason.trim().length < 4) {
-      toast(t('Enter a reason with at least four characters for this correction.'))
+      const msg = t('Enter a reason with at least four characters for this correction.')
+      setSaveError(msg)
+      toast(msg)
       correctionRef.current?.focus()
       correctionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
       return
@@ -319,7 +326,9 @@ export default function AddEntry() {
       resetForm()
       setPanel('entries')
     } catch (err) {
-      toast(t('Error: {message}', { message: err?.message || t('Save failed') }))
+      const msg = err?.message || t('Save failed')
+      setSaveError(msg)
+      toast(t('Error: {message}', { message: msg }))
     }
   }
 
@@ -589,6 +598,13 @@ export default function AddEntry() {
               date: dupWarning.date,
             })}</span>
             <button type="button" onClick={() => setDupWarning(null)}>{t('Dismiss')}</button>
+          </div>
+        )}
+
+        {saveError && (
+          <div className={s.dupWarn} role="alert">
+            <span>⚠️ {saveError}</span>
+            <button type="button" onClick={() => setSaveError('')}>{t('Dismiss')}</button>
           </div>
         )}
 

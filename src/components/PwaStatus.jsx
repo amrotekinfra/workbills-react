@@ -83,7 +83,7 @@ export default function PwaStatus() {
 
   useEffect(() => {
     if (!needRefresh || activeEditor || updateDismissed) return
-    const timer = window.setTimeout(() => updateServiceWorker(true), 1200)
+    const timer = window.setTimeout(() => updateServiceWorker(true), 400)
     return () => window.clearTimeout(timer)
   }, [needRefresh, activeEditor, updateDismissed, updateServiceWorker])
 

@@ -569,6 +569,102 @@ describe('useEntries project-scoped saves', () => {
     expect(patchEntry).not.toHaveBeenCalled()
   })
 
+  test('preserves original created_by when an owner edits another member pending expense', async () => {
+    const updateBuilder = {
+      update: jest.fn(),
+      eq: jest.fn(),
+      select: jest.fn(),
+      maybeSingle: jest.fn().mockResolvedValue({
+        data: {
+          id: 'expense-emp-pending',
+          company_id: 'company-1',
+          date: '29/11/2026',
+          person: 'Murali',
+          description: 'Updated | 💳 Cash',
+          amount: 1200,
+          category: 'Labour & Wages',
+          status: 'pending',
+          approval_required: true,
+          created_by: 'employee-1',
+          version: 2,
+          updated_at: '2026-12-01T10:00:00Z',
+        },
+        error: null,
+      }),
+    }
+    updateBuilder.update.mockReturnValue(updateBuilder)
+    updateBuilder.eq.mockReturnValue(updateBuilder)
+    updateBuilder.select.mockReturnValue(updateBuilder)
+    const categoriesQuery = makeReadQuery(() => ({ data: [], error: null }))
+    supabase.from.mockImplementation(table =>
+      table === 'expenses' ? updateBuilder : categoriesQuery
+    )
+    useStore.mockReturnValue({
+      user: { id: 'owner-1', email: 'owner@example.com' },
+      role: 'owner',
+      projectIds: [],
+      setEntries: jest.fn(),
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry: jest.fn(),
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    useStore.getState.mockReturnValue({
+      entries: [{ id: 'expense-emp-pending', status: 'pending', created_by: 'employee-1', version: 1 }],
+    })
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await act(async () => {
+      await result.current.save({
+        editingId: 'expense-emp-pending',
+        date: '29/11/2026',
+        person: 'Murali',
+        description: 'Updated',
+        amount: 1200,
+        category: 'Labour & Wages',
+        payMode: 'Cash',
+      })
+    })
+
+    expect(updateBuilder.update).toHaveBeenCalledWith(expect.objectContaining({
+      created_by: 'employee-1',
+    }))
+    expect(updateBuilder.update.mock.calls[0][0].company_id).toBeUndefined()
+  })
+
+  test('maps duplicate pending correction errors cleanly', async () => {
+    useStore.mockReturnValue({
+      user: { id: 'owner-1', email: 'owner@example.com' },
+      role: 'owner',
+      projectIds: [],
+      setEntries: jest.fn(),
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry: jest.fn(),
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    useStore.getState.mockReturnValue({
+      entries: [{ id: 'expense-approved', status: 'approved', created_by: 'owner-1', version: 7 }],
+    })
+    supabase.rpc.mockResolvedValue({
+      data: null,
+      error: { code: '23505', message: 'duplicate key value violates unique constraint "expense_change_requests_one_pending_per_expense_idx"' },
+    })
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await expect(result.current.save({
+      editingId: 'expense-approved',
+      date: '29/11/2026',
+      person: 'Murali',
+      description: 'Corrected wages',
+      amount: 1200,
+      category: 'Labour & Wages',
+      correctionReason: 'Added receipt screenshot',
+    })).rejects.toThrow('A correction request is already pending review for this expense in Approvals.')
+  })
+
   test('submits employee expenses for approval without attributing them to a partner', async () => {
     useStore.mockReturnValue({
       user: { id: 'employee-1' },

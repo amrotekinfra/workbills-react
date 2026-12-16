@@ -157,6 +157,7 @@ export function useEntries() {
 
       let finalPhotoUrl = existingPhotoUrl?.startsWith('data:') ? null : existingPhotoUrl
       if (photoFile) {
+        if (!user?.id) throw new Error('Sign in again before uploading a receipt.')
         const ext = photoFile.name?.split('.').pop() || (photoFile.type === 'image/png' ? 'png' : 'jpg')
         const fn = makeReceiptPath(companyId, user.id, ext)
         const { error: upErr } = await supabase.storage.from('receipts').upload(fn, photoFile)
@@ -211,7 +212,12 @@ export function useEntries() {
             p_proposed_data: proposedData,
             p_expected_version: editingEntry.version,
           })
-          if (error) throw error
+          if (error) {
+            if (error.code === '23505' || /expense_change_requests_one_pending_per_expense_idx/i.test(error.message || '')) {
+              throw new Error('A correction request is already pending review for this expense in Approvals.')
+            }
+            throw error
+          }
           if (!data) throw new Error('The correction request was not saved.')
           addAuditEvent(companyId, {
             action: 'Expense correction requested',
@@ -223,8 +229,13 @@ export function useEntries() {
           return 'correction_requested'
         }
 
+        const updateRow = {
+          ...dbRow,
+          created_by: editingEntry?.created_by || dbRow.created_by,
+        }
+        delete updateRow.company_id
         const { data, error } = await supabase.from('expenses')
-          .update(dbRow)
+          .update(updateRow)
           .eq('id', editingId)
           .eq('version', editingEntry.version)
           .select()
