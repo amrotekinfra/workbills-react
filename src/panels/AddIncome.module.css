@@ -51,7 +51,7 @@
   padding: 12px 8px;
   border: 1.5px solid var(--border);
   border-radius: var(--r);
-  background: white;
+  background: var(--surface);
   cursor: pointer;
   font-family: var(--ff);
   transition: all var(--trans-fast);
@@ -80,7 +80,7 @@
 /* ── Inner card ──────────────────────────────────────────────── */
 .inCard {
   margin: 0 14px 12px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--border2);
   border-radius: var(--r);
   padding: 14px;
@@ -109,12 +109,12 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--txt3);
-  background: white;
+  background: var(--surface);
   cursor: pointer;
   font-family: var(--ff);
   transition: all var(--trans-fast);
 }
-.statRcv  { background: var(--green-lt); border-color: #bbf7d0; color: #065f46; }
+.statRcv  { background: var(--green-lt); border-color: var(--green-md); color: var(--green-txt); }
 .statPend { background: #fefce8; border-color: #fef08a; color: #713f12; }
 .statPart { background: var(--accent-lt); border-color: var(--accent-md); color: var(--accent-d); }
 
@@ -127,7 +127,7 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--txt3);
-  background: white;
+  background: var(--surface);
   cursor: pointer;
   font-family: var(--ff);
   transition: all var(--trans-fast);
@@ -138,7 +138,7 @@
 .ta {
   width: 100%;
   padding: 10px 14px;
-  background: white;
+  background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--rs);
   font-size: 14px;

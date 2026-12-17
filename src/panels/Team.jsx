@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { useStore, usePersistedStore, ROLE } from '../store'
+import { useStore, usePersistedStore } from '../store'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { withApiError } from '../lib/apiError'

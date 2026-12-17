@@ -175,4 +175,28 @@ describe('AppShell employee access and error recovery', () => {
     expect(screen.getAllByRole('button', { name: /Workers/i }).length).toBeGreaterThanOrEqual(2)
     expect(screen.getAllByRole('button', { name: /Journal/i }).length).toBeGreaterThanOrEqual(2)
   })
+
+  test('filters navigation screens by quick search and cycles color theme', async () => {
+    const setTheme = jest.fn()
+    usePersistedStore.mockReturnValue({
+      activeCompany: { id: 'co-1', name: 'Site Co', currency: 'INR', partners: [] },
+      activeProjectId: null,
+      setActiveProjectId: jest.fn(),
+      offlineQueue: [],
+      theme: 'system',
+      setTheme,
+    })
+    const state = setupStore('entries')
+    state.role = 'owner'
+    render(<AppShell />)
+
+    expect(await screen.findByText('Entries Panel')).toBeInTheDocument()
+    const search = screen.getByRole('searchbox', { name: 'Quick jump to screen' })
+    fireEvent.change(search, { target: { value: 'gst' } })
+    expect(screen.getByRole('button', { name: /GST Ledger/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Workers/i })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Switch color theme' }))
+    expect(setTheme).toHaveBeenCalledWith('light')
+  })
 })

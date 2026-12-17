@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { isSupportedLocale } from '../i18n/locales'
+import { normalizeTheme } from '../lib/theme'
 
 // ── Role permissions ────────────────────────────────────────
 export const ROLE = {
@@ -32,6 +33,7 @@ export const usePersistedStore = create(
       activeCompany: null,
       activeProjectId: null,
       locale: 'en',
+      theme: 'system',
       offlineQueue:  [],
       setActiveCompany:    co  => set(s => ({
         activeCompany: co,
@@ -42,6 +44,7 @@ export const usePersistedStore = create(
         return (s.activeProjectId || null) === nextId ? s : { activeProjectId: nextId }
       }),
       setLocale: locale => set({ locale: isSupportedLocale(locale) ? locale : 'en' }),
+      setTheme: theme => set({ theme: normalizeTheme(theme) }),
       clearActiveCompany:  ()  => set({ activeCompany: null, activeProjectId: null }),
       addToOfflineQueue: row => set(s => ({
         offlineQueue: s.offlineQueue.some(existing => existing.id === row.id)

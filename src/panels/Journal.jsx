@@ -2,7 +2,6 @@ import { useEffect, useState, useMemo } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { useJournal } from '../hooks/useJournal'
 import { useToast } from '../components/Toast'
-import { parseDate } from '../lib/supabase'
 import { useProjectOptions } from '../hooks/useProjectOptions'
 import { useI18n } from '../hooks/useI18n'
 import { shareWhatsAppText } from '../lib/shareUtils'
@@ -33,9 +32,6 @@ const SECTIONS = [
   { key: 'visitors',     icon: '🤝',  label: 'Visitors',              ph: "Who visited the site today\ne.g. Site engineer Raju, client inspection, government inspector…" },
   { key: 'notes',        icon: '📝',  label: 'Other Notes',           ph: "Any other observations, reminders, or notes…" },
 ]
-
-const AVATARS = ['#3a6652','#e8920a','#7c3aed','#0891b2','#dc2626','#be185d']
-const avatarColor = s => AVATARS[(s?.charCodeAt(0) || 0) % AVATARS.length]
 
 /* ── Helpers ─────────────────────────────────────────────────────────────── */
 const todayDMY = () => {
@@ -82,7 +78,7 @@ export default function Journal() {
   const { t, locale } = useI18n()
   const toast = useToast()
   const { entries } = useStore()
-  const { activeCompany, activeProjectId } = usePersistedStore()
+  const { activeProjectId } = usePersistedStore()
   const { journals, isLoading, save, isSaving, remove } = useJournal()
   const { projects, error: projectsError } = useProjectOptions()
 

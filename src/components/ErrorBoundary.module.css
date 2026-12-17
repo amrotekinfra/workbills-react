@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: center;
   min-height: 100dvh;
-  background: linear-gradient(135deg, #f5f2ec 0%, #ede9fe 100%);
+  background: linear-gradient(135deg, var(--bg) 0%, var(--ai-lt) 100%);
   padding: 16px;
 }
 
@@ -13,7 +13,8 @@
 }
 
 .box {
-  background: white;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: clamp(24px, 5vw, 40px);
   width: 100%;
@@ -31,11 +32,11 @@
   font-size: 24px;
   font-weight: 600;
   margin: 0 0 12px;
-  color: #1f2937;
+  color: var(--txt);
 }
 
 .description {
-  color: #6b7280;
+  color: var(--txt3);
   margin: 0 0 24px;
   line-height: 1.6;
 }
@@ -44,14 +45,14 @@
   text-align: left;
   margin: 20px 0;
   padding: 12px;
-  background: #f9fafb;
+  background: var(--surface-3);
   border-radius: 6px;
-  border-left: 3px solid #ef4444;
+  border-left: 3px solid var(--red);
 }
 
 .details summary {
   cursor: pointer;
-  color: #ef4444;
+  color: var(--red);
   font-weight: 500;
   font-size: 14px;
 }
@@ -60,11 +61,11 @@
   margin-top: 12px;
   font-size: 12px;
   overflow-x: auto;
-  color: #374151;
-  background: white;
+  color: var(--txt2);
+  background: var(--surface);
   padding: 12px;
   border-radius: 4px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border);
 }
 
 .actions {
@@ -75,7 +76,7 @@
 }
 
 .button {
-  background: #3a6652;
+  background: var(--brand);
   color: white;
   border: none;
   padding: 12px 24px;
@@ -87,7 +88,7 @@
 }
 
 .button:hover {
-  background: #2d5241;
+  background: var(--brand-d);
 }
 
 .button:active {
@@ -95,9 +96,9 @@
 }
 
 .secondaryButton {
-  background: var(--surface, #ffffff);
-  color: var(--txt2, #374151);
-  border: 1.5px solid var(--border, #d1d5db);
+  background: var(--surface);
+  color: var(--txt2);
+  border: 1.5px solid var(--border);
   padding: 12px 20px;
   border-radius: 6px;
   font-size: 16px;
@@ -107,8 +108,8 @@
 }
 
 .secondaryButton:hover {
-  background: var(--surface-2, #f9fafb);
-  border-color: #3a6652;
+  background: var(--surface-2);
+  border-color: var(--brand);
 }
 
 .secondaryButton:active {

@@ -44,6 +44,7 @@ import { useI18n } from '../hooks/useI18n'
 import LanguageSelect from '../components/LanguageSelect'
 import AlertsBell from '../components/AlertsBell'
 import { APP_VERSION } from '../lib/appVersion'
+import { nextTheme, normalizeTheme } from '../lib/theme'
 import { pullWorkspaceSlices } from '../lib/companySync'
 import s from './AppShell.module.css'
 
@@ -110,7 +111,7 @@ export default function AppShell() {
   const { logout } = useAuth()
   const { role, isDemo, authReady, projectIds, panel, setPanel, entries } = useStore()
   const [authLoading, setAuthLoading] = useState(true)
-  const { activeCompany, activeProjectId, setActiveProjectId, offlineQueue } = usePersistedStore()
+  const { activeCompany, activeProjectId, setActiveProjectId, offlineQueue, theme = 'system', setTheme } = usePersistedStore()
   const { projects, isLoading: projectsLoading } = useProjectOptions()
   const { refetch, startRealtime, syncOfflineQueue } = useEntries()
   const { refetch: refetchVendors, startRealtime: startVendorRT } = useVendors()
@@ -118,6 +119,7 @@ export default function AppShell() {
   const [showCod,     setShowCod]     = useState(false)
   const codDialogRef = useRef(null)
   const [moreOpen,    setMoreOpen]    = useState(false)
+  const [navQuery,    setNavQuery]    = useState('')
   const [demoBannerDismissed, setDemoBannerDismissed] = useState(false)
   const showDemoBanner = isDemo && !demoBannerDismissed
   const chRef    = useRef(null)
@@ -233,9 +235,28 @@ export default function AppShell() {
     if (!canAccessPanel(id, role, isDemo)) {
       toast(t('Not available for your role'))
       setMoreOpen(false)
+      setNavQuery('')
       return
     }
-    setPanel(id); setMoreOpen(false)
+    setPanel(id); setMoreOpen(false); setNavQuery('')
+  }
+
+  const currentTheme = normalizeTheme(theme)
+  const themeLabel = currentTheme === 'dark'
+    ? `🌙 ${t('Dark')}`
+    : currentTheme === 'light'
+      ? `☀️ ${t('Light')}`
+      : `🌓 ${t('Auto')}`
+  const cycleTheme = () => setTheme?.(nextTheme(currentTheme))
+
+  const normNavQuery = navQuery.trim().toLowerCase()
+  const matchesNavQuery = item => {
+    if (!normNavQuery) return true
+    return (
+      t(item.label).toLowerCase().includes(normNavQuery)
+      || item.label.toLowerCase().includes(normNavQuery)
+      || item.id.toLowerCase().includes(normNavQuery)
+    )
   }
 
   const renderPanel = () => {
@@ -385,6 +406,15 @@ export default function AppShell() {
             <AlertsBell onNavigate={go} />
           </ErrorBoundary>
           <span className={s.desktopOnlyHdr}><LanguageSelect /></span>
+          <button
+            type="button"
+            className={`${s.themeBtn} ${s.desktopOnlyHdr}`}
+            aria-label={t('Switch color theme')}
+            title={t('Switch color theme')}
+            onClick={cycleTheme}
+          >
+            {themeLabel}
+          </button>
           <button className={`${s.helpBtn} ${s.desktopOnlyHdr}`} aria-label={t('Help')} onClick={() => setMoreOpen(v=>!v)}>?</button>
           <button className={s.signOutBtn} onClick={logout}>{t('Sign out')}</button>
         </div>
@@ -395,11 +425,21 @@ export default function AppShell() {
 
         {/* Desktop sidebar */}
         <aside className={s.sidebar}>
+          <div className={s.sideSearchWrap}>
+            <input
+              type="search"
+              className={s.sideSearchInput}
+              aria-label={t('Quick jump to screen')}
+              placeholder={`🔍 ${t('Jump to screen…')}`}
+              value={navQuery}
+              onChange={event => setNavQuery(event.target.value)}
+            />
+          </div>
           <nav className={s.sideNav}>
             {groups.map(g => {
               const visibleItems = g.ids
                 .map(id => NAV_ITEMS.find(n => n.id === id))
-                .filter(item => item && canAccessPanel(item.id, role, isDemo))
+                .filter(item => item && canAccessPanel(item.id, role, isDemo) && matchesNavQuery(item))
               if (visibleItems.length === 0) return null
               return (
                 <div key={g.label} className={s.navGroup}>
@@ -472,28 +512,52 @@ export default function AppShell() {
       {/* Mobile more-menu */}
       {moreOpen && (
         <>
-          <div className={s.overlay} onClick={()=>setMoreOpen(false)} />
+          <div className={s.overlay} onClick={() => { setMoreOpen(false); setNavQuery('') }} />
           <div className={s.moreMenu}>
+            <div className={s.moreSearchWrap}>
+              <input
+                type="search"
+                className={s.moreSearchInput}
+                aria-label={t('Search tools and screens')}
+                placeholder={`🔍 ${t('Search screens (e.g. GST, Advances)…')}`}
+                value={navQuery}
+                onChange={event => setNavQuery(event.target.value)}
+              />
+            </div>
             <div className={s.moreGrid}>
-              {NAV_ITEMS.filter(n => !bottomItems.some(b => b.id === n.id))
-                .filter(n => canAccessPanel(n.id, role, isDemo))
-                .map(item=>(
-                <button key={item.id} className={s.moreItem} onClick={()=>go(item.id)}>
-                  <span className={s.moreIcon}>
-                    {item.icon}
-                    {item.id === 'approvals' && pendingCount > 0 && ROLE.canApprove(role) && (
-                      <span className={s.moreBadge}>{pendingCount}</span>
-                    )}
-                  </span>
-                  <span className={s.moreLbl}>{t(item.label)}</span>
-                </button>
-              ))}
+              {(() => {
+                const moreItems = NAV_ITEMS
+                  .filter(n => normNavQuery ? true : !bottomItems.some(b => b.id === n.id))
+                  .filter(n => canAccessPanel(n.id, role, isDemo) && matchesNavQuery(n))
+                if (moreItems.length === 0) {
+                  return <div className={s.moreEmpty}>{t('No matching screens')}</div>
+                }
+                return moreItems.map(item=>(
+                  <button key={item.id} className={s.moreItem} onClick={()=>go(item.id)}>
+                    <span className={s.moreIcon}>
+                      {item.icon}
+                      {item.id === 'approvals' && pendingCount > 0 && ROLE.canApprove(role) && (
+                        <span className={s.moreBadge}>{pendingCount}</span>
+                      )}
+                    </span>
+                    <span className={s.moreLbl}>{t(item.label)}</span>
+                  </button>
+                ))
+              })()}
             </div>
             <div className={s.moreDivider}/>
             <div className={s.moreToolsRow}>
               <LanguageSelect />
+              <button
+                type="button"
+                className={s.themeBtn}
+                aria-label={t('Switch color theme')}
+                onClick={cycleTheme}
+              >
+                {themeLabel}
+              </button>
               {!isDemo && (
-                <button type="button" className={s.switchBtn} onClick={() => { setMoreOpen(false); nav('/login') }}>
+                <button type="button" className={s.switchBtn} onClick={() => { setMoreOpen(false); setNavQuery(''); nav('/login') }}>
                   ⇄ {t('Switch')}
                 </button>
               )}

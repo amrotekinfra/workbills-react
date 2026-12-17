@@ -120,4 +120,18 @@ describe('PwaStatus automatic updates', () => {
     act(() => jest.advanceTimersByTime(60_000))
     expect(update).toHaveBeenCalledTimes(1)
   })
+
+  test('opens offline queue dialog when wb-open-offline-queue is dispatched', () => {
+    usePersistedStore.mockImplementation(selector => selector({
+      offlineQueue: [{ id: 'q-1', person: 'Ravi', retryCount: 0 }],
+      removeFromOfflineQueue: jest.fn(),
+      resetOfflineQueueRetries: jest.fn(),
+    }))
+    render(<PwaStatus />)
+
+    expect(screen.queryByRole('dialog', { name: 'Offline queue' })).not.toBeInTheDocument()
+    act(() => window.dispatchEvent(new Event('wb-open-offline-queue')))
+    expect(screen.getByRole('dialog', { name: 'Offline queue' })).toBeInTheDocument()
+    expect(screen.getByText('Ravi')).toBeInTheDocument()
+  })
 })

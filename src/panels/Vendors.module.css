@@ -25,7 +25,7 @@
 .catPillOn { background:var(--brand); border-color:var(--brand); color:white; box-shadow:var(--shadow-brand); }
 
 /* Outstanding bar */
-.outSummary { display:flex; align-items:center; gap:8px; margin:0 14px 10px; padding:10px 14px; background:#fff7ed; border:1px solid #fed7aa; border-radius:var(--rs); font-size:13px; color:#7c2d12; box-shadow:var(--shadow-xs); }
+.outSummary { display:flex; align-items:center; gap:8px; margin:0 14px 10px; padding:10px 14px; background:var(--accent-lt); border:1px solid #fed7aa; border-radius:var(--rs); font-size:13px; color:#7c2d12; box-shadow:var(--shadow-xs); }
 
 /* List */
 .list      { display:flex; flex-direction:column; }
@@ -36,7 +36,7 @@
 .vendorName   { font-size:14px; font-weight:700; color:var(--txt); margin-bottom:5px; }
 .vendorTags   { display:flex; flex-wrap:wrap; gap:4px; }
 .tag    { font-size:10px; font-weight:700; padding:2px 7px; border-radius:100px; background:var(--surface-3); color:var(--txt3); border:1px solid var(--border-2); white-space:nowrap; }
-.tagOut { font-size:10px; font-weight:700; padding:2px 7px; border-radius:100px; background:#fff7ed; color:#9a3412; border:1px solid #fed7aa; white-space:nowrap; }
+.tagOut { font-size:10px; font-weight:700; padding:2px 7px; border-radius:100px; background:var(--accent-lt); color:#9a3412; border:1px solid #fed7aa; white-space:nowrap; }
 .vendorRight { display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex-shrink:0; }
 .vendorTotal { font-family:var(--ff-display); font-size:15px; font-weight:700; color:var(--txt); letter-spacing:-.02em; }
 .vendorDate  { font-size:10px; color:var(--txt4); font-weight:500; }
@@ -69,11 +69,11 @@
 .amber  { color:var(--accent) !important; }
 
 /* Banners */
-.outBanner     { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:0 16px 10px; padding:12px 15px; background:#fff7ed; border:1.5px solid #fb923c; border-radius:var(--r); }
+.outBanner     { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:0 16px 10px; padding:12px 15px; background:var(--accent-lt); border:1.5px solid #fb923c; border-radius:var(--r); }
 .outTitle      { font-size:13px; font-weight:700; color:#7c2d12; }
 .outSub        { font-size:11px; color:#9a3412; margin-top:2px; }
 .outAmt        { font-family:var(--ff-display); font-size:18px; font-weight:700; color:var(--red); letter-spacing:-.03em; }
-.clearedBanner { margin:0 16px 10px; padding:10px 15px; background:var(--green-lt); border:1px solid var(--green-md); border-radius:var(--r); font-size:13px; font-weight:700; color:#065f46; }
+.clearedBanner { margin:0 16px 10px; padding:10px 15px; background:var(--green-lt); border:1px solid var(--green-md); border-radius:var(--r); font-size:13px; font-weight:700; color:var(--green-txt); }
 
 /* Category chips */
 .catBreak    { display:flex; gap:6px; padding:0 16px 12px; flex-wrap:wrap; }
@@ -85,7 +85,7 @@
 .detailActions { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 16px 14px; }
 .creditBtn { padding:11px; background:var(--accent-lt); border:1.5px solid var(--accent-md); border-radius:var(--rs); font-size:13px; font-weight:700; color:#7c2d12; font-family:var(--ff); cursor:pointer; transition:all var(--trans-fast); text-align:center; }
 .creditBtn:hover { background:var(--accent-md); }
-.payBtn    { padding:11px; background:var(--green-lt); border:1.5px solid var(--green-md); border-radius:var(--rs); font-size:13px; font-weight:700; color:#065f46; font-family:var(--ff); cursor:pointer; transition:all var(--trans-fast); text-align:center; }
+.payBtn    { padding:11px; background:var(--green-lt); border:1.5px solid var(--green-md); border-radius:var(--rs); font-size:13px; font-weight:700; color:var(--green-txt); font-family:var(--ff); cursor:pointer; transition:all var(--trans-fast); text-align:center; }
 .payBtn:hover { background:#dcfce7; }
 
 /* Ledger */
@@ -102,7 +102,7 @@
 .badge       { font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; padding:2px 6px; border-radius:4px; display:inline-block; }
 .badgeExp    { background:var(--brand-lt); color:var(--brand-d); }
 .badgeCredit { background:var(--accent-lt); color:#7c2d12; }
-.badgePay    { background:var(--green-lt); color:#065f46; }
+.badgePay    { background:var(--green-lt); color:var(--green-txt); }
 .ledgerMid   { flex:1; min-width:0; }
 .ledgerDesc  { font-size:13px; font-weight:600; color:var(--txt); line-height:1.4; }
 .ledgerCat   { font-size:11px; color:var(--txt3); margin-top:2px; }
@@ -126,7 +126,7 @@
 .recTypeHint { font-size:10px; color:var(--txt3); font-weight:500; line-height:1.4; }
 .recHint     { border-radius:var(--rs); padding:10px 14px; font-size:12px; font-weight:600; line-height:1.5; }
 .hintAmber   { background:var(--accent-lt); color:#7c2d12; border:1px solid var(--accent-md); }
-.hintGreen   { background:var(--green-lt); color:#065f46; border:1px solid var(--green-md); }
+.hintGreen   { background:var(--green-lt); color:var(--green-txt); border:1px solid var(--green-md); }
 
 /* Autocomplete */
 .sug      { position:absolute; top:calc(100% + 4px); left:0; right:0; background:var(--surface); border:1.5px solid var(--border); border-radius:var(--rs); box-shadow:var(--shadow-lg); z-index:50; overflow:hidden; }

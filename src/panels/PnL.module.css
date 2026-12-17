@@ -22,7 +22,7 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--txt3);
-  background: white;
+  background: var(--surface);
   cursor: pointer;
   font-family: var(--ff);
   white-space: nowrap;
@@ -126,7 +126,7 @@
   justify-content: center;
   gap: 5px;
   padding: 10px 8px;
-  background: white;
+  background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--rs);
   font-size: 12px;
@@ -141,7 +141,7 @@
 
 /* ── Sections ────────────────────────────────────────────────── */
 .section {
-  background: white;
+  background: var(--surface);
   border-top: 1px solid var(--border2);
   border-bottom: 1px solid var(--border2);
   margin-bottom: 10px;
@@ -240,7 +240,7 @@
 }
 
 .projCard {
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--border2);
   padding: 14px 14px 10px;
   cursor: pointer;
@@ -284,7 +284,7 @@
   .detailKpis > :last-child { grid-column: 1 / -1; }
 }
 .dKpi {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r);
   padding: 12px 8px;
@@ -308,7 +308,7 @@
 .dmLabel { font-size: 11px; font-weight: 700; color: var(--txt3); white-space: nowrap; }
 
 .detailSection {
-  background: white;
+  background: var(--surface);
   border-top: 1px solid var(--border2);
   margin-top: 4px;
 }
@@ -334,7 +334,7 @@
 .drLeft   { width: 72px; flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; }
 .drDate   { font-size: 11px; font-weight: 700; color: var(--txt3); }
 .drBadge  { font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 2px 5px; border-radius: 4px; display: inline-block; }
-.drBadgeInc { background: var(--green-lt); color: #065f46; }
+.drBadgeInc { background: var(--green-lt); color: var(--green-txt); }
 .drMid    { flex: 1; min-width: 0; }
 .drClient { font-size: 13px; font-weight: 700; color: var(--txt); }
 .drDesc   { font-size: 11px; color: var(--txt3); margin-top: 2px; }

@@ -1,7 +1,7 @@
 import { useI18n } from '../hooks/useI18n'
 import { useState } from 'react'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
-import { SYS_CATS, getCatInfo, todayISO, pCode } from '../lib/supabase'
+import { SYS_CATS, getCatInfo, pCode } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import s from './WA.module.css'
 import { askAI } from '../lib/aiClient'
@@ -18,10 +18,9 @@ const EXAMPLES = [
 export default function WAPanel() {
   const { t } = useI18n()
   const toast = useToast()
-  const { entries, customCats, setPanel } = useStore()
+  const { customCats, setPanel } = useStore()
   const { activeCompany } = usePersistedStore()
   const cfg = partnerConfig(activeCompany)
-  const sym = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
 
   const allCats = [...SYS_CATS, ...customCats.filter(c => !SYS_CATS.find(sc => sc.n === c.n))]
   const catNames = allCats.map(c => c.n).join(', ')
@@ -80,7 +79,7 @@ Return ONLY the JSON object.`
       const cleaned = raw.replace(/```json|```/g, '').trim()
       const parsed  = JSON.parse(cleaned)
       setParsed(parsed)
-    } catch (e) {
+    } catch {
       toast(t('Could not parse — try rephrasing'))
     }
 

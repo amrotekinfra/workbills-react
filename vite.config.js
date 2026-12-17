@@ -11,6 +11,22 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('@supabase/')) return 'vendor-supabase'
+          if (id.includes('@sentry/')) return 'vendor-sentry'
+          if (id.includes('@tanstack/react-query') || id.includes('zustand')) return 'vendor-state'
+          if (id.includes('react-router') || id.includes('react-dom') || /[\\/]react[\\/]/.test(id)) {
+            return 'vendor-react'
+          }
+          return undefined
+        },
+      },
+    },
+  },
   plugins: [react(), VitePWA({
     registerType: 'prompt',
     strategies: 'injectManifest',

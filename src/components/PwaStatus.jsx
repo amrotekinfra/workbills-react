@@ -116,6 +116,12 @@ export default function PwaStatus() {
   }, [])
 
   useEffect(() => {
+    const onOpenQueue = () => setShowQueue(true)
+    window.addEventListener('wb-open-offline-queue', onOpenQueue)
+    return () => window.removeEventListener('wb-open-offline-queue', onOpenQueue)
+  }, [])
+
+  useEffect(() => {
     if (!('serviceWorker' in navigator)) return
     const onMessage = event => {
       if (event.data?.type === 'WB_OFFLINE_SYNC') {
@@ -123,7 +129,9 @@ export default function PwaStatus() {
       }
     }
     navigator.serviceWorker.addEventListener('message', onMessage)
-    return () => navigator.serviceWorker.removeEventListener('message', onMessage)
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', onMessage)
+    }
   }, [])
 
   useEffect(() => {

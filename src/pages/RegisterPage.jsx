@@ -6,7 +6,7 @@ import { useToast } from '../components/Toast'
 import { useI18n } from '../hooks/useI18n'
 import LanguageSelect from '../components/LanguageSelect'
 import { checkRateLimit, recordFailedAttempt, resetRateLimit, getCountdownString } from '../lib/rateLimiter'
-import { sanitizeName, sanitizeDescription, validateEmail, validateSlug } from '../lib/validators'
+import { sanitizeName, validateEmail } from '../lib/validators'
 import s from './Register.module.css'
 
 const CURRENCIES = [

@@ -56,8 +56,8 @@
 }
 .chip:hover { border-color: var(--brand-md); background: var(--brand-xlt); }
 .chipOn {
-  background: linear-gradient(135deg, #3a6652, #243f32);
-  border-color: #3a6652; color: white; box-shadow: var(--shadow-brand);
+  background: linear-gradient(135deg, var(--brand), var(--brand-d));
+  border-color: var(--brand); color: white; box-shadow: var(--shadow-brand);
 }
 
 /* ── Partner tabs ── */
@@ -78,7 +78,7 @@
 }
 .pTab:hover { background: var(--surface-2); color: var(--txt2); }
 .pTabOn {
-  background: linear-gradient(135deg, #3a6652, #243f32);
+  background: linear-gradient(135deg, var(--brand), var(--brand-d));
   color: white; box-shadow: var(--shadow-brand);
 }
 .advFilters label { min-height:44px; }
@@ -214,7 +214,7 @@
 .rowWrap  { position: relative; overflow: hidden; background: var(--bg); }
 .swipe    { position: absolute; right: 0; top: 0; bottom: 0; display: flex; align-items: stretch; z-index: 0; }
 .aEdit    { width: 76px; border: none; font-size: 20px; cursor: pointer; font-family: var(--ff); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: var(--blue-lt); color: var(--blue); }
-.aEdit:active { background: #bfdbfe; }
+.aEdit:active { background: var(--blue-md); }
 .aDel     { width: 76px; border: none; font-size: 20px; cursor: pointer; font-family: var(--ff); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: var(--red-lt); color: var(--red); }
 .aDel:active  { background: var(--red-md); }
 .aEdit span, .aDel span { font-size: 9px; font-weight: 800; }

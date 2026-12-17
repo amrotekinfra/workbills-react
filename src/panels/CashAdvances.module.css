@@ -226,7 +226,7 @@
 }
 
 .pending {
-  color: #92400e;
+  color: var(--amber-txt);
   background: var(--accent-lt);
 }
 
@@ -241,8 +241,8 @@
   margin: 10px 0;
   padding: 11px 12px;
   border-radius: 10px;
-  color: #991b1b;
-  background: #fef2f2;
+  color: var(--red-txt);
+  background: var(--red-lt);
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;

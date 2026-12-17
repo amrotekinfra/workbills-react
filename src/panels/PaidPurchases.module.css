@@ -175,7 +175,7 @@
   border: 1px solid var(--line);
   border-radius: 9px;
   color: var(--red, #b91c1c);
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
 }
 
@@ -269,7 +269,7 @@
 }
 
 .pendingBadge {
-  color: #92400e;
+  color: var(--amber-txt);
   background: #fef3c7;
 }
 
@@ -305,8 +305,8 @@
 }
 
 .error {
-  color: #991b1b;
-  background: #fef2f2;
+  color: var(--red-txt);
+  background: var(--red-lt);
 }
 
 .warning {

@@ -89,6 +89,13 @@ export default function AddEntry() {
     return configured.length ? configured : DEFAULT_PROJECT_STAGES
   }, [activeCompany?.id, projectId, selectedProject])
 
+  const liveDuplicate = useMemo(() => {
+    if (editingId || dupWarning) return null
+    const amount = validateAmount(amt.replace(/,/g, ''))
+    if (!date || !person.trim() || !amount) return null
+    return findDuplicateExpense(entries, { date, person: person.trim(), amount })
+  }, [amt, date, dupWarning, editingId, entries, person])
+
   useEffect(() => {
     if (linkedMaterials.length > 0) {
       setStockMatId(current => linkedMaterials.some(m => m.id === current) ? current : linkedMaterials[0].id)
@@ -607,14 +614,14 @@ export default function AddEntry() {
           )}
         </div>
 
-        {dupWarning && (
+        {(dupWarning || liveDuplicate) && (
           <div className={s.dupWarn} role="alert">
             <span>⚠️ {t('Similar entry already exists: {person} · {amount} on {date}', {
-              person: dupWarning.person,
-              amount: fmt(dupWarning.amount, sym),
-              date: dupWarning.date,
+              person: (dupWarning || liveDuplicate).person,
+              amount: fmt((dupWarning || liveDuplicate).amount, sym),
+              date: (dupWarning || liveDuplicate).date,
             })}</span>
-            <button type="button" onClick={() => setDupWarning(null)}>{t('Dismiss')}</button>
+            {dupWarning && <button type="button" onClick={() => setDupWarning(null)}>{t('Dismiss')}</button>}
           </div>
         )}
 

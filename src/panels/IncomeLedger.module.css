@@ -17,7 +17,7 @@
   .kpiStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .kpiCard {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r);
   padding: 12px 8px;
@@ -44,7 +44,7 @@
   align-items: center;
   gap: 5px;
   padding: 6px 12px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 100px;
   font-size: 11px;
@@ -64,7 +64,7 @@
   gap: 8px;
   margin: 0 14px 10px;
   padding: 10px 14px;
-  background: white;
+  background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--rs);
   transition: border-color var(--trans-fast);
@@ -98,7 +98,7 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--txt3);
-  background: white;
+  background: var(--surface);
   cursor: pointer;
   font-family: var(--ff);
   white-space: nowrap;
@@ -128,7 +128,7 @@
   font-size: 11px;
   font-weight: 700;
   color: var(--txt3);
-  background: white;
+  background: var(--surface);
   cursor: pointer;
   font-family: var(--ff);
   white-space: nowrap;
@@ -203,7 +203,7 @@
   gap: 10px;
   padding: 12px 14px;
   border-bottom: 1px solid var(--border2);
-  background: white;
+  background: var(--surface);
   transition: background var(--trans-fast);
 }
 .incRow:hover    { background: var(--bg); }
@@ -248,7 +248,7 @@
 .incAmt { font-size: 16px; font-weight: 900; color: var(--green); letter-spacing: -.4px; }
 
 .incBadgeRow { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
-.badge_received { font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; background: var(--green-lt); color: #065f46; }
+.badge_received { font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; background: var(--green-lt); color: var(--green-txt); }
 .badge_pending  { font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; background: #fefce8; color: #713f12; }
 .badge_partial  { font-size: 9px; font-weight: 800; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; background: var(--accent-lt); color: var(--accent-d); }
 .payMode        { font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: var(--bg); color: var(--txt3); border: 1px solid var(--border); }
@@ -269,10 +269,10 @@
   width: 26px; height: 26px;
   border-radius: 6px;
   background: var(--red-lt);
-  border: 1px solid #fecaca;
+  border: 1px solid var(--red-md);
   font-size: 12px;
   cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   transition: background var(--trans-fast);
 }
-.delBtn:hover { background: #fecaca; }
+.delBtn:hover { background: var(--red-md); }

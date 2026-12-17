@@ -107,8 +107,8 @@
 .stockGrid   { display: grid; grid-template-columns: 1fr 120px; gap: 8px; }
 @media (max-width: 420px) { .stockGrid { grid-template-columns: 1fr; } }
 
-.dupWarn { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: var(--rs); font-size: 12px; font-weight: 700; color: #92400e; }
-.dupWarn button { flex-shrink: 0; font-size: 12px; font-weight: 700; color: #92400e; text-decoration: underline; }
+.dupWarn { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 13px; background: var(--accent-lt); border: 1.5px solid var(--accent-md); border-radius: var(--rs); font-size: 12px; font-weight: 700; color: var(--amber-txt); }
+.dupWarn button { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--amber-txt); text-decoration: underline; }
 
 /* ── Tablet: 2-column form layout ── */
 @media (min-width: 720px) {

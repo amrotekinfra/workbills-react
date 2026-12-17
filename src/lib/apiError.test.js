@@ -57,7 +57,7 @@ describe('withApiError', () => {
     // Mock console.error to capture what's logged
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation()
 
-    const result = await withApiError(mockFn, '[Test]')
+    await withApiError(mockFn, '[Test]')
 
     // Check that the logged error is sanitized
     const logged = consoleSpy.mock.calls[0][1]

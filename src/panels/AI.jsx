@@ -1,7 +1,7 @@
 import { useI18n } from '../hooks/useI18n'
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { useStore, usePersistedStore, partnerConfig } from '../store'
-import { fmt, parseDate, pName, SYS_CATS } from '../lib/supabase'
+import { parseDate } from '../lib/supabase'
 import { LOCALE_NAMES } from '../i18n/locales'
 import { askAI } from '../lib/aiClient'
 import s from './AI.module.css'
@@ -222,7 +222,7 @@ export default function AIPanel() {
         temperature: 0.2,
       }) || t('Sorry, I could not get a response. Please try again.')
       setMessages(prev => [...prev, { role: 'assistant', text: reply }])
-    } catch (err) {
+    } catch {
       setMessages(prev => [...prev, { role: 'assistant', text: t('⚠️ Connection error. Please check your internet and try again.') }])
     }
 
@@ -340,7 +340,6 @@ export default function AIPanel() {
 
 // Minimal markdown renderer (bold, newlines, bullets)
 function MdText({ text }) {
-  const { t } = useI18n()
   const lines = text.split('\n')
   return (
     <div className={s.mdText}>

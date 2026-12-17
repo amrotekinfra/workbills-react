@@ -383,7 +383,6 @@ export default function EquipmentTracker() {
     )
     const cost  = days * (returnHire.rate || 0)
     const paid  = returnHire.paid_amount || 0
-    const status = paid <= 0 ? 'pending' : paid >= cost ? 'paid' : 'partial'
     await markReturn({
       id: returnHire.id,
       endDate: fmtDate(returnDate),

@@ -65,14 +65,14 @@
 .pillAmt .num { color:white !important; font-size:14px !important; }
 .pillLbl   { font-size:10px; font-weight:600; opacity:.88; text-transform:uppercase; letter-spacing:.025em; line-height:1.35; margin-top:5px; overflow-wrap:anywhere; }
 
-.pendingSummary { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; margin:10px 14px 0; padding:11px 13px; border:1px solid #fcd34d; border-radius:var(--rs); background:#fffbeb; color:#78350f; }
+.pendingSummary { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; margin:10px 14px 0; padding:11px 13px; border:1px solid var(--accent-md); border-radius:var(--rs); background:var(--accent-lt); color:#78350f; }
 .pendingSummaryInfo, .pendingSummaryAmount { display:flex; flex-direction:column; gap:3px; }
 .pendingSummaryInfo { font-size:12px; }
-.pendingSummaryInfo span, .pendingSummaryAmount span { font-size:10px; color:#92400e; }
+.pendingSummaryInfo span, .pendingSummaryAmount span { font-size:10px; color:var(--amber-txt); }
 .pendingSummaryAmount { align-items:flex-end; white-space:nowrap; }
 .pendingSummaryAmount .num { color:#78350f !important; }
-.pendingSummaryAmount .sym { color:#92400e !important; }
-.pendingTag { padding:2px 6px; border-radius:100px; background:#fef3c7; color:#92400e; font-size:9px; font-weight:700; }
+.pendingSummaryAmount .sym { color:var(--amber-txt) !important; }
+.pendingTag { padding:2px 6px; border-radius:100px; background:#fef3c7; color:var(--amber-txt); font-size:9px; font-weight:700; }
 
 /* ── KPI section ─────────────────────────────────────────────────────────── */
 .insights { order:4; margin-top:10px; background:var(--surface); border-top:1px solid var(--border-2); border-bottom:1px solid var(--border-2); }
@@ -145,7 +145,7 @@
 
 /* Settlement */
 .settle      { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px 12px; margin:0 14px 14px; padding:12px 15px; border-radius:var(--rs); border:1.5px solid; font-size:13px; font-weight:600; }
-.settleGreen { background:var(--green-lt); border-color:var(--green-md); color:#065f46; }
+.settleGreen { background:var(--green-lt); border-color:var(--green-md); color:var(--green-txt); }
 .settleAmber { background:var(--accent-lt); border-color:var(--accent-md); }
 .settleZero  { font-family:-apple-system,'Roboto',system-ui,sans-serif; font-variant-numeric:tabular-nums; font-weight:800; font-size:14px; }
 .settleLbl   { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--accent-d); margin-bottom:4px; }

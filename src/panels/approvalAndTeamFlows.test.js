@@ -259,4 +259,37 @@ describe('approval and team access flows', () => {
     expect(await screen.findByText('new.member@example.com')).toBeInTheDocument()
     expect(await screen.findByText('New Member')).toBeInTheDocument()
   })
+
+  test('batch approves selected pending expenses for owners', async () => {
+    const patchEntry = jest.fn()
+    useStore.mockReturnValue({
+      entries: [
+        { id: 'exp-1', status: 'pending', created_by: 'emp-1', version: 1, amount: 500, date: '01/12/2026', person: 'Ravi', category: 'Labour & Wages' },
+        { id: 'exp-2', status: 'pending', created_by: 'emp-2', version: 2, amount: 900, date: '01/12/2026', person: 'Suresh', category: 'Transport' },
+      ],
+      role: 'owner',
+      user: { id: 'owner-1' },
+      patchEntry,
+    })
+
+    const expenseBuilder = {}
+    for (const method of ['update', 'eq', 'select']) {
+      expenseBuilder[method] = jest.fn(() => expenseBuilder)
+    }
+    expenseBuilder.maybeSingle = jest.fn()
+      .mockResolvedValueOnce({ data: { id: 'exp-1' }, error: null })
+      .mockResolvedValueOnce({ data: { id: 'exp-2' }, error: null })
+    supabase.from.mockImplementation(table => table === 'expenses'
+      ? expenseBuilder
+      : makeQuery({ data: [], error: null }))
+
+    renderWithQueryClient(<Approvals />)
+    fireEvent.click(screen.getByRole('button', { name: 'Select all (2)' }))
+    fireEvent.click(screen.getByRole('button', { name: '✅ Approve selected (2)' }))
+
+    await waitFor(() => expect(patchEntry).toHaveBeenCalledTimes(2))
+    expect(patchEntry).toHaveBeenCalledWith('exp-1', { status: 'approved', rejection_reason: null, version: 2 })
+    expect(patchEntry).toHaveBeenCalledWith('exp-2', { status: 'approved', rejection_reason: null, version: 3 })
+    expect(toast).toHaveBeenCalledWith('✅ Approved 2 entries')
+  })
 })

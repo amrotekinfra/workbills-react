@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useRef } from 'react'
 import { useStore, usePersistedStore, ROLE } from '../store'
 import { supabase, SYS_CATS } from '../lib/supabase'
 import { useToast } from '../components/Toast'

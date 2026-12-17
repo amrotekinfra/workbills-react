@@ -30,7 +30,7 @@ const setRateLimitData = (email, data) => {
     const store = JSON.parse(sessionStorage.getItem(RATE_LIMIT_KEY) || '{}')
     store[email] = data
     sessionStorage.setItem(RATE_LIMIT_KEY, JSON.stringify(store))
-  } catch (e) {
+  } catch {
     console.error('[RateLimiter] Failed to save data')
   }
 }
@@ -100,7 +100,7 @@ export const resetRateLimit = (email) => {
 export const clearAllRateLimits = () => {
   try {
     sessionStorage.removeItem(RATE_LIMIT_KEY)
-  } catch (e) {
+  } catch {
     console.error('[RateLimiter] Failed to clear data')
   }
 }

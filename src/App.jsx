@@ -7,6 +7,7 @@ import { useToast, Toast } from './components/Toast'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useI18n } from './hooks/useI18n'
 import { lazyWithRetry } from './lib/lazyWithRetry'
+import { applyTheme } from './lib/theme'
 import PwaStatus from './components/PwaStatus'
 
 const LandingPage  = lazyWithRetry(() => import('./pages/LandingPage'))
@@ -18,7 +19,7 @@ const AdminPage    = lazyWithRetry(() => import('./pages/AdminPage'))
 export default function App() {
   const { initAuth } = useAuth()
   const { isOnline, setIsOnline } = useStore()
-  const { offlineQueue } = usePersistedStore()
+  const { offlineQueue, theme = 'system' } = usePersistedStore()
   const toast = useToast()
   const { locale, t } = useI18n()
 
@@ -32,6 +33,19 @@ export default function App() {
     document.documentElement.lang = locale
   }, [locale])
 
+  useEffect(() => {
+    applyTheme(theme)
+    if (theme !== 'system' || typeof window.matchMedia !== 'function') return undefined
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = () => applyTheme('system')
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', onChange)
+      return () => media.removeEventListener('change', onChange)
+    }
+    media.addListener?.(onChange)
+    return () => media.removeListener?.(onChange)
+  }, [theme])
+
   // Online/offline
   useEffect(() => {
     const on  = () => setIsOnline(true)
@@ -44,9 +58,20 @@ export default function App() {
   return (
     <>
       <div className={'offline-bar' + (isOnline ? '' : ' visible')}>
-        ⚡ {offlineQueue.length
-          ? t('Offline — {count} queued entries will sync when connected', { count: offlineQueue.length })
-          : t('Offline — sync when connected')}
+        <span>
+          ⚡ {offlineQueue.length
+            ? t('Offline — {count} queued entries will sync when connected', { count: offlineQueue.length })
+            : t('Offline — sync when connected')}
+        </span>
+        {offlineQueue.length > 0 && (
+          <button
+            type="button"
+            className="offline-bar-btn"
+            onClick={() => window.dispatchEvent(new Event('wb-open-offline-queue'))}
+          >
+            {t('Review queue')}
+          </button>
+        )}
       </div>
 
       <ErrorBoundary t={t} goBackLabel={t('Back to Home')} onGoBack={() => window.location.assign('/')}>

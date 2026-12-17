@@ -57,13 +57,6 @@ export default function Vendors() {
     return map
   }, [entries])
 
-  // Also collect vendors from vendor_ledger (they may not have expense entries)
-  const allVendorNames = useMemo(() => {
-    const fromEntries = new Set(Object.keys(vendorMap))
-    const fromLedger  = new Set(vendorLedger.map(r => r.vendor_name).filter(Boolean))
-    return new Set([...fromEntries, ...fromLedger])
-  }, [vendorMap, vendorLedger])
-
   // Outstanding helpers
   const creditTotal  = n => vendorLedger.filter(r => r.vendor_name===n && r.type==='credit').reduce((s,r)=>s+(r.amount||0),0)
   const paymentTotal = n => vendorLedger.filter(r => r.vendor_name===n && r.type==='payment').reduce((s,r)=>s+(r.amount||0),0)

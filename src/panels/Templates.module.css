@@ -16,7 +16,7 @@
 .tAmt  { color:var(--accent); font-weight:700; }
 .tActions { display:flex; gap:6px; flex-shrink:0; }
 .useBtn { padding:7px 14px; background:var(--brand); color:white; border:none; border-radius:var(--rs); font-size:12px; font-weight:700; cursor:pointer; font-family:var(--ff); }
-.delBtn { width:30px; height:30px; background:#fef2f2; border:1px solid #fecaca; color:var(--red); border-radius:8px; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.delBtn { width:30px; height:30px; background:var(--red-lt); border:1px solid var(--red-md); color:var(--red); border-radius:8px; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
 .saveBtn  { padding:6px 12px; background:var(--brand-lt); border:1.5px solid var(--brand-md); color:var(--brand); border-radius:var(--rs); font-size:12px; font-weight:700; cursor:pointer; font-family:var(--ff); flex-shrink:0; }
 .savedBtn { padding:6px 12px; background:var(--bg); border:1px solid var(--border); color:var(--txt3); border-radius:var(--rs); font-size:12px; font-weight:700; font-family:var(--ff); flex-shrink:0; cursor:default; }
 

@@ -20,6 +20,8 @@ export default function Approvals() {
   const [correctionRejectId, setCorrectionRejectId] = useState(null)
   const [reason,    setReason]    = useState('')
   const [loading,   setLoading]   = useState({})
+  const [selectedIds, setSelectedIds] = useState(() => new Set())
+  const [batchApproving, setBatchApproving] = useState(false)
   const [correctionRequests, setCorrectionRequests] = useState([])
   const [correctionsLoading, setCorrectionsLoading] = useState(false)
   const [approvalLimit, setApprovalLimit] = useState(String(
@@ -45,6 +47,15 @@ export default function Approvals() {
   }, [activeCompany?.id, activeCompany?.employee_auto_approval_limit])
 
   const pending  = useMemo(() => entries.filter(e => e.status === 'pending'),  [entries])
+  const reviewablePending = useMemo(
+    () => pending.filter(e => e.created_by !== user?.id && Number.isInteger(e.version)),
+    [pending, user?.id]
+  )
+  const selectedReviewable = useMemo(
+    () => reviewablePending.filter(e => selectedIds.has(e.id)),
+    [reviewablePending, selectedIds]
+  )
+  const allReviewableSelected = reviewablePending.length > 0 && selectedReviewable.length === reviewablePending.length
   const rejected = useMemo(() => entries.filter(e => e.status === 'rejected'), [entries])
   const approved = useMemo(() => entries.filter(e => e.status === 'approved').slice(0,20), [entries])
 
@@ -144,11 +155,87 @@ export default function Approvals() {
       if (error) throw error
       if (!data) throw new Error('This expense changed. Refresh the approvals list and try again.')
       patchEntry(id, { status: 'approved', rejection_reason: null, version: entry.version + 1 })
+      setSelectedIds(prev => {
+        if (!prev.has(id)) return prev
+        const next = new Set(prev)
+        next.delete(id)
+        return next
+      })
       toast(t('✅ Approved'))
     } catch (error) {
       toast(t('Failed: {error}', { error: error.message || String(error) }))
     } finally {
       setLoad(id, false)
+    }
+  }
+
+  const toggleSelect = id => {
+    setSelectedIds(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const toggleSelectAll = () => {
+    if (allReviewableSelected) {
+      setSelectedIds(new Set())
+    } else {
+      setSelectedIds(new Set(reviewablePending.map(e => e.id)))
+    }
+  }
+
+  const approveSelected = async () => {
+    if (!canApprove || selectedReviewable.length === 0 || batchApproving) return
+    setBatchApproving(true)
+    let approvedCount = 0
+    let failedCount = 0
+    const succeededIds = []
+
+    try {
+      for (const entry of selectedReviewable) {
+        try {
+          const { data, error } = await supabase.from('expenses')
+            .update({ status: 'approved', rejection_reason: null })
+            .eq('id', entry.id)
+            .eq('status', 'pending')
+            .eq('version', entry.version)
+            .select('id')
+            .maybeSingle()
+          if (error || !data) {
+            failedCount += 1
+          } else {
+            approvedCount += 1
+            succeededIds.push(entry.id)
+            patchEntry(entry.id, {
+              status: 'approved',
+              rejection_reason: null,
+              version: entry.version + 1,
+            })
+          }
+        } catch {
+          failedCount += 1
+        }
+      }
+
+      if (succeededIds.length > 0) {
+        setSelectedIds(prev => {
+          const next = new Set(prev)
+          succeededIds.forEach(id => next.delete(id))
+          return next
+        })
+      }
+
+      if (failedCount === 0) {
+        toast(t('✅ Approved {count} entries', { count: approvedCount }))
+      } else if (approvedCount > 0) {
+        toast(t('Approved {ok}, failed {fail} — refresh and retry', { ok: approvedCount, fail: failedCount }))
+      } else {
+        toast(t('Could not approve selected entries. Refresh and try again.'))
+      }
+    } finally {
+      setBatchApproving(false)
     }
   }
 
@@ -260,9 +347,19 @@ export default function Approvals() {
     }
   }
 
-  const EntryCard = ({ e, actions }) => (
+  const EntryCard = ({ e, actions, selectable = false }) => (
     <div className={s.card}>
       <div className={s.cardTop}>
+        {selectable && (
+          <input
+            type="checkbox"
+            className={s.cardCheck}
+            aria-label={t('Select {person} for approval', { person: e.person })}
+            checked={selectedIds.has(e.id)}
+            disabled={batchApproving}
+            onChange={() => toggleSelect(e.id)}
+          />
+        )}
         <div className={s.cardLeft}>
           <div className={s.person}>{e.person}</div>
           <div className={s.desc}>{e.description || t(e.category)}</div>
@@ -324,28 +421,56 @@ export default function Approvals() {
           <span className={s.sectionTitle}>{t('⏳ Pending')}</span>
           <span className={s.badge + ' ' + s.badgePending}>{pending.length}</span>
         </div>
+        {canApprove && reviewablePending.length > 1 && (
+          <div className={s.batchBar}>
+            <div className={s.batchBarActions}>
+              <button
+                type="button"
+                className={s.batchToggleBtn}
+                disabled={batchApproving}
+                onClick={toggleSelectAll}
+              >
+                {allReviewableSelected ? t('Clear selection') : t('Select all ({count})', { count: reviewablePending.length })}
+              </button>
+              {selectedReviewable.length > 0 && (
+                <button
+                  type="button"
+                  className={s.batchApproveBtn}
+                  disabled={batchApproving}
+                  onClick={approveSelected}
+                >
+                  {batchApproving
+                    ? t('Approving…')
+                    : t('✅ Approve selected ({count})', { count: selectedReviewable.length })}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         {pending.length === 0 ? (
           <div className={s.empty}>{t("No pending entries — you're all caught up ✅")}</div>
-        ) : pending.map(e => (
-          <EntryCard key={e.id} e={e} actions={canApprove && (
+        ) : pending.map(e => {
+          const canSelect = canApprove && e.created_by !== user?.id && Number.isInteger(e.version)
+          return (
+          <EntryCard key={e.id} e={e} selectable={canSelect && reviewablePending.length > 1} actions={canApprove && (
             e.created_by === user?.id ? (
               <p className={s.approvalSettingsHelp}>{t('You cannot review an expense you submitted.')}</p>
             ) : (
               <>
                 <button
                   className={s.approveBtn}
-                  disabled={loading[e.id]}
+                  disabled={loading[e.id] || batchApproving}
                   onClick={() => approve(e.id)}
                 >✅ {t('Approve')}</button>
                 <button
                   className={s.rejectBtn}
-                  disabled={loading[e.id]}
+                  disabled={loading[e.id] || batchApproving}
                   onClick={() => { setRejectId(e.id); setReason('') }}
                 >✕ {t('Reject')}</button>
               </>
             )
           )} />
-        ))}
+        )})}
       </div>
 
       {/* Rejected */}

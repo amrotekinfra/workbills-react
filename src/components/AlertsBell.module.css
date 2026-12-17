@@ -91,7 +91,7 @@
 .item:hover { background: var(--surface-2); }
 
 .sev_danger { border-left: 3px solid #dc2626; }
-.sev_warn { border-left: 3px solid #e8920a; }
+.sev_warn { border-left: 3px solid var(--accent); }
 .sev_info { border-left: 3px solid #2563eb; }
 
 .itemIcon { font-size: 18px; flex-shrink: 0; }

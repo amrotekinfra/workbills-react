@@ -7,7 +7,6 @@ import s from './Summary.module.css'
 
 /* ─── Money ──────────────────────────────────────────────────────────────── */
 function Money({ amount, sym = '₹', size = 'md', className = '', style }) {
-  const { t } = useI18n()
   const n = Math.round(amount || 0).toLocaleString('en-IN')
   return (
     <span className={`${s.money} ${s['sz_' + size]} ${className}`} style={style}>
@@ -19,7 +18,6 @@ function Money({ amount, sym = '₹', size = 'md', className = '', style }) {
 
 /* ─── Sparkline ──────────────────────────────────────────────────────────── */
 function Sparkline({ values, color = '#4ade80', width = 90, height = 36 }) {
-  const { t } = useI18n()
   if (!values || values.length < 2) return null
   const max = Math.max(...values, 1)
   const pts = values.map((v, i) =>
@@ -47,7 +45,6 @@ function Sparkline({ values, color = '#4ade80', width = 90, height = 36 }) {
 
 /* ─── Trend area chart ───────────────────────────────────────────────────── */
 function TrendChart({ points, color = '#3a6652' }) {
-  const { t } = useI18n()
   if (!points || points.length < 2) return null
   const W = 280, H = 60
   const maxY = Math.max(...points.map(p => p.y), 1)

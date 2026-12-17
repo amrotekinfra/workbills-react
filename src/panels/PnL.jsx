@@ -38,7 +38,6 @@ const periodFilter = (dateStr, period) => {
 // ── Sub-components ───────────────────────────────────────────────────────────
 
 function MarginBar({ pct, positive }) {
-  const { t } = useI18n()
   const clamped = Math.min(Math.abs(pct), 100)
   return (
     <div className={s.marginBarWrap}>
@@ -56,7 +55,6 @@ function MarginBar({ pct, positive }) {
 }
 
 function MiniDonut({ slices }) {
-  const { t } = useI18n()
   // slices: [{pct, color}]
   const R = 36, CX = 40, CY = 40, SW = 12
   let ang = 0

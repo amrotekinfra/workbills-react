@@ -1,5 +1,5 @@
 import { useI18n } from '../hooks/useI18n'
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useStore, usePersistedStore } from '../store'
 import { useToast } from '../components/Toast'
 import { useIncome } from '../hooks/useIncome'

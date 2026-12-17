@@ -72,8 +72,8 @@
 }
 .chip:hover { border-color: var(--brand-md); background: var(--brand-xlt); }
 .chipOn {
-  background: linear-gradient(135deg, #3a6652, #243f32);
-  border-color: #3a6652;
+  background: linear-gradient(135deg, var(--brand), var(--brand-d));
+  border-color: var(--brand);
   color: white;
 }
 
@@ -94,11 +94,11 @@
   border: 1.5px solid transparent;
   min-width: 0;
 }
-.kpiGreen  { background: #f0fdf4; border-color: #bbf7d0; }
-.kpiAmber  { background: #fffbeb; border-color: #fde68a; }
-.kpiBlue   { background: #eff6ff; border-color: #bfdbfe; }
-.kpiRed    { background: #fef2f2; border-color: #fecaca; }
-.kpiGreen2 { background: #f0fdf4; border-color: #bbf7d0; }
+.kpiGreen  { background: var(--green-lt); border-color: var(--green-md); }
+.kpiAmber  { background: var(--accent-lt); border-color: var(--accent-md); }
+.kpiBlue   { background: var(--blue-lt); border-color: var(--blue-md); }
+.kpiRed    { background: var(--red-lt); border-color: var(--red-md); }
+.kpiGreen2 { background: var(--green-lt); border-color: var(--green-md); }
 
 .kpiLabel {
   font-size: 10px;
@@ -155,7 +155,7 @@
 }
 .tabBtn:hover { background: var(--surface-2); color: var(--txt2); }
 .tabBtnOn {
-  background: linear-gradient(135deg, #3a6652, #243f32);
+  background: linear-gradient(135deg, var(--brand), var(--brand-d));
   color: white;
   box-shadow: var(--shadow-brand);
 }
@@ -605,7 +605,7 @@
   min-height: 48px;
   border: none;
   border-radius: var(--rs);
-  background: linear-gradient(160deg, #3f7159, #243f32);
+  background: linear-gradient(160deg, var(--brand), var(--brand-d));
   color: white;
   font-size: 14px;
   font-weight: 700;
@@ -687,8 +687,8 @@
 .rcmNote {
   display: flex;
   gap: 8px;
-  background: #fffbeb;
-  border: 1.5px solid #fde68a;
+  background: var(--accent-lt);
+  border: 1.5px solid var(--accent-md);
   border-radius: var(--rs);
   padding: 10px 12px;
   margin-bottom: 16px;
@@ -784,7 +784,7 @@
   left: 3px;
   width: 20px;
   height: 20px;
-  background: white;
+  background: var(--surface);
   border-radius: 50%;
   transition: transform var(--trans-fast);
   box-shadow: 0 1px 4px rgba(0,0,0,.2);
@@ -794,8 +794,8 @@
 
 /* ── Calculation preview ─────────────────────────────────────────────────── */
 .calcPreview {
-  background: #f0fdf4;
-  border: 1.5px solid #bbf7d0;
+  background: var(--green-lt);
+  border: 1.5px solid var(--green-md);
   border-radius: var(--rs);
   padding: 12px 14px;
   margin-top: 4px;
@@ -805,7 +805,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: .06em;
-  color: #15803d;
+  color: var(--green-txt);
   margin-bottom: 8px;
 }
 .calcGrid { display: flex; flex-direction: column; gap: 4px; }

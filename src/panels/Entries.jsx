@@ -36,7 +36,6 @@ export default function Entries() {
   const voidDialogRef = useRef(null)
   const detailDialogRef = useRef(null)
   const photoViewerRef = useRef(null)
-  const longRef = useRef()
 
   useDialogAccessibility(voidIds.length > 0, voidDialogRef, () => setVoidIds([]))
   useDialogAccessibility(Boolean(detailEntry) && !photoViewerOpen, detailDialogRef, () => setDetailEntry(null))
@@ -582,7 +581,7 @@ function EntryRow({ entry, cfg, co, sym, customCats, canEdit, canDelete, bulkMod
   const startY = useRef(0)
   const swiping = useRef(false)
   const lpRef  = useRef()
-  const [open, setOpen] = useState(false)
+  const [, setOpen] = useState(false)
 
   const info = getCatInfo(entry.category, customCats)
   const partnerLabel = cfg.isMulti ? pName(entry.partner, co) : null

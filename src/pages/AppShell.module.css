@@ -175,6 +175,20 @@
 }
 .switchBtn:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-xlt); }
 
+.themeBtn {
+  padding: 6px 11px;
+  height: 34px;
+  min-height: 34px;
+  border: 1.5px solid var(--border);
+  border-radius: 100px;
+  background: var(--surface);
+  font-size: 12px; font-weight: 700; color: var(--txt2);
+  cursor: pointer; font-family: var(--ff);
+  transition: all var(--trans-fast);
+  white-space: nowrap;
+}
+.themeBtn:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-xlt); }
+
 .helpBtn {
   width: 34px; height: 34px;
   min-height: 34px; /* override any global min-height; circle must stay square */
@@ -267,10 +281,31 @@
   .sidebar { width: 280px; }
 }
 
+.sideSearchWrap {
+  padding: 12px 10px 4px;
+}
+.sideSearchInput {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.06);
+  color: var(--side-txt);
+  font-size: 12px;
+  font-family: var(--ff);
+  outline: none;
+  transition: border-color var(--trans-fast), background var(--trans-fast);
+}
+.sideSearchInput::placeholder { color: var(--side-txt3); }
+.sideSearchInput:focus {
+  border-color: var(--brand-l);
+  background: rgba(255,255,255,0.1);
+}
+
 /* ── Sidebar nav ─────────────────────────────────────────────────────────────── */
 .sideNav {
   flex: 1;
-  padding: 16px 10px 10px;
+  padding: 10px 10px 10px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -397,15 +432,15 @@
   gap: 8px;
   padding: 9px 16px;
   font-size: 12px;
-  color: #0c5c7a;
-  background: rgba(3,102,214,0.06);
-  border-bottom: 1px solid rgba(3,102,214,0.12);
+  color: var(--blue-txt);
+  background: var(--blue-lt);
+  border-bottom: 1px solid var(--blue-md);
   font-weight: 600;
 }
 .rolePill {
   padding: 3px 9px;
   border-radius: 100px;
-  background: #0369a1;
+  background: var(--blue);
   color: white;
   font-size: 9px;
   font-weight: 800;
@@ -419,11 +454,12 @@
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(255,255,255,0.95);
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-top: 1px solid rgba(0,0,0,0.07);
-  box-shadow: 0 -1px 0 rgba(0,0,0,0.04), 0 -6px 20px rgba(0,0,0,0.07);
+  border-top: 1px solid var(--border-2);
+  box-shadow: 0 -1px 0 var(--border-3), 0 -6px 20px rgba(0,0,0,0.07);
   display: flex;
   height: var(--mobile-nav-clearance);
   padding-bottom: env(safe-area-inset-bottom);
@@ -541,6 +577,32 @@
   margin: 8px auto 14px;
 }
 
+.moreSearchWrap {
+  margin-bottom: 10px;
+}
+.moreSearchInput {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-3);
+  color: var(--txt);
+  font-size: 14px;
+  font-family: var(--ff);
+  outline: none;
+}
+.moreSearchInput:focus {
+  border-color: var(--brand);
+  background: var(--surface);
+}
+.moreEmpty {
+  grid-column: 1 / -1;
+  padding: 16px 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--txt3);
+}
+
 .moreGrid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -549,7 +611,33 @@
 
 /* Phones narrower than 400px: 3 columns gives ~95px per item (comfortable) */
 @media (max-width: 399px) {
-  .moreGrid {
+  .moreSearchWrap {
+  margin-bottom: 10px;
+}
+.moreSearchInput {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-3);
+  color: var(--txt);
+  font-size: 14px;
+  font-family: var(--ff);
+  outline: none;
+}
+.moreSearchInput:focus {
+  border-color: var(--brand);
+  background: var(--surface);
+}
+.moreEmpty {
+  grid-column: 1 / -1;
+  padding: 16px 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--txt3);
+}
+
+.moreGrid {
     grid-template-columns: repeat(3, 1fr);
   }
 }

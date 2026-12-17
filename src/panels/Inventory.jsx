@@ -1,7 +1,7 @@
 import { useI18n } from '../hooks/useI18n'
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useStore, usePersistedStore } from '../store'
-import { fmt, parseDate, getCatInfo, SYS_CATS, todayISO } from '../lib/supabase'
+import { fmt, parseDate, SYS_CATS, todayISO } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import { useProjectOptions } from '../hooks/useProjectOptions'

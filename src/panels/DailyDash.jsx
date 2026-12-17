@@ -1,7 +1,7 @@
 import { useI18n } from '../hooks/useI18n'
 import { useMemo, useState } from 'react'
 import { useStore, usePersistedStore } from '../store'
-import { fmt, parseDate, pName, pCode, pColor, pBg } from '../lib/supabase'
+import { fmt, parseDate } from '../lib/supabase'
 import s from './DailyDash.module.css'
 
 export default function DailyDash() {
@@ -146,7 +146,6 @@ export default function DailyDash() {
 }
 
 function RunningChart({ data, sym }) {
-  const { t } = useI18n()
   const max = data[data.length-1]?.running || 1
   const W = 320, H = 100, PAD = 16
   const pts = data.map((d, i) => {

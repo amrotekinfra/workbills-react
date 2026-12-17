@@ -22,7 +22,7 @@ export const initSentry = async () => {
       tracesSampleRate: import.meta.env.MODE === 'production' ? 0.1 : 1.0,
 
       // Strip sensitive data before sending
-      beforeSend(event, hint) {
+      beforeSend(event, _hint) {
         // Remove user emails from all fields
         const sanitize = (str) => {
           if (typeof str !== 'string') return str

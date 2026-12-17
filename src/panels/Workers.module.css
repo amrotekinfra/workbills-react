@@ -24,7 +24,7 @@
 .workerName { font-size:15px; font-weight:700; color:var(--txt); margin-bottom:5px; }
 .workerMeta { display:flex; flex-wrap:wrap; gap:4px; }
 .tag        { font-size:10px; font-weight:700; padding:2px 8px; border-radius:100px; background:var(--surface-3); color:var(--txt3); border:1px solid var(--border-2); white-space:nowrap; }
-.tagAdv     { background:#fff7ed; color:#9a3412; border-color:#fed7aa; }
+.tagAdv     { background:var(--accent-lt); color:#9a3412; border-color:#fed7aa; }
 .tagWage    { background:var(--brand-lt); color:var(--brand-d); border-color:var(--brand-md); }
 .workerRight { display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex-shrink:0; }
 .workerTotal { font-family:var(--ff-display); font-size:16px; font-weight:700; color:var(--txt); letter-spacing:-.02em; }
@@ -72,7 +72,7 @@
 .ledgerLeft     { width:72px; flex-shrink:0; display:flex; flex-direction:column; gap:4px; }
 .ledgerDate     { font-size:11px; font-weight:600; color:var(--txt3); }
 .badge          { font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; padding:2px 6px; border-radius:4px; display:inline-block; }
-.badgeAdv       { background:#fff7ed; color:#9a3412; }
+.badgeAdv       { background:var(--accent-lt); color:#9a3412; }
 .badgeWage      { background:var(--brand-lt); color:var(--brand-d); }
 .badgeOther     { background:var(--surface-3); color:var(--txt3); border:1px solid var(--border-2); }
 .ledgerMid      { flex:1; min-width:0; }

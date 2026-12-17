@@ -1,14 +1,53 @@
 .panel { padding-bottom: calc(var(--mobile-nav-clearance, 80px) + 24px); }
 .section { margin-bottom: 4px; }
-.sectionHdr { display:flex; align-items:center; gap:8px; padding:12px 14px 8px; border-bottom:1px solid var(--border2); }
+.sectionHdr { display:flex; align-items:center; gap:8px; padding:12px 14px 8px; border-bottom:1px solid var(--border2); flex-wrap:wrap; }
 .sectionTitle { font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; color:var(--txt2); }
 .badge { padding:2px 8px; border-radius:100px; font-size:11px; font-weight:800; }
-.badgePending  { background:#eff6ff; color:#2563eb; }
-.badgeRejected { background:#fef2f2; color:var(--red); }
+.badgePending  { background:var(--blue-lt); color:var(--blue); }
+.badgeRejected { background:var(--red-lt); color:var(--red); }
 .badgeApproved { background:var(--green-lt); color:var(--green); }
 
-.card { background:white; border-bottom:1px solid var(--border2); padding:12px 14px; }
+.batchBar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:8px 14px;
+  background:var(--surface-3);
+  border-bottom:1px solid var(--border2);
+}
+.batchBarActions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.batchToggleBtn {
+  padding:6px 10px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--txt2);
+  font:700 11px var(--ff);
+  cursor:pointer;
+}
+.batchApproveBtn {
+  padding:7px 12px;
+  border-radius:8px;
+  border:1px solid var(--green-md);
+  background:var(--green-lt);
+  color:var(--green-txt);
+  font:800 12px var(--ff);
+  cursor:pointer;
+}
+.batchApproveBtn:disabled { opacity:.55; cursor:wait; }
+
+.card { background:var(--surface); border-bottom:1px solid var(--border2); padding:12px 14px; }
 .cardTop { display:flex; gap:10px; align-items:flex-start; margin-bottom:10px; }
+.cardCheck {
+  width:18px;
+  height:18px;
+  margin-top:2px;
+  accent-color:var(--brand);
+  cursor:pointer;
+  flex-shrink:0;
+}
 .cardLeft { flex:1; min-width:0; }
 .cardRight { flex-shrink:0; }
 .person { font-size:14px; font-weight:700; margin-bottom:2px; }
@@ -19,9 +58,9 @@
 .amt { font-size:16px; font-weight:800; }
 
 .cardActions { display:flex; gap:8px; }
-.approveBtn { flex:1; padding:9px; background:var(--green-lt); color:var(--green); border:1.5px solid #bbf7d0; border-radius:var(--rs); font-size:13px; font-weight:700; cursor:pointer; font-family:var(--ff); transition:all .15s; }
+.approveBtn { flex:1; padding:9px; background:var(--green-lt); color:var(--green); border:1.5px solid var(--green-md); border-radius:var(--rs); font-size:13px; font-weight:700; cursor:pointer; font-family:var(--ff); transition:all .15s; }
 .approveBtn:hover { background:#dcfce7; }
-.rejectBtn { flex:1; padding:9px; background:#fef2f2; color:var(--red); border:1.5px solid #fecaca; border-radius:var(--rs); font-size:13px; font-weight:700; cursor:pointer; font-family:var(--ff); transition:all .15s; }
+.rejectBtn { flex:1; padding:9px; background:var(--red-lt); color:var(--red); border:1.5px solid var(--red-md); border-radius:var(--rs); font-size:13px; font-weight:700; cursor:pointer; font-family:var(--ff); transition:all .15s; }
 .rejectBtn:hover { background:#fee2e2; }
 .reopenBtn { padding:8px 16px; background:var(--bg); border:1.5px solid var(--border); color:var(--txt3); border-radius:var(--rs); font-size:12px; font-weight:700; cursor:pointer; font-family:var(--ff); }
 
@@ -36,7 +75,7 @@
 .approvalSettingsHelp { margin-top:7px; color:var(--txt3); font-size:11px; line-height:1.5; }
 
 .overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:200; display:flex; align-items:flex-end; justify-content:center; }
-.modal { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; background:white; border-radius:var(--r) var(--r) 0 0; padding:20px 18px max(24px, env(safe-area-inset-bottom, 0px)); z-index:201; max-height:calc(100dvh - env(safe-area-inset-top, 0px) - 12px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+.modal { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px; background:var(--surface); border-radius:var(--r) var(--r) 0 0; padding:20px 18px max(24px, env(safe-area-inset-bottom, 0px)); z-index:201; max-height:calc(100dvh - env(safe-area-inset-top, 0px) - 12px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
 .modalHdr { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
 .modalHdr h3 { font-size:16px; font-weight:800; }
 .closeBtn { background:none; border:none; font-size:20px; cursor:pointer; color:var(--txt3); }
