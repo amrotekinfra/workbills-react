@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase, decodeEntry, encodeDesc, fmtDate } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 import { addAuditEvent } from '../lib/businessTools'
-import { getExpenseApprovalState } from '../lib/expenseApproval'
+import { getExpenseApprovalState, isApprovedExpenseProtectedEdit } from '../lib/expenseApproval'
 import { translate } from '../i18n'
 
 const EXPENSE_PAGE_SIZE = 500
@@ -108,9 +108,15 @@ export function useEntries() {
         throw new Error('You can only add entries to your assigned project.')
       }
 
+      const willRequireCorrection = isApprovedExpenseProtectedEdit(editingEntry, {
+        amount,
+        photoUrl: existingPhotoUrl || '',
+        hasNewPhoto: Boolean(photoFile),
+      })
+
       if (!navigator.onLine) {
-        if (editingEntry?.status === 'approved') {
-          throw new Error('Approved-expense corrections require an internet connection.')
+        if (willRequireCorrection) {
+          throw new Error('Price changes or screenshot removals on approved expenses require an internet connection.')
         }
         if (editingId && !Number.isInteger(editingEntry?.version)) {
           throw new Error('Refresh this expense before editing it offline.')
@@ -139,6 +145,12 @@ export function useEntries() {
           stage: stage || null,
           queuedAt: new Date().toISOString(),
         }
+        const offlineStatus = editingEntry?.status === 'approved'
+          ? 'approved'
+          : approvalState.status
+        const offlineApprovalRequired = editingEntry?.status === 'approved'
+          ? (editingEntry?.approval_required ?? false)
+          : approvalState.approval_required
         addToOfflineQueue(queued)
         addEntry({
           id: queued.id, date: fmtDate(date), person, description, amount, category,
@@ -146,8 +158,8 @@ export function useEntries() {
           project_id: projectId || null,
           advance_id: advanceId || null,
           stage: stage || null,
-          status: approvalState.status,
-          approval_required: approvalState.approval_required,
+          status: offlineStatus,
+          approval_required: offlineApprovalRequired,
         })
         setSyncStatus('offline')
         toast('📴 Saved offline — queued for sync')
@@ -192,7 +204,11 @@ export function useEntries() {
         if (!Number.isInteger(editingEntry?.version)) {
           throw new Error('This expense is missing its version. Refresh and try again.')
         }
-        if (editingEntry.status === 'approved') {
+        if (isApprovedExpenseProtectedEdit(editingEntry, {
+          amount,
+          photoUrl: finalPhotoUrl,
+          hasNewPhoto: Boolean(photoFile),
+        })) {
           if (String(correctionReason || '').trim().length < 4) {
             throw new Error('Enter a reason with at least four characters for this correction.')
           }
@@ -229,9 +245,16 @@ export function useEntries() {
           return 'correction_requested'
         }
 
+        const keepApproved = editingEntry?.status === 'approved'
         const updateRow = {
           ...dbRow,
           created_by: editingEntry?.created_by || dbRow.created_by,
+          ...(keepApproved
+            ? {
+                status: 'approved',
+                approval_required: editingEntry?.approval_required ?? false,
+              }
+            : {}),
         }
         delete updateRow.company_id
         const { data, error } = await supabase.from('expenses')
@@ -240,7 +263,12 @@ export function useEntries() {
           .eq('version', editingEntry.version)
           .select()
           .maybeSingle()
-        if (error) throw error
+        if (error) {
+          if (keepApproved && /Approved expenses can only change through an approved correction request|row-level security/i.test(error.message || '')) {
+            throw new Error('Run supabase/allow_safe_approved_expense_edits.sql in Supabase SQL Editor to allow editing approved entries without approval.')
+          }
+          throw error
+        }
         if (!data) throw new Error('This expense changed since you opened it. Refresh and try again.')
         patchEntry(editingId, {
           date: dbRow.date,
@@ -254,8 +282,8 @@ export function useEntries() {
           photoUrl: dbRow.photo_url,
           project_id: dbRow.project_id,
           partner: dbRow.partner,
-          status: data?.status || dbRow.status,
-          approval_required: data?.approval_required ?? dbRow.approval_required,
+          status: data?.status || updateRow.status,
+          approval_required: data?.approval_required ?? updateRow.approval_required,
           version: data.version,
           updated_at: data.updated_at,
         })
@@ -382,7 +410,11 @@ export function useEntries() {
           toast(error.message)
           continue
         }
-        if (queuedEntry?.status === 'approved' || !Number.isInteger(row.expectedVersion)) {
+        if (!Number.isInteger(row.expectedVersion) || isApprovedExpenseProtectedEdit(queuedEntry, {
+          amount: row.amount,
+          photoUrl: row.existingPhotoUrl || '',
+          hasNewPhoto: Boolean(row.photoData),
+        })) {
           toast('An offline edit is stale or requires an approved-expense correction. Reopen it online.')
           continue
         }
@@ -392,6 +424,7 @@ export function useEntries() {
         row.amount,
         activeCompany?.employee_auto_approval_limit
       )
+      const keepApprovedOffline = queuedEntry?.status === 'approved'
       const dbRow = {
         company_id: companyId,
         date: fmtDate(row.date),
@@ -403,9 +436,11 @@ export function useEntries() {
         photo_url: row.existingPhotoUrl?.startsWith('data:') ? null : (row.existingPhotoUrl || null),
         project_id: row.projectId || null,
         advance_id: row.advanceId || null,
-        created_by: user?.id || null,
-        status: approvalState.status,
-        approval_required: approvalState.approval_required,
+        created_by: queuedEntry?.created_by || user?.id || null,
+        status: keepApprovedOffline ? 'approved' : approvalState.status,
+        approval_required: keepApprovedOffline
+          ? (queuedEntry?.approval_required ?? false)
+          : approvalState.approval_required,
       }
       let resultError = null
       for (let attempt = 0; attempt < 3; attempt++) {

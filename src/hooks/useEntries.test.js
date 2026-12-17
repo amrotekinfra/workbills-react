@@ -569,6 +569,86 @@ describe('useEntries project-scoped saves', () => {
     expect(patchEntry).not.toHaveBeenCalled()
   })
 
+  test('directly updates an approved expense when price stays unchanged and screenshot is not deleted', async () => {
+    const updatedRow = {
+      id: 'expense-approved-direct',
+      company_id: 'company-1',
+      project_id: null,
+      date: '29/11/2026',
+      person: 'Murali',
+      description: 'Updated description | 💳 Cash',
+      amount: 1200,
+      category: 'Labour & Wages',
+      photo_url: 'https://example.com/receipt.jpg',
+      status: 'approved',
+      approval_required: false,
+      created_by: 'owner-1',
+      version: 8,
+      updated_at: '2026-12-01T10:00:00Z',
+    }
+    const updateBuilder = {
+      update: jest.fn(),
+      eq: jest.fn(),
+      select: jest.fn(),
+      maybeSingle: jest.fn().mockResolvedValue({ data: updatedRow, error: null }),
+    }
+    updateBuilder.update.mockReturnValue(updateBuilder)
+    updateBuilder.eq.mockReturnValue(updateBuilder)
+    updateBuilder.select.mockReturnValue(updateBuilder)
+    const categoriesQuery = makeReadQuery(() => ({ data: [], error: null }))
+    const patchEntry = jest.fn()
+    useStore.mockReturnValue({
+      user: { id: 'owner-1', email: 'owner@example.com' },
+      role: 'owner',
+      projectIds: [],
+      setEntries: jest.fn(),
+      setCustomCats: jest.fn(),
+      addEntry,
+      patchEntry,
+      dropEntry: jest.fn(),
+      setSyncStatus,
+    })
+    useStore.getState.mockReturnValue({
+      entries: [{
+        id: 'expense-approved-direct',
+        status: 'approved',
+        approval_required: false,
+        amount: 1200,
+        photoUrl: 'https://example.com/receipt.jpg',
+        created_by: 'owner-1',
+        version: 7,
+      }],
+    })
+    supabase.from.mockImplementation(table =>
+      table === 'expenses' ? updateBuilder : categoriesQuery
+    )
+    const { result } = renderHook(() => useEntries(), { wrapper: makeWrapper() })
+
+    await act(async () => {
+      await result.current.save({
+        editingId: 'expense-approved-direct',
+        date: '29/11/2026',
+        person: 'Murali',
+        description: 'Updated description',
+        amount: 1200,
+        category: 'Labour & Wages',
+        payMode: 'Cash',
+        existingPhotoUrl: 'https://example.com/receipt.jpg',
+      })
+    })
+
+    expect(supabase.rpc).not.toHaveBeenCalled()
+    expect(updateBuilder.update).toHaveBeenCalledWith(expect.objectContaining({
+      status: 'approved',
+      approval_required: false,
+      amount: 1200,
+    }))
+    expect(patchEntry).toHaveBeenCalledWith('expense-approved-direct', expect.objectContaining({
+      status: 'approved',
+      version: 8,
+    }))
+  })
+
   test('preserves original created_by when an owner edits another member pending expense', async () => {
     const updateBuilder = {
       update: jest.fn(),

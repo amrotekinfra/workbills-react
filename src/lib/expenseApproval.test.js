@@ -1,4 +1,4 @@
-import { getExpenseApprovalState } from './expenseApproval'
+import { getExpenseApprovalState, isApprovedExpenseProtectedEdit } from './expenseApproval'
 
 describe('employee expense approval threshold', () => {
   test.each([
@@ -36,5 +36,52 @@ describe('employee expense approval threshold', () => {
       status: 'pending',
       approval_required: true,
     })
+  })
+})
+
+describe('isApprovedExpenseProtectedEdit', () => {
+  const approvedWithPhoto = {
+    id: 'exp-1',
+    status: 'approved',
+    amount: 5000,
+    photoUrl: 'https://example.com/receipt.jpg',
+  }
+
+  test('does not require approval for pending or rejected entries', () => {
+    expect(isApprovedExpenseProtectedEdit(
+      { id: 'exp-p', status: 'pending', amount: 5000, photoUrl: 'https://example.com/r.jpg' },
+      { amount: 9000, photoUrl: '' }
+    )).toBe(false)
+  })
+
+  test('does not require approval when keeping price and existing screenshot or adding a screenshot', () => {
+    expect(isApprovedExpenseProtectedEdit(approvedWithPhoto, {
+      amount: 5000,
+      photoUrl: 'https://example.com/receipt.jpg',
+    })).toBe(false)
+
+    expect(isApprovedExpenseProtectedEdit(
+      { id: 'exp-2', status: 'approved', amount: 5000, photoUrl: null },
+      { amount: 5000, photoUrl: '', hasNewPhoto: true }
+    )).toBe(false)
+
+    expect(isApprovedExpenseProtectedEdit(approvedWithPhoto, {
+      amount: 5000,
+      photoUrl: '',
+      hasNewPhoto: true,
+    })).toBe(false)
+  })
+
+  test('requires approval when updating price or deleting an existing screenshot', () => {
+    expect(isApprovedExpenseProtectedEdit(approvedWithPhoto, {
+      amount: 5500,
+      photoUrl: 'https://example.com/receipt.jpg',
+    })).toBe(true)
+
+    expect(isApprovedExpenseProtectedEdit(approvedWithPhoto, {
+      amount: 5000,
+      photoUrl: '',
+      hasNewPhoto: false,
+    })).toBe(true)
   })
 })

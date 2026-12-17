@@ -4,7 +4,7 @@ import { useEntries } from '../hooks/useEntries'
 import { useToast } from '../components/Toast'
 import { SYS_CATS, pCode, pColor, pBg, fmt, todayISO } from '../lib/supabase'
 import { findDuplicateExpense, sanitizeName, sanitizeDescription, validateAmount } from '../lib/validators'
-import { DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT, getExpenseApprovalState } from '../lib/expenseApproval'
+import { DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT, getExpenseApprovalState, isApprovedExpenseProtectedEdit } from '../lib/expenseApproval'
 import { DEFAULT_PROJECT_STAGES } from '../lib/projectFinance'
 import { useProjectOptions } from '../hooks/useProjectOptions'
 import { useCashAdvances } from '../hooks/useCashAdvances'
@@ -31,7 +31,6 @@ export default function AddEntry() {
   const isEmp  = role === 'employee'
   const isManager = role === 'owner' || role === 'partner'
   const editingEntry = editingId ? entries.find(entry => entry.id === editingId) : null
-  const isApprovedEdit = editingEntry?.status === 'approved'
   const sym    = activeCompany?.currency === 'USD' ? '$' : activeCompany?.currency === 'EUR' ? '€' : '₹'
   const approvalLimit = activeCompany?.employee_auto_approval_limit ?? DEFAULT_EMPLOYEE_AUTO_APPROVAL_LIMIT
   const allCats = [...SYS_CATS, ...customCats.filter(c => !SYS_CATS.find(sc => sc.n === c.n))]
@@ -63,6 +62,17 @@ export default function AddEntry() {
   const [showSug, setShowSug] = useState(false)
   const camRef = useRef(), galRef = useRef(), correctionRef = useRef()
   const previewUrlRef = useRef(null)
+
+  const requiresCorrection = useMemo(() => {
+    if (!editingEntry || editingEntry.status !== 'approved') return false
+    const parsedAmt = validateAmount(amt.replace(/,/g, ''))
+    const effectiveAmt = parsedAmt || editingEntry.amount
+    return isApprovedExpenseProtectedEdit(editingEntry, {
+      amount: effectiveAmt,
+      photoUrl: existingPhotoUrl || preview || '',
+      hasNewPhoto: Boolean(photo),
+    })
+  }, [amt, editingEntry, existingPhotoUrl, photo, preview])
 
   const inventoryData = useMemo(() => loadInventoryData(activeCompany?.id), [activeCompany?.id])
   const linkedMaterials = useMemo(() =>
@@ -280,7 +290,7 @@ export default function AddEntry() {
     const amount = validateAmount(amt.replace(/,/g, ''))
     if (!amount) { toast(t('Enter a valid amount')); return }
     if (!cat)              { toast(t('Select a category')); return }
-    if (isApprovedEdit && correctionReason.trim().length < 4) {
+    if (requiresCorrection && correctionReason.trim().length < 4) {
       const msg = t('Enter a reason with at least four characters for this correction.')
       setSaveError(msg)
       toast(msg)
@@ -349,7 +359,7 @@ export default function AddEntry() {
     <div className={s.panel} onPaste={handleFormPaste}>
       {editingId && (
         <div className={s.editBanner}>
-          {isApprovedEdit
+          {requiresCorrection
             ? t('✏️ Requesting a correction to an approved expense')
             : t('✏️ Editing entry')}
           <button onClick={() => { resetForm(); setEditingId(null) }}>✕ {t('Cancel')}</button>
@@ -556,7 +566,7 @@ export default function AddEntry() {
         <div><label className='lbl'>{t('Notes')} <span style={{fontWeight:400,color:'var(--txt4)'}}>{t('optional')}</span></label>
           <input className='inp' placeholder={t('Any extra details')} value={notes} onChange={e => setNotes(e.target.value)} /></div>
 
-        {isApprovedEdit && (
+        {requiresCorrection && (
           <div>
             <label className='lbl'>{t('Correction reason')}</label>
             <textarea
@@ -638,7 +648,7 @@ export default function AddEntry() {
             {isSaving ? t('Saving…')
               : dupWarning ? t('⚠️ Save Duplicate Anyway')
               : isEmp && employeeNeedsApproval ? t('📤 Submit for Approval')
-              : isApprovedEdit ? t('📤 Submit Correction for Approval')
+              : requiresCorrection ? t('📤 Submit Correction for Approval')
               : isManager && !editingId ? t('📤 Submit for Approval')
               : editingId ? t('✓ Update Entry') : t('💾 Save Entry')}
           </button>

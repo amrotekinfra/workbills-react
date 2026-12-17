@@ -47,7 +47,7 @@ drop policy if exists "Employees can update own pending expenses" on public.expe
 create policy "Employees can update own pending expenses"
   on public.expenses for update to authenticated
   using (
-    expenses.status = 'pending'
+    expenses.status in ('pending', 'approved')
     and expenses.created_by = auth.uid()
     and exists (
       select 1 from public.users u
@@ -65,16 +65,7 @@ create policy "Employees can update own pending expenses"
         and u.role = 'employee'
     )
     and (
-      (
-        expenses.amount >= 0
-        and expenses.amount <= coalesce((
-          select c.employee_auto_approval_limit
-          from public.companies c
-          where c.id = expenses.company_id
-        ), 30000)
-        and expenses.status = 'approved'
-        and expenses.approval_required = false
-      )
+      expenses.status = 'approved'
       or (
         expenses.amount > coalesce((
           select c.employee_auto_approval_limit
@@ -121,7 +112,7 @@ create policy "Expense updates limited to managers or pending owners"
           or (
             u.role = 'employee'
             and expenses.created_by = auth.uid()
-            and expenses.status = 'pending'
+            and expenses.status in ('pending', 'approved')
           )
         )
     )
@@ -137,16 +128,7 @@ create policy "Expense updates limited to managers or pending owners"
             u.role = 'employee'
             and expenses.created_by = auth.uid()
             and (
-              (
-                expenses.amount >= 0
-                and expenses.amount <= coalesce((
-                  select c.employee_auto_approval_limit
-                  from public.companies c
-                  where c.id = expenses.company_id
-                ), 30000)
-                and expenses.status = 'approved'
-                and expenses.approval_required = false
-              )
+              expenses.status = 'approved'
               or (
                 expenses.amount > coalesce((
                   select c.employee_auto_approval_limit

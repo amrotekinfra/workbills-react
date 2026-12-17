@@ -182,6 +182,15 @@ begin
     and lower(u.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
   limit 1;
 
+  if tg_op = 'UPDATE'
+    and old.status = 'approved'
+    and new.amount is not distinct from old.amount
+  then
+    new.status := old.status;
+    new.approval_required := old.approval_required;
+    return new;
+  end if;
+
   if member_role = 'employee' then
     select c.employee_auto_approval_limit
     into approval_limit
@@ -300,22 +309,38 @@ begin
       using errcode = '42501';
   end if;
 
-  if old.status = 'approved' then
-    if new.status is distinct from old.status and not approved_correction then
+  if old.status = 'approved' and not approved_correction then
+    if new.status is distinct from old.status
+      or new.approval_required is distinct from old.approval_required
+    then
       raise exception 'Approved expenses can only change through an approved correction request'
         using errcode = '42501';
     end if;
 
-    if (to_jsonb(new) - array[
-      'status', 'rejection_reason', 'updated_at', 'version',
-      'voided_at', 'voided_by', 'void_reason'
-    ]) is distinct from (to_jsonb(old) - array[
-      'status', 'rejection_reason', 'updated_at', 'version',
-      'voided_at', 'voided_by', 'void_reason'
-    ]) and not approved_correction then
-      raise exception 'Approved expenses can only change through an approved correction request'
+    if new.amount is distinct from old.amount then
+      raise exception 'Approved expenses can only change amount through an approved correction request'
         using errcode = '42501';
     end if;
+
+    if old.photo_url is not null
+      and nullif(trim(coalesce(new.photo_url, '')), '') is null
+    then
+      raise exception 'Deleting an approved expense screenshot requires an approved correction request'
+        using errcode = '42501';
+    end if;
+  end if;
+
+  if member_role is null or member_role not in ('owner', 'partner', 'employee') then
+    raise exception 'Only company members can edit expenses'
+      using errcode = '42501';
+  end if;
+
+  if member_role = 'employee'
+    and old.created_by is distinct from auth.uid()
+    and not approved_correction
+  then
+    raise exception 'Employees can only edit their own expenses'
+      using errcode = '42501';
   end if;
 
   if member_role = 'partner'

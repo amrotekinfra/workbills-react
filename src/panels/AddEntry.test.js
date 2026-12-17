@@ -308,7 +308,7 @@ describe('AddEntry panel', () => {
     })))
   })
 
-  test('validates correction reason upfront and supports quick reason chip when attaching photo on an approved edit', async () => {
+  test('updates an approved entry directly when attaching a photo without changing price', async () => {
     compressImage.mockResolvedValue({
       blob: new Blob(['png-bytes'], { type: 'image/jpeg' }),
       dataUrl: 'data:image/jpeg;base64,AQID',
@@ -355,6 +355,50 @@ describe('AddEntry panel', () => {
 
     await waitFor(() => expect(screen.getByRole('img', { name: 'receipt' })).toBeInTheDocument())
 
+    fireEvent.click(screen.getByRole('button', { name: '✓ Update Entry' }))
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
+      editingId: 'edit-approved-1',
+      amount: 7600,
+      photoFile: expect.any(Blob),
+    })))
+  })
+
+  test('requires correction approval when changing price or deleting screenshot on an approved entry', async () => {
+    useStore.mockReturnValue({
+      user: { id: 'u1' },
+      role: 'owner',
+      isDemo: false,
+      entries: [
+        {
+          id: 'edit-approved-2',
+          date: '29/11/2026',
+          person: 'Cement Mart',
+          description: '20 bags',
+          amount: 7600,
+          category: 'Cement',
+          payMode: 'UPI',
+          photoUrl: 'https://example.com/receipt.jpg',
+          status: 'approved',
+          version: 2,
+        },
+      ],
+      selPartner: 'S',
+      selPayMode: 'UPI',
+      editingId: 'edit-approved-2',
+      customCats: [],
+      setSelPartner: jest.fn(),
+      setSelPayMode: jest.fn(),
+      setEditingId: jest.fn(),
+      setPanel: jest.fn(),
+    })
+
+    render(<AddEntry />)
+
+    // Same price + existing photo kept => direct update
+    expect(screen.getByRole('button', { name: '✓ Update Entry' })).toBeInTheDocument()
+
+    // Deleting existing screenshot => requires correction approval
+    fireEvent.click(screen.getByRole('button', { name: '✕ Remove' }))
     fireEvent.click(screen.getByRole('button', { name: '📤 Submit Correction for Approval' }))
     expect(save).not.toHaveBeenCalled()
     expect(toast).toHaveBeenCalledWith('Enter a reason with at least four characters for this correction.')
@@ -363,9 +407,9 @@ describe('AddEntry panel', () => {
     fireEvent.click(screen.getByRole('button', { name: '📤 Submit Correction for Approval' }))
 
     await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
-      editingId: 'edit-approved-1',
+      editingId: 'edit-approved-2',
       correctionReason: 'Added / updated receipt photo',
-      photoFile: expect.any(Blob),
+      existingPhotoUrl: null,
     })))
   })
 

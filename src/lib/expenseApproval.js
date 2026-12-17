@@ -20,3 +20,23 @@ export const getExpenseApprovalState = (role, amount, configuredLimit) => {
     approval_required: !autoApproved,
   }
 }
+
+export const isApprovedExpenseProtectedEdit = (
+  editingEntry,
+  { amount, photoUrl, hasNewPhoto = false } = {}
+) => {
+  if (!editingEntry || editingEntry.status !== 'approved') return false
+
+  const prevAmount = Number(editingEntry.amount)
+  const nextAmount = Number(amount)
+  const amountChanged = !Number.isFinite(prevAmount)
+    || !Number.isFinite(nextAmount)
+    || nextAmount <= 0
+    || nextAmount !== prevAmount
+
+  const hadPhoto = Boolean(String(editingEntry.photoUrl || '').trim())
+  const hasNextPhoto = Boolean(hasNewPhoto || String(photoUrl || '').trim())
+  const photoDeleted = hadPhoto && !hasNextPhoto
+
+  return amountChanged || photoDeleted
+}
