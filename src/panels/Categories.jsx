@@ -3,60 +3,56 @@ import { useStore, usePersistedStore, ROLE } from '../store'
 import { supabase, SYS_CATS } from '../lib/supabase'
 import { useToast } from '../components/Toast'
 import { withApiError } from '../lib/apiError'
-import { sanitizeName } from '../lib/validators'
+import { CATEGORY_COLORS, CATEGORY_EMOJIS, createCustomCategory } from '../lib/categories'
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility'
 import { useI18n } from '../hooks/useI18n'
 import s from './Categories.module.css'
 
-const CAT_COLORS = ['#3a6652','#ea580c','#7c3aed','#0891b2','#e8920a','#dc2626','#16a34a','#9333ea','#ca8a04','#0f766e','#86198f','#374151']
-const COMMON_EMOJIS = ['📦','🔧','⚡','🚿','🪟','🏗️','🧪','🪨','🛡️','📋','🧹','🚛','💡','🔑','🌿','🔥','💧','🎯','🏠','🔩']
-
 export default function Categories() {
   const { t } = useI18n()
   const toast = useToast()
-  const { role, customCats, setCustomCats } = useStore()
+  const { role, isDemo, customCats, setCustomCats } = useStore()
   const { activeCompany } = usePersistedStore()
 
   const [showForm, setShowForm] = useState(false)
   const [catName,  setCatName]  = useState('')
   const [catEmoji, setCatEmoji] = useState('📦')
-  const [catColor, setCatColor] = useState(CAT_COLORS[0])
+  const [catColor, setCatColor] = useState(CATEGORY_COLORS[0])
   const [saving,   setSaving]   = useState(false)
   const categoryDialogRef = useRef(null)
 
   useDialogAccessibility(showForm, categoryDialogRef, () => setShowForm(false))
 
   const canManage = ROLE.canManageTeam(role) || role === 'partner'
+  const canAdd = canManage || role === 'employee'
 
-  const allCats = [...SYS_CATS, ...customCats.filter(c => !SYS_CATS.find(sc => sc.n === c.n))]
-
-  const resetForm = () => { setCatName(''); setCatEmoji('📦'); setCatColor(CAT_COLORS[0]) }
+  const resetForm = () => { setCatName(''); setCatEmoji('📦'); setCatColor(CATEGORY_COLORS[0]) }
 
   const addCat = async () => {
-    if (!catName.trim()) { toast(t('Enter a category name')); return }
-    if (allCats.find(c => c.n.toLowerCase() === catName.toLowerCase())) { toast(t('Category already exists')); return }
     setSaving(true)
+    const outcome = await createCustomCategory({
+      companyId: activeCompany?.id,
+      name: catName,
+      emoji: catEmoji,
+      color: catColor,
+      customCats,
+      isDemo,
+    })
+    setSaving(false)
 
-    const sanitizedName = sanitizeName(catName.trim())
-    const row = { company_id: activeCompany.id, name: sanitizedName, emoji: catEmoji, color: catColor }
-
-    const result = await withApiError(
-      () => supabase.from('categories').insert([row]),
-      '[Categories] add'
-    )
-
-    const newCat = { n: sanitizedName, e: catEmoji, c: catColor }
-    setCustomCats([...customCats, newCat])
-
-    if (result.success) {
-      toast(t('✓ Category added'))
-    } else {
-      toast(result.error.message)
+    if (outcome.error) {
+      toast(t(outcome.error))
+      return
+    }
+    if (outcome.existing) {
+      toast(t('Category already exists'))
+      return
     }
 
+    setCustomCats(outcome.nextCustomCats)
+    toast(t('✓ Category added'))
     resetForm()
     setShowForm(false)
-    setSaving(false)
   }
 
   const delCat = async (cat) => {
@@ -80,7 +76,7 @@ export default function Categories() {
     <div className={s.panel}>
       <div className={s.toolbar}>
         <h2 className={s.title}>{t('Categories')}</h2>
-        {canManage && <button className="btn-prim" onClick={() => setShowForm(true)}>{t('+ Add')}</button>}
+        {canAdd && <button className="btn-prim" onClick={() => setShowForm(true)}>{t('+ Add')}</button>}
       </div>
 
       <div className={s.section}>
@@ -132,7 +128,7 @@ export default function Categories() {
             <div className={s.field}>
               <label className={s.lbl}>{t('Emoji')}</label>
               <div className={s.emojiGrid}>
-                {COMMON_EMOJIS.map(e => (
+                {CATEGORY_EMOJIS.map(e => (
                   <button key={e} className={s.emojiBtn + (catEmoji===e ? ' '+s.emojiBtnSel : '')} onClick={() => setCatEmoji(e)}>{e}</button>
                 ))}
               </div>
@@ -141,7 +137,7 @@ export default function Categories() {
             <div className={s.field}>
               <label className={s.lbl}>{t('Colour')}</label>
               <div className={s.colorRow}>
-                {CAT_COLORS.map(c => (
+                {CATEGORY_COLORS.map(c => (
                   <button key={c} className={s.colorDot + (catColor===c ? ' '+s.colorDotSel : '')} style={{ background: c }} onClick={() => setCatColor(c)} />
                 ))}
               </div>

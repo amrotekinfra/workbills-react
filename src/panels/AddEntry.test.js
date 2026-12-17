@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import AddEntry from './AddEntry'
+import { supabase } from '../lib/supabase'
 import { useStore, usePersistedStore } from '../store'
 import { useEntries } from '../hooks/useEntries'
 import { useCashAdvances } from '../hooks/useCashAdvances'
@@ -53,6 +54,9 @@ jest.mock('../hooks/useI18n', () => ({
 }))
 
 jest.mock('../lib/supabase', () => ({
+  supabase: {
+    from: jest.fn(),
+  },
   SYS_CATS: [
     { n: 'Labour & Wages', e: '👷', c: '#065f46' },
     { n: 'Cement', e: '🧱', c: '#92400e' },
@@ -453,5 +457,83 @@ describe('AddEntry panel', () => {
     fireEvent.click(screen.getByRole('button', { name: '+₹500' }))
     fireEvent.click(screen.getByRole('button', { name: '+₹1,000' }))
     expect(screen.getByPlaceholderText('0')).toHaveValue('1500')
+  })
+
+  test('lets an employee create a new category inline when entering a bill', async () => {
+    const setCustomCats = jest.fn()
+    const insertMock = jest.fn().mockResolvedValue({ error: null })
+    supabase.from.mockReturnValue({ insert: insertMock })
+    useStore.mockReturnValue({
+      user: { id: 'emp-1' },
+      role: 'employee',
+      isDemo: false,
+      entries: [],
+      selPartner: 'S',
+      selPayMode: 'UPI',
+      editingId: null,
+      customCats: [],
+      setSelPartner: jest.fn(),
+      setSelPayMode: jest.fn(),
+      setEditingId: jest.fn(),
+      setPanel: jest.fn(),
+      setCustomCats,
+    })
+
+    render(<AddEntry />)
+    fireEvent.click(screen.getByRole('button', { name: '+ New category' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'New category name' }), {
+      target: { value: 'Scaffolding' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Add category' }))
+
+    await waitFor(() => expect(insertMock).toHaveBeenCalledWith([{
+      company_id: 'company-1',
+      name: 'Scaffolding',
+      emoji: '📦',
+      color: '#0d7a5f',
+    }]))
+    expect(setCustomCats).toHaveBeenCalledWith([{ n: 'Scaffolding', e: '📦', c: '#0d7a5f' }])
+    expect(toast).toHaveBeenCalledWith('✓ Category added')
+  })
+
+  test('lets an employee update a wrongly selected category on an approved entry without approval', async () => {
+    useStore.mockReturnValue({
+      user: { id: 'emp-1' },
+      role: 'employee',
+      isDemo: false,
+      entries: [
+        {
+          id: 'emp-approved-1',
+          date: '29/11/2026',
+          person: 'Hardware Store',
+          description: 'Bolts and washers',
+          amount: 1200,
+          category: 'Cement',
+          payMode: 'UPI',
+          status: 'approved',
+          version: 1,
+          created_by: 'emp-1',
+        },
+      ],
+      selPartner: 'S',
+      selPayMode: 'UPI',
+      editingId: 'emp-approved-1',
+      customCats: [],
+      setSelPartner: jest.fn(),
+      setSelPayMode: jest.fn(),
+      setEditingId: jest.fn(),
+      setPanel: jest.fn(),
+      setCustomCats: jest.fn(),
+    })
+
+    render(<AddEntry />)
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'Labour & Wages' } })
+    fireEvent.click(screen.getByRole('button', { name: '✓ Update Entry' }))
+
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
+      editingId: 'emp-approved-1',
+      category: 'Labour & Wages',
+      amount: 1200,
+    })))
   })
 })

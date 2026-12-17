@@ -14,7 +14,7 @@
 .editBanner button { font-size: 12px; font-weight: 800; color: var(--accent-d); background: none; border: none; cursor: pointer; font-family: var(--ff); transition: opacity var(--trans-fast); }
 .editBanner button:hover { opacity: .75; }
 
-.empNotice { padding: 11px 16px; background: var(--blue-lt); border-bottom: 1.5px solid rgba(37,99,235,.2); font-size: 13px; color: #1e3a8a; font-weight: 600; }
+.empNotice { padding: 11px 16px; background: var(--blue-lt); border-bottom: 1.5px solid var(--blue-md); font-size: 13px; color: var(--blue-txt); font-weight: 600; }
 
 /* ── Form layout ── */
 .form {
@@ -61,6 +61,63 @@
   border: 1.5px solid var(--border-2);
   border-radius: var(--rs);
   box-shadow: var(--shadow-xs);
+}
+.catHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.catHeaderRow :global(.lbl) {
+  margin-bottom: 0;
+}
+.addCatLink {
+  border: 1px solid var(--brand-md);
+  background: var(--brand-xlt);
+  color: var(--brand);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font: 700 11px var(--ff);
+  cursor: pointer;
+}
+.inlineCatBox {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: var(--rs);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 10px;
+}
+.inlineCatEmojiRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.inlineCatEmojiBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.inlineCatEmojiActive {
+  border-color: var(--brand);
+  background: var(--brand-lt);
+}
+.inlineCatActions {
+  display: flex;
+  gap: 8px;
+}
+.inlineCatActions button {
+  flex: 1;
+  min-height: 38px;
 }
 .quickAmtRow {
   display: flex;

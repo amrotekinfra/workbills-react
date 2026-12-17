@@ -13,6 +13,7 @@ import { compressImage } from '../lib/imageCompression'
 import { askAI } from '../lib/aiClient'
 import { readLocalSlice } from '../lib/companySync'
 import { loadInventoryData, recordInventoryMovement } from '../lib/inventoryStore'
+import { CATEGORY_EMOJIS, createCustomCategory } from '../lib/categories'
 import ReceiptImage from '../components/ReceiptImage'
 import s from './AddEntry.module.css'
 
@@ -23,7 +24,7 @@ export default function AddEntry() {
   const toast  = useToast()
   const { activeCompany, activeProjectId } = usePersistedStore()
   const { role, isDemo, user, entries, selPartner, selPayMode, editingId, customCats,
-          setSelPartner, setSelPayMode, setEditingId, setPanel } = useStore()
+          setSelPartner, setSelPayMode, setEditingId, setPanel, setCustomCats } = useStore()
   const { save, isSaving } = useEntries()
   const { projects, error: projectsError } = useProjectOptions()
   const { advances, error: cashAdvancesError } = useCashAdvances()
@@ -59,6 +60,10 @@ export default function AddEntry() {
   const [addToStock, setAddToStock] = useState(false)
   const [stockMatId, setStockMatId] = useState('')
   const [stockQty, setStockQty] = useState('')
+  const [showNewCat, setShowNewCat] = useState(false)
+  const [newCatName, setNewCatName] = useState('')
+  const [newCatEmoji, setNewCatEmoji] = useState('📦')
+  const [savingCat, setSavingCat] = useState(false)
   const [showSug, setShowSug] = useState(false)
   const camRef = useRef(), galRef = useRef(), correctionRef = useRef()
   const previewUrlRef = useRef(null)
@@ -181,6 +186,7 @@ export default function AddEntry() {
     setAdvanceId('')
     setPhoto(null); setPreview(null); setExistingPhotoUrl(null)
     setDupWarning(null); setSaveError(''); setCorrectionReason(''); setAddToStock(false); setStockQty('')
+    setShowNewCat(false); setNewCatName(''); setNewCatEmoji('📦')
     setSelPayMode('UPI'); setEditingId(null)
   }
 
@@ -349,6 +355,38 @@ export default function AddEntry() {
     }
   }
 
+  const handleAddInlineCategory = async () => {
+    if (savingCat) return
+    setSavingCat(true)
+    const outcome = await createCustomCategory({
+      companyId: activeCompany?.id,
+      name: newCatName,
+      emoji: newCatEmoji,
+      customCats,
+      isDemo,
+    })
+    setSavingCat(false)
+
+    if (outcome.error) {
+      toast(t(outcome.error))
+      return
+    }
+    if (outcome.existing) {
+      setCat(outcome.existing.n)
+      setShowNewCat(false)
+      setNewCatName('')
+      toast(t('Category already exists — selected it'))
+      return
+    }
+
+    setCustomCats?.(outcome.nextCustomCats)
+    setCat(outcome.category.n)
+    setShowNewCat(false)
+    setNewCatName('')
+    setNewCatEmoji('📦')
+    toast(t('✓ Category added'))
+  }
+
   const suggestions = person.length >= 1
     ? [...new Set(entries.map(e => e.person).filter(Boolean))]
         .filter(n => n.toLowerCase().startsWith(person.toLowerCase()) && n !== person)
@@ -438,11 +476,62 @@ export default function AddEntry() {
             )}
           </div>
 
-          <div><label className='lbl'>{t('Category')}</label>
-            <select className='inp' value={cat} onChange={e => setCat(e.target.value)}>
+          <div>
+            <div className={s.catHeaderRow}>
+              <label className='lbl' htmlFor="entry-category-select">{t('Category')}</label>
+              <button
+                type="button"
+                className={s.addCatLink}
+                onClick={() => setShowNewCat(v => !v)}
+              >
+                {showNewCat ? `✕ ${t('Close')}` : `+ ${t('New category')}`}
+              </button>
+            </div>
+            <select id="entry-category-select" className='inp' value={cat} onChange={e => setCat(e.target.value)}>
               <option value=''>{t('Select category…')}</option>
               {allCats.map(c => <option key={c.n} value={c.n}>{c.e} {t(c.n)}</option>)}
             </select>
+            {showNewCat && (
+              <div className={s.inlineCatBox}>
+                <input
+                  type="text"
+                  className="inp"
+                  aria-label={t('New category name')}
+                  placeholder={t('e.g. Scaffolding')}
+                  value={newCatName}
+                  onChange={e => setNewCatName(e.target.value)}
+                />
+                <div className={s.inlineCatEmojiRow}>
+                  {CATEGORY_EMOJIS.slice(0, 12).map(emoji => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      className={`${s.inlineCatEmojiBtn} ${newCatEmoji === emoji ? s.inlineCatEmojiActive : ''}`}
+                      onClick={() => setNewCatEmoji(emoji)}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+                <div className={s.inlineCatActions}>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => { setShowNewCat(false); setNewCatName('') }}
+                  >
+                    {t('Cancel')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-prim"
+                    disabled={savingCat}
+                    onClick={handleAddInlineCategory}
+                  >
+                    {savingCat ? t('Saving…') : t('Add category')}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
